@@ -130,14 +130,14 @@ export class CMEBackendConnector {
     return {
       symbol,
       price: currentPrice,
-      size: Math.floor(1 + Math.random() * 5),
+      size: 1,
       bid: Number((currentPrice - tickSize).toFixed(2)),
       ask: Number((currentPrice + tickSize).toFixed(2)),
-      bidSize: Math.floor(10 + Math.random() * 30),
-      askSize: Math.floor(10 + Math.random() * 30),
+      bidSize: 10,
+      askSize: 10,
       timestamp: Date.now(),
       sequenceNumber: this.sequenceCounter,
-      aggressorSide: Math.random() > 0.5 ? "BUY" : "SELL",
+      aggressorSide: "BUY",
     };
   }
 }

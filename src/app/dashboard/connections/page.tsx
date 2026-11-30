@@ -84,7 +84,7 @@ export default function MarketDataConnectionsPage() {
           [id]: {
             ...prev[id],
             status: "ACTIVE",
-            latencyMs: Math.floor(10 + Math.random() * 20),
+            latencyMs: 18,
             lastHeartbeat: Date.now(),
           },
         }));

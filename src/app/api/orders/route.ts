@@ -12,7 +12,7 @@ export async function POST(req: Request) {
       );
     }
 
-    const orderId = `ORD-${Math.floor(10000 + Math.random() * 90000)}`;
+    const orderId = `ORD-${Date.now().toString().slice(-6)}`;
     const executionPrice = symbol === "EURUSD" ? 1.0845 : symbol === "XAUUSD" ? 2742.8 : 91450.0;
 
     return NextResponse.json({

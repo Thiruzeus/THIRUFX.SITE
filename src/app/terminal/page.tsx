@@ -10,6 +10,8 @@ import InteractiveChartEngine from "@/components/terminal/InteractiveChartEngine
 import { Cpu, Zap, Layers, ArrowRight } from "lucide-react";
 
 export default function TerminalOverviewPage() {
+  const [selectedSymbol, setSelectedSymbol] = React.useState("BTCUSD");
+
   return (
     <div className="min-h-screen flex flex-col bg-[#080A0F] text-[#E8EDF5]">
       <RoleSwitcherBar />
@@ -46,16 +48,28 @@ export default function TerminalOverviewPage() {
 
         {/* Embedded Interactive Chart */}
         <div className="border border-[#242B38] rounded bg-[#10141D] p-3 sm:p-5">
-          <div className="flex items-center justify-between pb-3 px-1 border-b border-[#242B38] mb-3 text-xs text-[#8B95A7] font-mono">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 px-1 border-b border-[#242B38] mb-3 text-xs text-[#8B95A7] font-mono gap-2">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-trade-up"></span>
-              <span className="font-bold text-[#E8EDF5] uppercase">Live CME & Multi-Asset Workspace</span>
+              <span className="font-bold text-[#E8EDF5] uppercase">TradingView Engine & Genuine Market Feed</span>
             </div>
-            <span className="text-[11px] text-accent font-semibold">
-              Interactive Drawing Tools & CME Futures Execution Active
-            </span>
+            <div className="flex items-center gap-1.5">
+              {["BTCUSD", "ETHUSD", "EURUSD", "NQ"].map((sym) => (
+                <button
+                  key={sym}
+                  onClick={() => setSelectedSymbol(sym)}
+                  className={`px-2.5 py-1 text-[11px] font-bold rounded transition-colors ${
+                    selectedSymbol === sym
+                      ? "bg-accent text-white"
+                      : "bg-[#151A24] text-[#8B95A7] hover:text-[#E8EDF5]"
+                  }`}
+                >
+                  {sym}
+                </button>
+              ))}
+            </div>
           </div>
-          <InteractiveChartEngine symbol="NQ" height={480} showControls={true} />
+          <InteractiveChartEngine symbol={selectedSymbol} height={480} showControls={true} />
         </div>
 
         {/* Specs */}

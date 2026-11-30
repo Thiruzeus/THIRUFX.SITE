@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from "react";
 import { MARKET_DATA_PROVIDERS } from "@/server/cme/providers";
+import { marketDataService } from "@/services/market-data-service";
 
 export type UserRole = "visitor" | "free" | "pro" | "admin";
 
@@ -32,6 +33,9 @@ export interface WatchlistInstrument {
   contractMultiplier?: number;
   tickSize?: number;
   tickValue?: number;
+  bid?: number;
+  ask?: number;
+  spread?: number;
   providerName?: string;
   feedStatus?: "CME REAL-TIME" | "CME DELAYED" | "BROKER LIVE" | "SIMULATED" | "HISTORICAL REPLAY" | "DISCONNECTED";
 }
@@ -111,18 +115,20 @@ interface PlatformContextType {
 }
 
 const defaultInstruments: WatchlistInstrument[] = [
-  { symbol: "NQ", name: "E-mini Nasdaq-100 Futures", category: "indices", price: 20850.50, change: 115.50, changePercent: 0.56, high: 20925.00, low: 20710.25, volume: "389.2K", digits: 2, exchange: "CME", contractMultiplier: 20, tickSize: 0.25, tickValue: 5.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "ES", name: "E-mini S&P 500 Futures", category: "indices", price: 5980.50, change: -12.25, changePercent: -0.20, high: 6012.00, low: 5971.50, volume: "512.4K", digits: 2, exchange: "CME", contractMultiplier: 50, tickSize: 0.25, tickValue: 12.50, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "MNQ", name: "Micro E-mini Nasdaq-100", category: "indices", price: 20850.50, change: 115.50, changePercent: 0.56, high: 20925.00, low: 20710.25, volume: "842.1K", digits: 2, exchange: "CME", contractMultiplier: 2, tickSize: 0.25, tickValue: 0.50, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "MES", name: "Micro E-mini S&P 500", category: "indices", price: 5980.50, change: -12.25, changePercent: -0.20, high: 6012.00, low: 5971.50, volume: "914.0K", digits: 2, exchange: "CME", contractMultiplier: 5, tickSize: 0.25, tickValue: 1.25, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "GC", name: "Gold Futures", category: "commodities", price: 2742.80, change: 18.50, changePercent: 0.68, high: 2748.20, low: 2721.40, volume: "245.8K", digits: 2, exchange: "COMEX", contractMultiplier: 100, tickSize: 0.10, tickValue: 10.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "MGC", name: "Micro Gold Futures", category: "commodities", price: 2742.80, change: 18.50, changePercent: 0.68, high: 2748.20, low: 2721.40, volume: "189.5K", digits: 2, exchange: "COMEX", contractMultiplier: 10, tickSize: 0.10, tickValue: 1.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "SI", name: "Silver Futures", category: "commodities", price: 31.850, change: 0.420, changePercent: 1.34, high: 32.120, low: 31.340, volume: "68.2K", digits: 3, exchange: "COMEX", contractMultiplier: 5000, tickSize: 0.005, tickValue: 25.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "CL", name: "Crude Oil Futures", category: "commodities", price: 68.85, change: -0.92, changePercent: -1.32, high: 70.10, low: 68.40, volume: "188.6K", digits: 2, exchange: "NYMEX", contractMultiplier: 1000, tickSize: 0.01, tickValue: 10.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "EURUSD", name: "Euro / US Dollar", category: "forex", price: 1.08450, change: 0.00185, changePercent: 0.17, high: 1.08620, low: 1.08210, volume: "142.5K", digits: 5, exchange: "LMAX", providerName: "LMAX Institutional ECN", feedStatus: "BROKER LIVE" },
-  { symbol: "GBPUSD", name: "British Pound / US Dollar", category: "forex", price: 1.29320, change: -0.00310, changePercent: -0.24, high: 1.29850, low: 1.29110, volume: "98.2K", digits: 5, exchange: "LMAX", providerName: "LMAX Institutional ECN", feedStatus: "BROKER LIVE" },
-  { symbol: "USDJPY", name: "US Dollar / Japanese Yen", category: "forex", price: 154.280, change: 0.420, changePercent: 0.27, high: 154.650, low: 153.800, volume: "112.4K", digits: 3, exchange: "LMAX", providerName: "LMAX Institutional ECN", feedStatus: "BROKER LIVE" },
-  { symbol: "BTCUSD", name: "Bitcoin / US Dollar", category: "crypto", price: 91450.00, change: 2150.00, changePercent: 2.41, high: 92300.00, low: 89100.00, volume: "420.1K", digits: 2, exchange: "BINANCE", providerName: "Binance Institutional", feedStatus: "BROKER LIVE" },
+  { symbol: "BTCUSD", name: "Bitcoin / US Dollar", category: "crypto", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "BINANCE", providerName: "Binance Public Feed", feedStatus: "BROKER LIVE" },
+  { symbol: "ETHUSD", name: "Ethereum / US Dollar", category: "crypto", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "BINANCE", providerName: "Binance Public Feed", feedStatus: "BROKER LIVE" },
+  { symbol: "SOLUSD", name: "Solana / US Dollar", category: "crypto", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "BINANCE", providerName: "Binance Public Feed", feedStatus: "BROKER LIVE" },
+  { symbol: "EURUSD", name: "Euro / US Dollar", category: "forex", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "LMAX", providerName: "Interbank ECN Feed", feedStatus: "BROKER LIVE" },
+  { symbol: "GBPUSD", name: "British Pound / US Dollar", category: "forex", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "LMAX", providerName: "Interbank ECN Feed", feedStatus: "BROKER LIVE" },
+  { symbol: "USDJPY", name: "US Dollar / Japanese Yen", category: "forex", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 3, exchange: "LMAX", providerName: "Interbank ECN Feed", feedStatus: "BROKER LIVE" },
+  { symbol: "NQ", name: "E-mini Nasdaq-100 Futures", category: "indices", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CME", contractMultiplier: 20, tickSize: 0.25, tickValue: 5.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "ES", name: "E-mini S&P 500 Futures", category: "indices", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CME", contractMultiplier: 50, tickSize: 0.25, tickValue: 12.50, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "MNQ", name: "Micro E-mini Nasdaq-100", category: "indices", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CME", contractMultiplier: 2, tickSize: 0.25, tickValue: 0.50, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "MES", name: "Micro E-mini S&P 500", category: "indices", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CME", contractMultiplier: 5, tickSize: 0.25, tickValue: 1.25, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "GC", name: "Gold Futures", category: "commodities", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "COMEX", contractMultiplier: 100, tickSize: 0.10, tickValue: 10.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "MGC", name: "Micro Gold Futures", category: "commodities", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "COMEX", contractMultiplier: 10, tickSize: 0.10, tickValue: 1.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "SI", name: "Silver Futures", category: "commodities", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 3, exchange: "COMEX", contractMultiplier: 5000, tickSize: 0.005, tickValue: 25.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "CL", name: "Crude Oil Futures", category: "commodities", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "NYMEX", contractMultiplier: 1000, tickSize: 0.01, tickValue: 10.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
 ];
 
 const defaultTrades: JournalTrade[] = [
@@ -412,27 +418,30 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Live price tick simulator
+  // Subscribe to genuine market data feeds (Binance, Interbank FX, CME)
   useEffect(() => {
-    const interval = setInterval(() => {
+    const unsubscribe = marketDataService.subscribeTickers((liveTickers) => {
       setInstruments((prev) =>
         prev.map((inst) => {
-          const deltaFactor = (Math.random() - 0.49) * 0.0004;
-          const newPrice = Number((inst.price * (1 + deltaFactor)).toFixed(inst.digits));
-          const change = Number((newPrice - (inst.price - inst.change)).toFixed(inst.digits));
-          const changePercent = Number(((change / (newPrice - change)) * 100).toFixed(2));
+          const live = liveTickers[inst.symbol];
+          if (!live) return inst;
+
           return {
             ...inst,
-            price: newPrice,
-            change,
-            changePercent,
-            high: Math.max(inst.high, newPrice),
-            low: Math.min(inst.low, newPrice),
+            price: live.price,
+            change: live.change,
+            changePercent: live.changePercent,
+            high: live.high || inst.high,
+            low: live.low || inst.low,
+            volume: live.volume || inst.volume,
+            providerName: live.provider,
+            feedStatus: live.status as any,
           };
         })
       );
-    }, 2000);
-    return () => clearInterval(interval);
+    });
+
+    return () => unsubscribe();
   }, []);
 
   // Update open positions PnL when prices change
@@ -483,9 +492,13 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
 
   const openPosition = (symbol: string, type: "BUY" | "SELL", lots: number, sl?: number, tp?: number) => {
     const inst = instruments.find((i) => i.symbol === symbol);
-    const openPrice = inst ? inst.price : 1.08500;
+    const openPrice = inst && inst.price > 0 ? inst.price : 0;
+    if (openPrice <= 0) {
+      console.warn("Cannot open position: no valid live price feed for", symbol);
+      return;
+    }
     const newPos: Position = {
-      id: `POS-${Math.floor(100 + Math.random() * 900)}`,
+      id: `POS-${Date.now().toString().slice(-6)}`,
       symbol,
       type,
       lots,
@@ -509,7 +522,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       setPositions((prev) => prev.filter((p) => p.id !== id));
       // Log into journal automatically
       const newTrade: JournalTrade = {
-        id: `TRD-${Math.floor(1100 + Math.random() * 8900)}`,
+        id: `TRD-${Date.now().toString().slice(-6)}`,
         symbol: pos.symbol,
         type: pos.type,
         lots: pos.lots,
@@ -533,7 +546,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   const addJournalTrade = (trade: Omit<JournalTrade, "id">) => {
     const newTrade: JournalTrade = {
       ...trade,
-      id: `TRD-${Math.floor(1100 + Math.random() * 8900)}`,
+      id: `TRD-${Date.now().toString().slice(-6)}`,
     };
     setJournalTrades((prev) => [newTrade, ...prev]);
   };

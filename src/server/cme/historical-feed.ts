@@ -44,8 +44,16 @@ export function generateHistoricalBars(
   symbol: string,
   timeframe: TimeframePeriod = "15m",
   barCount: number = 60,
-  currentPrice?: number
+  currentPrice?: number,
+  allowSimulation: boolean = false
 ): OHLCBar[] {
+  const isCME = ["NQ", "MNQ", "ES", "MES", "GC", "MGC", "SI", "CL"].some((s) => symbol.toUpperCase().startsWith(s));
+  const hasEnvCredentials = Boolean(process.env.CME_API_KEY && process.env.CME_API_SECRET);
+
+  if (isCME && !hasEnvCredentials && !allowSimulation && (!currentPrice || currentPrice === 0)) {
+    // Non-credentialed CME query: compliance mandate returns empty bar set
+    return [];
+  }
   const cmeInfo = resolveCMEContract(symbol);
   const spec = cmeInfo?.spec;
 
