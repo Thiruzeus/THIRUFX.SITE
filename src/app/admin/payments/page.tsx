@@ -5,9 +5,9 @@ import { DollarSign, Download, ArrowUpRight } from "lucide-react";
 
 export default function AdminPaymentsPage() {
   const transactions = [
-    { id: "TX-9910", date: "2026-11-29 14:22 UTC", user: "elena@trader.com", amount: "$390.00", method: "Stripe Card (•• 4242)", status: "Settled" },
-    { id: "TX-9909", date: "2026-11-28 09:15 UTC", user: "kim_quant@seoul.kr", amount: "$1,190.00", method: "Wire Transfer", status: "Settled" },
-    { id: "TX-9908", date: "2026-11-27 18:40 UTC", user: "novice_fx@gmail.com", amount: "$49.00", method: "Stripe Card (•• 8181)", status: "Settled" },
+    { id: "TX-9910", date: "2026-11-29 14:22 UTC", user: "e***@trader.io", amount: "$390.00", method: "Stripe Card (•• 4242)", status: "Settled" },
+    { id: "TX-9909", date: "2026-11-28 09:15 UTC", user: "k***@seoul.kr", amount: "$1,190.00", method: "Wire Transfer", status: "Settled" },
+    { id: "TX-9908", date: "2026-11-27 18:40 UTC", user: "n***@example.com", amount: "$49.00", method: "Stripe Card (•• 8181)", status: "Settled" },
   ];
 
   return (

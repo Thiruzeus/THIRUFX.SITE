@@ -1,12 +1,20 @@
 "use client";
 
 import React, { useState } from "react";
-import { usePlatform } from "@/context/PlatformContext";
-import { ShieldCheck } from "lucide-react";
+import { usePlatform, Position } from "@/context/PlatformContext";
+import { ShieldCheck, AlertCircle, X, Check } from "lucide-react";
 
 export default function OpenPositionsTable() {
   const { positions, closePosition, journalTrades } = usePlatform();
   const [activeTab, setActiveTab] = useState<"positions" | "history">("positions");
+  const [pendingClosePos, setPendingClosePos] = useState<Position | null>(null);
+
+  const confirmClose = () => {
+    if (pendingClosePos) {
+      closePosition(pendingClosePos.id);
+      setPendingClosePos(null);
+    }
+  };
 
   return (
     <div className="flex flex-col bg-surface-1 border border-line rounded-sm overflow-hidden text-xs font-mono">
@@ -33,6 +41,11 @@ export default function OpenPositionsTable() {
           >
             Closed Trade History ({journalTrades.length})
           </button>
+        </div>
+
+        <div className="text-[10px] text-muted hidden sm:flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span>Paper Execution Desk</span>
         </div>
       </div>
 
@@ -90,7 +103,7 @@ export default function OpenPositionsTable() {
                       </td>
                       <td className="p-2.5 text-right">
                         <button
-                          onClick={() => closePosition(pos.id)}
+                          onClick={() => setPendingClosePos(pos)}
                           className="px-2 py-1 bg-surface-2 hover:bg-trade-down hover:text-accent-ink text-text-2 rounded-sm text-[10px] font-semibold border border-line transition-colors"
                         >
                           Close Pos
@@ -147,6 +160,76 @@ export default function OpenPositionsTable() {
           </table>
         )}
       </div>
+
+      {/* Close Position Confirmation Modal */}
+      {pendingClosePos && (
+        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-surface-1 border border-line rounded-sm p-5 space-y-4 shadow-2xl relative font-mono text-xs">
+            <div className="flex items-center justify-between border-b border-line pb-2.5">
+              <div className="flex items-center gap-2 text-text font-bold">
+                <AlertCircle className="w-4 h-4 text-accent" />
+                <span>Confirm Close Position</span>
+              </div>
+              <button
+                onClick={() => setPendingClosePos(null)}
+                className="text-muted hover:text-text p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2 bg-surface-2 p-3 rounded-sm border border-line">
+              <div className="flex justify-between">
+                <span className="text-muted">Order ID:</span>
+                <span className="text-text font-bold">{pendingClosePos.id}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">Instrument & Side:</span>
+                <span className="text-text font-bold">
+                  {pendingClosePos.type} {pendingClosePos.lots} Lots {pendingClosePos.symbol}
+                </span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">Open Price:</span>
+                <span className="text-text">{pendingClosePos.openPrice}</span>
+              </div>
+              <div className="flex justify-between">
+                <span className="text-muted">Current Market Bid/Ask:</span>
+                <span className="text-text">{pendingClosePos.currentPrice}</span>
+              </div>
+              <div className="flex justify-between border-t border-line/50 pt-1.5">
+                <span className="text-muted">Estimated Realized P&L:</span>
+                <span
+                  className={`font-bold ${
+                    pendingClosePos.pnl >= 0 ? "text-trade-up" : "text-trade-down"
+                  }`}
+                >
+                  {pendingClosePos.pnl >= 0 ? "+" : ""}${pendingClosePos.pnl.toFixed(2)}
+                </span>
+              </div>
+            </div>
+
+            <p className="text-[11px] text-muted leading-relaxed">
+              This simulated market order will be closed immediately. Realized return will be credited to paper equity and archived to your trading journal.
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                onClick={() => setPendingClosePos(null)}
+                className="px-3 py-1.5 rounded-sm bg-surface-2 hover:bg-surface-3 text-muted hover:text-text text-xs transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmClose}
+                className="btn-primary px-3 py-1.5 text-xs font-bold transition-colors"
+              >
+                Confirm Close Trade
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

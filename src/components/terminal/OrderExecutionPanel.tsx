@@ -34,6 +34,15 @@ export default function OrderExecutionPanel() {
 
   return (
     <div className="flex flex-col bg-surface-1 border border-line rounded-sm p-3 text-xs space-y-3 font-mono">
+      {/* Simulation Engine Mode Banner */}
+      <div className="px-2 py-1.5 rounded bg-amber-950/40 border border-amber-800/40 flex items-center justify-between text-[10px]">
+        <span className="text-amber-300 font-bold flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>MODE: PAPER TRADING (SIMULATED FEED)</span>
+        </span>
+        <span className="text-slate-400">Institutional Sim</span>
+      </div>
+
       {/* Header */}
       <div className="flex items-center justify-between border-b border-line pb-2">
         <div>
@@ -134,7 +143,7 @@ export default function OrderExecutionPanel() {
         >
           <div className="flex items-center gap-1">
             <TrendingUp className="w-3.5 h-3.5" />
-            <span>BUY / LONG</span>
+            <span>PAPER BUY / LONG</span>
           </div>
           <span className="text-[10px] font-normal opacity-90 tabular-nums">{inst.price.toFixed(digits)}</span>
         </button>
@@ -145,15 +154,24 @@ export default function OrderExecutionPanel() {
         >
           <div className="flex items-center gap-1">
             <TrendingDown className="w-3.5 h-3.5" />
-            <span>SELL / SHORT</span>
+            <span>PAPER SELL / SHORT</span>
           </div>
           <span className="text-[10px] font-normal opacity-90 tabular-nums">{inst.price.toFixed(digits)}</span>
         </button>
       </div>
 
-      <div className="flex items-center justify-between text-[10px] text-muted pt-1 border-t border-line">
-        <span>Paper Sim Balance:</span>
-        <span className="text-text font-bold tabular-nums">${user.paperBalance.toLocaleString()}</span>
+      <div className="p-1.5 rounded bg-amber-950/20 border border-amber-900/30 text-[9px] text-amber-300 text-center">
+        Simulated paper ticket — no real broker capital deployed.
+      </div>
+
+      <div className="flex flex-col gap-1 text-[10px] text-muted pt-1 border-t border-line">
+        <div className="flex items-center justify-between">
+          <span>Paper Sim Equity:</span>
+          <span className="text-text font-bold tabular-nums">${user.paperBalance.toLocaleString()}</span>
+        </div>
+        <div className="text-[9px] text-slate-500">
+          Provider: THIRUFX Institutional Simulation Feed
+        </div>
       </div>
     </div>
   );

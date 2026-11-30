@@ -279,10 +279,23 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   }, [instruments]);
 
   const switchRole = (newRole: UserRole) => {
+    if (newRole === "admin") {
+      if (typeof window !== "undefined" && sessionStorage.getItem("thirufx_admin_auth") !== "authenticated") {
+        console.warn("Unauthorized RBAC elevation attempt blocked.");
+        return;
+      }
+    }
     setUser((prev) => ({
       ...prev,
       role: newRole,
-      plan: newRole === "admin" ? "Platform Administrator" : newRole === "pro" ? "Pro Elite Trader" : newRole === "free" ? "Free Starter" : "Guest Visitor",
+      plan:
+        newRole === "admin"
+          ? "Platform Administrator"
+          : newRole === "pro"
+          ? "Pro Elite Trader"
+          : newRole === "free"
+          ? "Free Starter"
+          : "Guest Visitor",
     }));
   };
 

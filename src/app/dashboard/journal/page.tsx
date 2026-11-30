@@ -18,6 +18,7 @@ export default function JournalPage() {
   const { journalTrades, addJournalTrade, deleteJournalTrade } = usePlatform();
   const [modalOpen, setModalOpen] = useState(false);
   const [filterSession, setFilterSession] = useState("all");
+  const [pendingDeleteTrade, setPendingDeleteTrade] = useState<JournalTrade | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // New trade modal form state
@@ -257,9 +258,9 @@ export default function JournalPage() {
                 </td>
                 <td className="py-3 px-4 text-center">
                   <button
-                    onClick={() => deleteJournalTrade(t.id)}
+                    onClick={() => setPendingDeleteTrade(t)}
                     className="p-1 rounded-sm text-muted hover:text-trade-down transition-colors"
-                    title="Delete Trade"
+                    title="Delete Trade Record"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -400,6 +401,59 @@ export default function JournalPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Delete Confirmation Modal */}
+      {pendingDeleteTrade && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+          <div className="w-full max-w-sm bg-surface-1 border border-line rounded-sm p-5 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-line pb-2.5">
+              <span className="font-bold text-text text-sm flex items-center gap-2">
+                <Trash2 className="w-4 h-4 text-trade-down" />
+                <span>Confirm Trade Deletion</span>
+              </span>
+              <button
+                onClick={() => setPendingDeleteTrade(null)}
+                className="text-muted hover:text-text p-1"
+              >
+                <XCircle className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-text-2 text-xs leading-relaxed">
+              Are you sure you want to delete journal entry{" "}
+              <strong className="text-text">
+                {pendingDeleteTrade.id} ({pendingDeleteTrade.symbol})
+              </strong>{" "}
+              logged on {pendingDeleteTrade.date}?
+            </p>
+
+            <div className="p-3 bg-surface-2 rounded border border-line text-[11px] space-y-1">
+              <div>Type: <strong className="text-text">{pendingDeleteTrade.type} {pendingDeleteTrade.lots} Lots</strong></div>
+              <div>Strategy: <span className="text-text-2">{pendingDeleteTrade.strategy}</span></div>
+              <div>Realized P&L: <strong className={pendingDeleteTrade.pnl >= 0 ? "text-trade-up" : "text-trade-down"}>${pendingDeleteTrade.pnl.toFixed(2)}</strong></div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setPendingDeleteTrade(null)}
+                className="px-4 py-1.5 rounded-sm bg-surface-2 hover:bg-surface-3 text-muted hover:text-text text-xs"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteJournalTrade(pendingDeleteTrade.id);
+                  setPendingDeleteTrade(null);
+                }}
+                className="px-4 py-1.5 rounded-sm bg-trade-down hover:brightness-110 text-white font-bold text-xs shadow-md"
+              >
+                Delete Entry
+              </button>
+            </div>
           </div>
         </div>
       )}

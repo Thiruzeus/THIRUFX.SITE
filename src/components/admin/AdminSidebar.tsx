@@ -101,6 +101,17 @@ export default function AdminSidebar() {
         >
           <span>&larr; Return to Portal</span>
         </Link>
+        <button
+          onClick={() => {
+            if (typeof window !== "undefined") {
+              sessionStorage.removeItem("thirufx_admin_auth");
+              window.location.reload();
+            }
+          }}
+          className="w-full flex items-center gap-2 px-3 py-1.5 rounded-sm text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 transition-colors text-[11px]"
+        >
+          <span>Lock Admin Session</span>
+        </button>
       </div>
     </aside>
   );

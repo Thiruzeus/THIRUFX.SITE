@@ -5,10 +5,10 @@ import { CreditCard, CheckCircle2, AlertCircle } from "lucide-react";
 
 export default function AdminSubscriptionsPage() {
   const subs = [
-    { id: "SUB-801", user: "elena@trader.com", plan: "Pro Elite (Annual)", renews: "2027-03-14", status: "Active", amount: "$390.00/yr" },
-    { id: "SUB-802", user: "kim_quant@seoul.kr", plan: "Institutional Desk", renews: "2026-12-20", status: "Active", amount: "$1,190.00/yr" },
-    { id: "SUB-803", user: "novice_fx@gmail.com", plan: "Pro Elite (Monthly)", renews: "2026-12-05", status: "Active", amount: "$49.00/mo" },
-    { id: "SUB-804", user: "old_client@corp.co", plan: "Pro Elite", renews: "2026-11-20", status: "Cancelled", amount: "$49.00/mo" },
+    { id: "SUB-801", user: "e***@trader.io", plan: "Pro Elite (Annual)", renews: "2027-03-14", status: "Active", amount: "$390.00/yr" },
+    { id: "SUB-802", user: "k***@seoul.kr", plan: "Institutional Desk", renews: "2026-12-20", status: "Active", amount: "$1,190.00/yr" },
+    { id: "SUB-803", user: "n***@example.com", plan: "Pro Elite (Monthly)", renews: "2026-12-05", status: "Active", amount: "$49.00/mo" },
+    { id: "SUB-804", user: "o***@corp.co", plan: "Pro Elite", renews: "2026-11-20", status: "Cancelled", amount: "$49.00/mo" },
   ];
 
   return (

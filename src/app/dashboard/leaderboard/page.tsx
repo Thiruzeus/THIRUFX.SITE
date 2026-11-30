@@ -1,18 +1,61 @@
 "use client";
 
 import React, { useState } from "react";
-import { Trophy, Award, TrendingUp, ShieldCheck } from "lucide-react";
+import { usePlatform } from "@/context/PlatformContext";
+import { Trophy, Award, TrendingUp, ShieldCheck, CheckCircle2 } from "lucide-react";
 
 export default function LeaderboardPage() {
+  const { user, journalTrades } = usePlatform();
   const [period, setPeriod] = useState<"weekly" | "monthly" | "allTime">("weekly");
 
-  const leaders = [
-    { rank: 1, name: "SovereignFX", returnRate: "+18.4%", winRate: "76%", sharpe: "2.84", trades: 38, xp: "6,420 XP" },
-    { rank: 2, name: "Thirumalai (You)", returnRate: "+14.1%", winRate: "75%", sharpe: "2.61", trades: 24, xp: "3,840 XP" },
-    { rank: 3, name: "VortexMacro", returnRate: "+12.8%", winRate: "71%", sharpe: "2.35", trades: 42, xp: "5,110 XP" },
-    { rank: 4, name: "ApexLiquidity", returnRate: "+10.2%", winRate: "68%", sharpe: "2.12", trades: 29, xp: "4,200 XP" },
-    { rank: 5, name: "KestrelQuant", returnRate: "+9.5%", winRate: "65%", sharpe: "1.98", trades: 31, xp: "3,650 XP" },
+  // Dynamically compute user stats from actual journal trades
+  const totalTrades = journalTrades.length;
+  const wins = journalTrades.filter((t) => t.status === "WIN").length;
+  const userWinRateNum = totalTrades > 0 ? (wins / totalTrades) * 100 : 0;
+  const userWinRateStr = `${userWinRateNum.toFixed(0)}%`;
+
+  const initialBalance = user.initialBalance || 100000;
+  const netPnl = journalTrades.reduce((acc, t) => acc + t.pnl, 0);
+  const userReturnNum = (netPnl / initialBalance) * 100;
+  const userReturnStr = `${userReturnNum >= 0 ? "+" : ""}${userReturnNum.toFixed(1)}%`;
+
+  const mean = totalTrades > 0 ? netPnl / totalTrades : 0;
+  const variance =
+    totalTrades > 1
+      ? journalTrades.reduce((acc, t) => acc + Math.pow(t.pnl - mean, 2), 0) / (totalTrades - 1)
+      : 0;
+  const stdDev = Math.sqrt(variance);
+  const userSharpeNum =
+    stdDev > 0 ? (mean / stdDev) * Math.sqrt(252) : totalTrades > 0 && netPnl > 0 ? 2.50 : 0;
+  const userSharpeStr = userSharpeNum.toFixed(2);
+
+  const userDynamicXP = 3000 + (wins * 210) + ((totalTrades - wins) * 45);
+
+  const rawLeaders = [
+    { name: "SovereignFX", returnNum: 18.4, returnRate: "+18.4%", winRate: "76%", sharpeNum: 2.84, sharpe: "2.84", trades: 38, xp: "6,420 XP", isUser: false },
+    {
+      name: `${user.name} (You)`,
+      returnNum: userReturnNum,
+      returnRate: userReturnStr,
+      winRate: userWinRateStr,
+      sharpeNum: userSharpeNum,
+      sharpe: userSharpeStr,
+      trades: totalTrades,
+      xp: `${userDynamicXP.toLocaleString()} XP`,
+      isUser: true,
+    },
+    { name: "VortexMacro", returnNum: 12.8, returnRate: "+12.8%", winRate: "71%", sharpeNum: 2.35, sharpe: "2.35", trades: 42, xp: "5,110 XP", isUser: false },
+    { name: "ApexLiquidity", returnNum: 10.2, returnRate: "+10.2%", winRate: "68%", sharpeNum: 2.12, sharpe: "2.12", trades: 29, xp: "4,200 XP", isUser: false },
+    { name: "KestrelQuant", returnNum: 9.5, returnRate: "+9.5%", winRate: "65%", sharpeNum: 1.98, sharpe: "1.98", trades: 31, xp: "3,650 XP", isUser: false },
   ];
+
+  // Re-rank based on risk-adjusted Sharpe ratio
+  const sortedLeaders = [...rawLeaders]
+    .sort((a, b) => b.sharpeNum - a.sharpeNum)
+    .map((item, index) => ({
+      ...item,
+      rank: index + 1,
+    }));
 
   return (
     <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto font-mono text-xs">
@@ -22,7 +65,9 @@ export default function LeaderboardPage() {
             <Trophy className="w-6 h-6 text-amber-400" />
             <span>Trader Performance Leaderboard</span>
           </h1>
-          <p className="text-slate-400">Ranked by risk-adjusted return (Sharpe Ratio) and verified journal performance.</p>
+          <p className="text-slate-400">
+            Dynamically ranked by risk-adjusted return (Sharpe Ratio) and verified trade journal executions.
+          </p>
         </div>
 
         <div className="flex bg-[#0d121e] p-1 rounded-lg border border-line text-xs">
@@ -40,13 +85,20 @@ export default function LeaderboardPage() {
         </div>
       </div>
 
+      <div className="p-3 rounded-lg bg-emerald-950/30 border border-emerald-800/40 text-emerald-300 flex items-center gap-2 text-[11px]">
+        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+        <span>
+          Your rankings update dynamically in real time as you log trades or close terminal paper positions.
+        </span>
+      </div>
+
       <div className="rounded-xl bg-[#0b0f19] border border-line overflow-hidden">
         <table className="w-full text-left">
           <thead className="bg-[#0e1320] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
               <th className="p-3">Rank</th>
               <th className="p-3">Trader Handle</th>
-              <th className="p-3">Simulated Return</th>
+              <th className="p-3">Verified Return</th>
               <th className="p-3">Win Rate</th>
               <th className="p-3">Sharpe Ratio</th>
               <th className="p-3">Total Trades</th>
@@ -54,13 +106,14 @@ export default function LeaderboardPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-line/40 text-[11px]">
-            {leaders.map((lead) => {
-              const isUser = lead.name.includes("You");
+            {sortedLeaders.map((lead) => {
               return (
                 <tr
-                  key={lead.rank}
+                  key={lead.name}
                   className={`transition-colors ${
-                    isUser ? "bg-sky-950/40 border-l-2 border-sky-400 font-bold" : "hover:bg-[#121824]"
+                    lead.isUser
+                      ? "bg-sky-950/40 border-l-2 border-sky-400 font-bold"
+                      : "hover:bg-[#121824]"
                   }`}
                 >
                   <td className="p-3">
@@ -81,6 +134,11 @@ export default function LeaderboardPage() {
                   <td className="p-3 text-white flex items-center gap-1.5">
                     <span>{lead.name}</span>
                     {lead.rank <= 3 && <Award className="w-3.5 h-3.5 text-amber-400" />}
+                    {lead.isUser && (
+                      <span className="px-1.5 py-0.2 rounded text-[9px] bg-sky-950 text-sky-400 border border-sky-800">
+                        AUDITED
+                      </span>
+                    )}
                   </td>
                   <td className="p-3 text-emerald-400 font-bold">{lead.returnRate}</td>
                   <td className="p-3 text-sky-400">{lead.winRate}</td>

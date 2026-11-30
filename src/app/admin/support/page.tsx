@@ -5,9 +5,9 @@ import { HelpCircle, CheckCircle, MessageSquare } from "lucide-react";
 
 export default function AdminSupportPage() {
   const [tickets, setTickets] = useState([
-    { id: "TCK-401", user: "elena@trader.com", subject: "Inquiry on CSV journal columns format", priority: "Low", status: "Open" },
-    { id: "TCK-402", user: "kim_quant@seoul.kr", subject: "Requesting additional WebSocket API seats for fund desk", priority: "High", status: "Open" },
-    { id: "TCK-403", user: "novice_fx@gmail.com", subject: "Explanation of FVG mitigation invalidation", priority: "Medium", status: "Resolved" },
+    { id: "TCK-401", user: "e***@trader.io", subject: "Inquiry on CSV journal columns format", priority: "Low", status: "Open" },
+    { id: "TCK-402", user: "k***@seoul.kr", subject: "Requesting additional WebSocket API seats for fund desk", priority: "High", status: "Open" },
+    { id: "TCK-403", user: "n***@example.com", subject: "Explanation of FVG mitigation invalidation", priority: "Medium", status: "Resolved" },
   ]);
 
   const handleResolve = (id: string) => {

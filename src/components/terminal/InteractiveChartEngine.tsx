@@ -70,6 +70,44 @@ export default function InteractiveChartEngine({
   const [activeDrawing, setActiveDrawing] = useState<DrawingTool>("none");
   const [drawings, setDrawings] = useState<DrawingElement[]>([]);
   const [drawingStart, setDrawingStart] = useState<{ x: number; y: number; price: number; time: string } | null>(null);
+  const loadedSymbolRef = useRef<string | null>(null);
+
+  // Load saved drawings from localStorage when symbol changes
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const key = `thirufx_drawings_${symbol}`;
+        const saved = localStorage.getItem(key);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) {
+            setDrawings(parsed);
+          } else {
+            setDrawings([]);
+          }
+        } else {
+          setDrawings([]);
+        }
+      } catch (e) {
+        console.error("Failed to load drawings", e);
+        setDrawings([]);
+      }
+      loadedSymbolRef.current = symbol;
+    }
+  }, [symbol]);
+
+  // Persist drawings to localStorage on change only after symbol drawings are loaded
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      if (loadedSymbolRef.current !== symbol) return;
+      try {
+        const key = `thirufx_drawings_${symbol}`;
+        localStorage.setItem(key, JSON.stringify(drawings));
+      } catch (e) {
+        console.error("Failed to save drawings", e);
+      }
+    }
+  }, [drawings, symbol]);
 
   // Mouse crosshair coordinates
   const [crosshairCoord, setCrosshairCoord] = useState<{ x: number; y: number; price: number; time: string } | null>(null);
@@ -434,7 +472,18 @@ export default function InteractiveChartEngine({
           ))}
         </div>
 
-        <div className="flex items-center gap-1 text-muted">
+        <div className="flex items-center gap-2 text-muted">
+          <div className="hidden lg:flex items-center gap-1.5 text-[10px] text-slate-400 font-mono pr-2 border-r border-line/60">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span>Feed: Institutional Sim</span>
+          </div>
+
+          {drawings.length > 0 && (
+            <span className="hidden sm:inline text-[10px] text-emerald-400 font-bold">
+              Saved ({drawings.length})
+            </span>
+          )}
+
           {drawings.length > 0 && (
             <>
               <button
@@ -677,7 +726,7 @@ export default function InteractiveChartEngine({
                   <line
                     x1={0}
                     y1={d.y1}
-                    x2={`calc(100% - ${rightAxisWidth}px)`}
+                    x2={totalChartWidth - rightAxisWidth}
                     y2={d.y1}
                     stroke={d.color || "#ffd27a"}
                     strokeWidth="1.5"

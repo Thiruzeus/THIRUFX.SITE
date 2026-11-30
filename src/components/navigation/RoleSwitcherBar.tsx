@@ -2,85 +2,71 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePlatform, UserRole } from "@/context/PlatformContext";
-import { Sparkles, ChevronRight, Activity } from "lucide-react";
+import { usePlatform } from "@/context/PlatformContext";
+import { Sparkles, ChevronRight, Activity, ShieldCheck, Database } from "lucide-react";
 
 export default function RoleSwitcherBar() {
-  const { user, switchRole, setAiDrawerOpen } = usePlatform();
-
-  const roles: { id: UserRole; label: string }[] = [
-    { id: "visitor", label: "Visitor" },
-    { id: "free", label: "Free Member" },
-    { id: "pro", label: "Pro Trader" },
-    { id: "admin", label: "Platform Admin" },
-  ];
+  const { user, setAiDrawerOpen } = usePlatform();
 
   return (
-    <div className="bg-[#08080a] border-b border-line text-xs py-1 px-4 text-muted select-none z-50">
+    <div className="bg-[#06080d] border-b border-line text-xs py-1.5 px-4 text-muted select-none z-50">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Engine & Market Status */}
+        {/* Left: Engine Mode & Data Provider Attribution */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 font-mono">
-            <span className="w-2 h-2 rounded-full bg-trade-up animate-pulse"></span>
-            <span className="text-text font-semibold">THIRUFX ENGINE: LIVE</span>
+            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <span className="text-amber-300 font-bold tracking-tight">
+              MODE: PAPER TRADING (SIMULATED FEED)
+            </span>
           </div>
-          <span className="text-line-strong">|</span>
-          <div className="hidden sm:flex items-center gap-1 text-[11px] text-muted font-mono">
-            <Activity className="w-3.5 h-3.5 text-accent" />
-            <span>Feed: Multi-Asset Simulated Paper Feed</span>
+          <span className="text-line-strong hidden sm:inline">|</span>
+          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-muted font-mono">
+            <Database className="w-3.5 h-3.5 text-accent" />
+            <span>Provider: THIRUFX Institutional Simulation Feed</span>
           </div>
         </div>
 
-        {/* Center / Right: Interactive Role Tester & AI trigger */}
+        {/* Center / Right: Identity Badge, AI Assistant & Secure Navigation */}
         <div className="flex items-center gap-3">
           <button
             onClick={() => setAiDrawerOpen(true)}
             className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-pill bg-surface-2 hover:bg-surface-3 border border-line-strong text-text font-semibold transition-all"
+            title="Open THIRU AI Assistant"
           >
             <Sparkles className="w-3 h-3 text-accent" />
-            <span>THIRU AI Assistant</span>
+            <span>THIRU AI</span>
           </button>
 
           <span className="text-line-strong hidden md:inline">|</span>
 
-          {/* Quick Role Switcher */}
-          <div className="flex items-center gap-1 text-[11px] font-mono">
-            <span className="text-muted hidden lg:inline">Role:</span>
-            <div className="flex bg-surface-1 p-0.5 rounded-sm border border-line">
-              {roles.map((r) => (
-                <button
-                  key={r.id}
-                  onClick={() => switchRole(r.id)}
-                  className={`px-2 py-0.5 rounded-sm transition-all ${
-                    user.role === r.id
-                      ? "bg-accent text-accent-ink font-bold shadow-sm"
-                      : "text-muted hover:text-text"
-                  }`}
-                >
-                  {r.label}
-                </button>
-              ))}
-            </div>
+          {/* Authenticated Trader Status */}
+          <div className="hidden md:flex items-center gap-2 text-[11px] font-mono">
+            <span className="text-text font-semibold">{user.name}</span>
+            <span className="px-1.5 py-0.2 rounded-sm bg-accent/20 border border-accent/40 text-accent font-bold text-[10px]">
+              {user.plan}
+            </span>
           </div>
 
-          {/* Active Portal Direct Link */}
-          {user.role === "admin" ? (
-            <Link
-              href="/admin"
-              className="hidden sm:flex items-center gap-1 text-trade-warn hover:underline font-mono font-bold"
-            >
-              <span>Admin</span>
-              <ChevronRight className="w-3 h-3" />
-            </Link>
-          ) : (
+          <span className="text-line-strong hidden md:inline">|</span>
+
+          {/* Quick Access Links */}
+          <div className="flex items-center gap-2.5 text-[11px] font-mono">
             <Link
               href="/dashboard"
-              className="hidden sm:flex items-center gap-1 text-accent hover:underline font-mono font-bold"
+              className="flex items-center gap-1 text-accent hover:underline font-bold"
             >
               <span>Portal</span>
               <ChevronRight className="w-3 h-3" />
             </Link>
-          )}
+            <Link
+              href="/admin"
+              className="flex items-center gap-1 text-trade-warn hover:underline font-bold"
+              title="Restricted Admin Control Plane"
+            >
+              <ShieldCheck className="w-3 h-3 text-trade-warn" />
+              <span>Admin</span>
+            </Link>
+          </div>
         </div>
       </div>
     </div>

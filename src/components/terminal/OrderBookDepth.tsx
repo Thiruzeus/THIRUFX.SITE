@@ -84,7 +84,12 @@ export default function OrderBookDepth() {
             Time & Sales
           </button>
         </div>
-        <span className="text-[10px] text-muted tabular-nums">Spread: 0.2</span>
+        <div className="flex items-center gap-2">
+          <span className="text-[9px] text-amber-400 font-bold bg-amber-950/60 px-1.5 py-0.2 rounded border border-amber-800/40">
+            SIMULATED
+          </span>
+          <span className="text-[10px] text-muted tabular-nums">Spread: 0.2</span>
+        </div>
       </div>
 
       <div className="flex-1 p-2 text-[11px] overflow-y-auto tabular-nums">
