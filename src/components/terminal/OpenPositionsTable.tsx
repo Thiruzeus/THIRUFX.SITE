@@ -17,35 +17,35 @@ export default function OpenPositionsTable() {
   };
 
   return (
-    <div className="flex flex-col bg-surface-1 border border-line rounded-sm overflow-hidden text-xs font-mono">
+    <div className="flex flex-col bg-[#10141D] border border-[#242B38] rounded overflow-hidden text-xs font-mono">
       {/* Header Tabs */}
-      <div className="flex items-center justify-between border-b border-line bg-surface-2 px-3 py-1.5">
+      <div className="flex items-center justify-between border-b border-[#242B38] bg-[#0B0E14] px-3 py-1.5">
         <div className="flex gap-2">
           <button
             onClick={() => setActiveTab("positions")}
-            className={`px-3 py-1 text-[11px] font-semibold rounded-sm transition-colors ${
+            className={`px-3 py-1 text-[11px] font-semibold rounded transition-colors ${
               activeTab === "positions"
-                ? "bg-accent text-accent-ink font-bold"
-                : "text-muted hover:text-text hover:bg-surface-3"
+                ? "bg-accent text-white font-bold"
+                : "text-[#8B95A7] hover:text-[#E8EDF5] hover:bg-[#151A24]"
             }`}
           >
             Open Positions ({positions.length})
           </button>
           <button
             onClick={() => setActiveTab("history")}
-            className={`px-3 py-1 text-[11px] font-semibold rounded-sm transition-colors ${
+            className={`px-3 py-1 text-[11px] font-semibold rounded transition-colors ${
               activeTab === "history"
-                ? "bg-accent text-accent-ink font-bold"
-                : "text-muted hover:text-text hover:bg-surface-3"
+                ? "bg-accent text-white font-bold"
+                : "text-[#8B95A7] hover:text-[#E8EDF5] hover:bg-[#151A24]"
             }`}
           >
             Closed Trade History ({journalTrades.length})
           </button>
         </div>
 
-        <div className="text-[10px] text-muted hidden sm:flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span>Paper Execution Desk</span>
+        <div className="text-[10px] text-[#8B95A7] hidden sm:flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-trade-up"></span>
+          <span>Zero-Latency Execution Desk</span>
         </div>
       </div>
 
@@ -53,13 +53,13 @@ export default function OpenPositionsTable() {
       <div className="overflow-x-auto min-h-[140px] max-h-[220px] overflow-y-auto tabular-nums">
         {activeTab === "positions" ? (
           positions.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-muted space-y-1">
-              <ShieldCheck className="w-6 h-6 text-muted/60" />
+            <div className="flex flex-col items-center justify-center p-8 text-[#8B95A7] space-y-1">
+              <ShieldCheck className="w-6 h-6 text-[#8B95A7]/60" />
               <p>No active positions. Execute a BUY or SELL from the terminal order ticket.</p>
             </div>
           ) : (
             <table className="w-full text-left">
-              <thead className="bg-surface-2 text-[10px] text-muted border-b border-line uppercase">
+              <thead className="bg-[#151A24] text-[10px] text-[#8B95A7] border-b border-[#242B38] uppercase">
                 <tr>
                   <th className="p-2.5">ID</th>
                   <th className="p-2.5">Symbol</th>
@@ -72,16 +72,16 @@ export default function OpenPositionsTable() {
                   <th className="p-2.5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line/40 text-[11px]">
+              <tbody className="divide-y divide-[#242B38]/40 text-[11px]">
                 {positions.map((pos) => {
                   const isUp = pos.pnl >= 0;
                   return (
-                    <tr key={pos.id} className="hover:bg-surface-2 transition-colors">
-                      <td className="p-2.5 text-muted">{pos.id}</td>
-                      <td className="p-2.5 font-bold text-text">{pos.symbol}</td>
+                    <tr key={pos.id} className="hover:bg-[#151A24] transition-colors">
+                      <td className="p-2.5 text-[#8B95A7]">{pos.id}</td>
+                      <td className="p-2.5 font-bold text-[#E8EDF5]">{pos.symbol}</td>
                       <td className="p-2.5">
                         <span
-                          className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold ${
+                          className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                             pos.type === "BUY"
                               ? "bg-trade-up/10 text-trade-up border border-trade-up/30"
                               : "bg-trade-down/10 text-trade-down border border-trade-down/30"
@@ -90,10 +90,10 @@ export default function OpenPositionsTable() {
                           {pos.type}
                         </span>
                       </td>
-                      <td className="p-2.5 text-text font-bold">{pos.lots}</td>
-                      <td className="p-2.5 text-text-2">{pos.openPrice}</td>
-                      <td className="p-2.5 text-text-2">{pos.currentPrice}</td>
-                      <td className="p-2.5 text-muted text-[10px]">
+                      <td className="p-2.5 text-[#E8EDF5] font-bold">{pos.lots}</td>
+                      <td className="p-2.5 text-[#8B95A7]">{pos.openPrice}</td>
+                      <td className="p-2.5 text-[#8B95A7]">{pos.currentPrice}</td>
+                      <td className="p-2.5 text-[#8B95A7] text-[10px]">
                         {pos.sl || "--"} / {pos.tp || "--"}
                       </td>
                       <td className="p-2.5 font-bold">
@@ -104,7 +104,7 @@ export default function OpenPositionsTable() {
                       <td className="p-2.5 text-right">
                         <button
                           onClick={() => setPendingClosePos(pos)}
-                          className="px-2 py-1 bg-surface-2 hover:bg-trade-down hover:text-accent-ink text-text-2 rounded-sm text-[10px] font-semibold border border-line transition-colors"
+                          className="px-2 py-1 bg-[#151A24] hover:bg-trade-down hover:text-white text-[#E8EDF5] rounded text-[10px] font-semibold border border-[#242B38] transition-colors"
                         >
                           Close Pos
                         </button>
@@ -117,7 +117,7 @@ export default function OpenPositionsTable() {
           )
         ) : (
           <table className="w-full text-left">
-            <thead className="bg-surface-2 text-[10px] text-muted border-b border-line uppercase">
+            <thead className="bg-[#151A24] text-[10px] text-[#8B95A7] border-b border-[#242B38] uppercase">
               <tr>
                 <th className="p-2.5">Date</th>
                 <th className="p-2.5">Symbol</th>
@@ -129,14 +129,14 @@ export default function OpenPositionsTable() {
                 <th className="p-2.5 text-right">Realized P&L</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line/40 text-[11px]">
+            <tbody className="divide-y divide-[#242B38]/40 text-[11px]">
               {journalTrades.map((t) => (
-                <tr key={t.id} className="hover:bg-surface-2 transition-colors">
-                  <td className="p-2.5 text-muted">{t.date}</td>
-                  <td className="p-2.5 font-bold text-text">{t.symbol}</td>
+                <tr key={t.id} className="hover:bg-[#151A24] transition-colors">
+                  <td className="p-2.5 text-[#8B95A7]">{t.date}</td>
+                  <td className="p-2.5 font-bold text-[#E8EDF5]">{t.symbol}</td>
                   <td className="p-2.5">
                     <span
-                      className={`px-1.5 py-0.5 rounded-sm text-[10px] font-bold ${
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
                         t.type === "BUY"
                           ? "bg-trade-up/10 text-trade-up border border-trade-up/30"
                           : "bg-trade-down/10 text-trade-down border border-trade-down/30"
@@ -145,10 +145,10 @@ export default function OpenPositionsTable() {
                       {t.type}
                     </span>
                   </td>
-                  <td className="p-2.5 text-text font-bold">{t.lots}</td>
-                  <td className="p-2.5 text-text-2">{t.entryPrice}</td>
-                  <td className="p-2.5 text-text-2">{t.exitPrice}</td>
-                  <td className="p-2.5 text-muted">{t.strategy}</td>
+                  <td className="p-2.5 text-[#E8EDF5] font-bold">{t.lots}</td>
+                  <td className="p-2.5 text-[#8B95A7]">{t.entryPrice}</td>
+                  <td className="p-2.5 text-[#8B95A7]">{t.exitPrice}</td>
+                  <td className="p-2.5 text-[#8B95A7]">{t.strategy}</td>
                   <td className="p-2.5 text-right font-bold">
                     <span className={t.pnl >= 0 ? "text-trade-up" : "text-trade-down"}>
                       {t.pnl >= 0 ? "+" : ""}${t.pnl.toFixed(2)}
@@ -163,42 +163,42 @@ export default function OpenPositionsTable() {
 
       {/* Close Position Confirmation Modal */}
       {pendingClosePos && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-surface-1 border border-line rounded-sm p-5 space-y-4 shadow-2xl relative font-mono text-xs">
-            <div className="flex items-center justify-between border-b border-line pb-2.5">
-              <div className="flex items-center gap-2 text-text font-bold">
+        <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+          <div className="w-full max-w-sm bg-[#10141D] border border-[#242B38] rounded p-5 space-y-4 shadow-2xl relative font-mono text-xs">
+            <div className="flex items-center justify-between border-b border-[#242B38] pb-2.5">
+              <div className="flex items-center gap-2 text-[#E8EDF5] font-bold">
                 <AlertCircle className="w-4 h-4 text-accent" />
                 <span>Confirm Close Position</span>
               </div>
               <button
                 onClick={() => setPendingClosePos(null)}
-                className="text-muted hover:text-text p-1"
+                className="text-[#8B95A7] hover:text-[#E8EDF5] p-1"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="space-y-2 bg-surface-2 p-3 rounded-sm border border-line">
+            <div className="space-y-2 bg-[#151A24] p-3 rounded border border-[#242B38]">
               <div className="flex justify-between">
-                <span className="text-muted">Order ID:</span>
-                <span className="text-text font-bold">{pendingClosePos.id}</span>
+                <span className="text-[#8B95A7]">Order ID:</span>
+                <span className="text-[#E8EDF5] font-bold">{pendingClosePos.id}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted">Instrument & Side:</span>
-                <span className="text-text font-bold">
+                <span className="text-[#8B95A7]">Instrument & Side:</span>
+                <span className="text-[#E8EDF5] font-bold">
                   {pendingClosePos.type} {pendingClosePos.lots} Lots {pendingClosePos.symbol}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted">Open Price:</span>
-                <span className="text-text">{pendingClosePos.openPrice}</span>
+                <span className="text-[#8B95A7]">Open Price:</span>
+                <span className="text-[#E8EDF5]">{pendingClosePos.openPrice}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted">Current Market Bid/Ask:</span>
-                <span className="text-text">{pendingClosePos.currentPrice}</span>
+                <span className="text-[#8B95A7]">Current Market Bid/Ask:</span>
+                <span className="text-[#E8EDF5]">{pendingClosePos.currentPrice}</span>
               </div>
-              <div className="flex justify-between border-t border-line/50 pt-1.5">
-                <span className="text-muted">Estimated Realized P&L:</span>
+              <div className="flex justify-between border-t border-[#242B38] pt-1.5">
+                <span className="text-[#8B95A7]">Estimated Realized P&L:</span>
                 <span
                   className={`font-bold ${
                     pendingClosePos.pnl >= 0 ? "text-trade-up" : "text-trade-down"
@@ -209,20 +209,20 @@ export default function OpenPositionsTable() {
               </div>
             </div>
 
-            <p className="text-[11px] text-muted leading-relaxed">
+            <p className="text-[11px] text-[#8B95A7] leading-relaxed">
               This simulated market order will be closed immediately. Realized return will be credited to paper equity and archived to your trading journal.
             </p>
 
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 onClick={() => setPendingClosePos(null)}
-                className="px-3 py-1.5 rounded-sm bg-surface-2 hover:bg-surface-3 text-muted hover:text-text text-xs transition-colors"
+                className="btn-secondary px-3 py-1.5 text-xs"
               >
                 Cancel
               </button>
               <button
                 onClick={confirmClose}
-                className="btn-primary px-3 py-1.5 text-xs font-bold transition-colors"
+                className="btn-primary px-3 py-1.5 text-xs font-bold"
               >
                 Confirm Close Trade
               </button>

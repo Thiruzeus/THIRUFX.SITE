@@ -82,7 +82,7 @@ export default function FeaturesPage() {
   const filtered = activeCategory === "all" ? features : features.filter((f) => f.category === activeCategory);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090e] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#080A0F] text-slate-100">
       <RoleSwitcherBar />
       <PublicNavbar />
 
@@ -107,7 +107,7 @@ export default function FeaturesPage() {
                 className={`px-3 py-1.5 rounded-full text-xs font-mono transition-colors ${
                   activeCategory === c.id
                     ? "bg-sky-500 text-slate-950 font-bold"
-                    : "bg-[#111724] text-slate-400 hover:text-white border border-line"
+                    : "bg-[#151A24] text-slate-400 hover:text-white border border-line"
                 }`}
               >
                 {c.label}
@@ -121,7 +121,7 @@ export default function FeaturesPage() {
           {filtered.map((item, idx) => (
             <div
               key={idx}
-              className="p-6 rounded-xl bg-[#0b0f19] border border-line hover:border-sky-500/50 transition-all space-y-4"
+              className="p-6 rounded-xl bg-[#10141D] border border-line hover:border-sky-500/50 transition-all space-y-4"
             >
               <div className="w-10 h-10 rounded-lg bg-sky-950/70 border border-sky-800/60 flex items-center justify-center text-sky-400">
                 <CheckCircle2 className="w-5 h-5" />
@@ -141,7 +141,7 @@ export default function FeaturesPage() {
         </div>
 
         {/* CTA */}
-        <div className="p-8 rounded-xl bg-gradient-to-r from-sky-950/40 to-[#0e1424] border border-sky-800/40 text-center space-y-4">
+        <div className="p-8 rounded-xl bg-gradient-to-r from-sky-950/40 to-[#10141D] border border-sky-800/40 text-center space-y-4">
           <h2 className="text-2xl font-bold font-mono text-white">Experience All Features Live</h2>
           <p className="text-slate-400 text-xs max-w-lg mx-auto">
             Test the entire platform in full paper trading simulation mode. Zero account deposits required.

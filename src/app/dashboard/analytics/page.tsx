@@ -32,25 +32,25 @@ export default function AnalyticsPage() {
 
       {/* Primary KPI Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-        <div className="p-4 rounded-xl bg-[#0b0f19] border border-line space-y-1">
+        <div className="p-4 rounded-xl bg-[#10141D] border border-line space-y-1">
           <span className="text-slate-400 text-[10px] uppercase">Win Rate</span>
           <div className="text-2xl font-bold text-sky-400">{winRate}%</div>
           <div className="text-slate-500 text-[10px]">{wins.length}W / {losses.length}L</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#0b0f19] border border-line space-y-1">
+        <div className="p-4 rounded-xl bg-[#10141D] border border-line space-y-1">
           <span className="text-slate-400 text-[10px] uppercase">Profit Factor</span>
           <div className="text-2xl font-bold text-emerald-400">{profitFactor}</div>
           <div className="text-slate-500 text-[10px]">Gross: ${grossProfit.toFixed(0)}</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#0b0f19] border border-line space-y-1">
+        <div className="p-4 rounded-xl bg-[#10141D] border border-line space-y-1">
           <span className="text-slate-400 text-[10px] uppercase">Average Win / Loss</span>
           <div className="text-xl font-bold text-white">${avgWin} / -${avgLoss}</div>
           <div className="text-slate-500 text-[10px]">Expectancy: +$840 / trade</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-[#0b0f19] border border-line space-y-1">
+        <div className="p-4 rounded-xl bg-[#10141D] border border-line space-y-1">
           <span className="text-slate-400 text-[10px] uppercase">Max Simulated Drawdown</span>
           <div className="text-xl font-bold text-rose-400">-1.84%</div>
           <div className="text-slate-500 text-[10px]">Peak Equity: $104,800</div>
@@ -58,7 +58,7 @@ export default function AnalyticsPage() {
       </div>
 
       {/* Equity Curve SVG Chart */}
-      <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-4">
+      <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4">
         <div className="flex items-center justify-between border-b border-line pb-3">
           <div className="flex items-center gap-2">
             <LineChart className="w-4 h-4 text-sky-400" />
@@ -97,7 +97,7 @@ export default function AnalyticsPage() {
                   cy={y}
                   r="3.5"
                   fill="#38bdf8"
-                  stroke="#07090e"
+                  stroke="#080A0F"
                   strokeWidth="1.5"
                 />
               );
@@ -108,7 +108,7 @@ export default function AnalyticsPage() {
 
       {/* Session Win Rates & Strategy Breakdown */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="p-5 rounded-xl bg-[#0b0f19] border border-line space-y-3">
+        <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-3">
           <h3 className="font-bold text-white text-sm">Session Win Rates</h3>
           <div className="space-y-2 text-xs">
             {[
@@ -133,7 +133,7 @@ export default function AnalyticsPage() {
           </div>
         </div>
 
-        <div className="p-5 rounded-xl bg-[#0b0f19] border border-line space-y-3">
+        <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-3">
           <h3 className="font-bold text-white text-sm">Top Performing Strategies</h3>
           <div className="space-y-2 text-xs">
             {[
@@ -141,7 +141,7 @@ export default function AnalyticsPage() {
               { name: "London High/Low Liquidity Sweep", profit: "+$2,640", pfactor: "2.7" },
               { name: "Wyckoff Re-accumulation", profit: "+$1,180", pfactor: "2.1" },
             ].map((strat, i) => (
-              <div key={i} className="p-2.5 rounded bg-[#07090e] border border-line flex justify-between items-center">
+              <div key={i} className="p-2.5 rounded bg-[#080A0F] border border-line flex justify-between items-center">
                 <div>
                   <span className="font-bold text-white">{strat.name}</span>
                   <div className="text-[10px] text-slate-500">Profit Factor: {strat.pfactor}</div>

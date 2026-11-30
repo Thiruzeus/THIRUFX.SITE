@@ -17,9 +17,9 @@ export default function AdminPaymentsPage() {
         <p className="text-slate-400">Verified payment-gateway transactions and settlement audit trails.</p>
       </div>
 
-      <div className="rounded-xl bg-[#0b0f19] border border-line overflow-hidden">
+      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
-          <thead className="bg-[#0e1320] text-slate-400 text-[10px] uppercase border-b border-line">
+          <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
               <th className="p-3">Tx ID</th>
               <th className="p-3">Timestamp</th>
@@ -31,7 +31,7 @@ export default function AdminPaymentsPage() {
           </thead>
           <tbody className="divide-y divide-line/40 text-[11px]">
             {transactions.map((tx) => (
-              <tr key={tx.id} className="hover:bg-[#121824] transition-colors">
+              <tr key={tx.id} className="hover:bg-[#151A24] transition-colors">
                 <td className="p-3 text-slate-400">{tx.id}</td>
                 <td className="p-3 text-slate-300">{tx.date}</td>
                 <td className="p-3 font-bold text-white">{tx.user}</td>

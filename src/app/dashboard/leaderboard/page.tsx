@@ -70,7 +70,7 @@ export default function LeaderboardPage() {
           </p>
         </div>
 
-        <div className="flex bg-[#0d121e] p-1 rounded-lg border border-line text-xs">
+        <div className="flex bg-[#10141D] p-1 rounded-lg border border-line text-xs">
           {(["weekly", "monthly", "allTime"] as const).map((p) => (
             <button
               key={p}
@@ -92,9 +92,9 @@ export default function LeaderboardPage() {
         </span>
       </div>
 
-      <div className="rounded-xl bg-[#0b0f19] border border-line overflow-hidden">
+      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
-          <thead className="bg-[#0e1320] text-slate-400 text-[10px] uppercase border-b border-line">
+          <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
               <th className="p-3">Rank</th>
               <th className="p-3">Trader Handle</th>
@@ -113,7 +113,7 @@ export default function LeaderboardPage() {
                   className={`transition-colors ${
                     lead.isUser
                       ? "bg-sky-950/40 border-l-2 border-sky-400 font-bold"
-                      : "hover:bg-[#121824]"
+                      : "hover:bg-[#151A24]"
                   }`}
                 >
                   <td className="p-3">

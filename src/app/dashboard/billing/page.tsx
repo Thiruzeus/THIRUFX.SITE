@@ -23,7 +23,7 @@ export default function BillingPage() {
       </div>
 
       {/* Current Plan Summary */}
-      <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-4">
+      <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-4">
           <div>
             <span className="text-[10px] text-slate-400 uppercase">ACTIVE MEMBERSHIP</span>
@@ -66,7 +66,7 @@ export default function BillingPage() {
       </div>
 
       {/* Invoice Ledger */}
-      <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-4">
+      <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4">
         <h3 className="font-bold text-white text-sm">Payment & Invoice History</h3>
         <div className="divide-y divide-line/40">
           {invoices.map((inv) => (
@@ -95,8 +95,8 @@ export default function BillingPage() {
 
       {/* Cancel Auto-Renew Modal */}
       {showCancelModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#0b0f19] border border-amber-800/80 rounded-xl p-6 space-y-4 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#10141D] border border-amber-800/80 rounded-xl p-6 space-y-4 shadow-2xl relative">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
                 <AlertTriangle className="w-4 h-4" />

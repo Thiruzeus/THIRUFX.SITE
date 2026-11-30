@@ -17,7 +17,7 @@ export default function ContactPublicPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090e] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#080A0F] text-slate-100">
       <RoleSwitcherBar />
       <PublicNavbar />
 
@@ -36,24 +36,24 @@ export default function ContactPublicPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="space-y-4 text-xs font-mono text-slate-300">
-            <div className="p-4 rounded-xl bg-[#0b0f19] border border-line space-y-2">
+            <div className="p-4 rounded-xl bg-[#10141D] border border-line space-y-2">
               <Mail className="w-5 h-5 text-sky-400" />
               <h4 className="font-bold text-white text-sm">Direct Support</h4>
               <p className="text-slate-400 text-[11px]">support@thirufx.site</p>
             </div>
-            <div className="p-4 rounded-xl bg-[#0b0f19] border border-line space-y-2">
+            <div className="p-4 rounded-xl bg-[#10141D] border border-line space-y-2">
               <MessageSquare className="w-5 h-5 text-emerald-400" />
               <h4 className="font-bold text-white text-sm">Trader Community</h4>
               <p className="text-slate-400 text-[11px]">community.thirufx.site</p>
             </div>
-            <div className="p-4 rounded-xl bg-[#0b0f19] border border-line space-y-2">
+            <div className="p-4 rounded-xl bg-[#10141D] border border-line space-y-2">
               <MapPin className="w-5 h-5 text-amber-400" />
               <h4 className="font-bold text-white text-sm">Headquarters</h4>
               <p className="text-slate-400 text-[11px]">Financial Technology Hub, Global Digital Operations</p>
             </div>
           </div>
 
-          <div className="md:col-span-2 p-6 sm:p-8 rounded-xl bg-[#0b0f19] border border-line">
+          <div className="md:col-span-2 p-6 sm:p-8 rounded-xl bg-[#10141D] border border-line">
             {submitted ? (
               <div className="flex flex-col items-center justify-center p-8 text-center space-y-3">
                 <CheckCircle2 className="w-10 h-10 text-emerald-400" />
@@ -79,7 +79,7 @@ export default function ContactPublicPage() {
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       placeholder="Trader Name"
-                      className="w-full bg-[#121824] border border-line rounded p-2.5 text-white focus:outline-none focus:border-sky-500"
+                      className="w-full bg-[#151A24] border border-line rounded p-2.5 text-white focus:outline-none focus:border-sky-500"
                     />
                   </div>
                   <div className="space-y-1">
@@ -90,7 +90,7 @@ export default function ContactPublicPage() {
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       placeholder="trader@domain.com"
-                      className="w-full bg-[#121824] border border-line rounded p-2.5 text-white focus:outline-none focus:border-sky-500"
+                      className="w-full bg-[#151A24] border border-line rounded p-2.5 text-white focus:outline-none focus:border-sky-500"
                     />
                   </div>
                 </div>
@@ -100,7 +100,7 @@ export default function ContactPublicPage() {
                   <select
                     value={formData.subject}
                     onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    className="w-full bg-[#121824] border border-line rounded p-2.5 text-white focus:outline-none focus:border-sky-500"
+                    className="w-full bg-[#151A24] border border-line rounded p-2.5 text-white focus:outline-none focus:border-sky-500"
                   >
                     <option value="General Support">General Platform Support</option>
                     <option value="Institutional Desk">Institutional Desk Inquiries</option>
@@ -117,7 +117,7 @@ export default function ContactPublicPage() {
                     value={formData.message}
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                     placeholder="Describe your inquiry..."
-                    className="w-full bg-[#121824] border border-line rounded p-2.5 text-white focus:outline-none focus:border-sky-500 resize-none"
+                    className="w-full bg-[#151A24] border border-line rounded p-2.5 text-white focus:outline-none focus:border-sky-500 resize-none"
                   ></textarea>
                 </div>
 

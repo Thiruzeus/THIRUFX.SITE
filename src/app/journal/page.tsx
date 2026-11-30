@@ -10,7 +10,7 @@ import { BookMarked, LineChart, Calendar, Award, CheckCircle2, ArrowRight } from
 
 export default function JournalPublicPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090e] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#080A0F] text-slate-100">
       <RoleSwitcherBar />
       <PublicNavbar />
 
@@ -38,7 +38,7 @@ export default function JournalPublicPage() {
 
         {/* Feature Highlights */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-3">
+          <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
             <div className="w-10 h-10 rounded-lg bg-sky-950/70 border border-sky-800/60 flex items-center justify-center text-sky-400">
               <BookMarked className="w-5 h-5" />
             </div>
@@ -48,7 +48,7 @@ export default function JournalPublicPage() {
             </p>
           </div>
 
-          <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-3">
+          <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
             <div className="w-10 h-10 rounded-lg bg-sky-950/70 border border-sky-800/60 flex items-center justify-center text-sky-400">
               <LineChart className="w-5 h-5" />
             </div>
@@ -58,7 +58,7 @@ export default function JournalPublicPage() {
             </p>
           </div>
 
-          <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-3">
+          <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
             <div className="w-10 h-10 rounded-lg bg-sky-950/70 border border-sky-800/60 flex items-center justify-center text-sky-400">
               <Calendar className="w-5 h-5" />
             </div>

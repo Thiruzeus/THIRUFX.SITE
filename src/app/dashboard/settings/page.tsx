@@ -72,7 +72,7 @@ export default function SettingsPage() {
 
       <div className="space-y-6">
         {/* Terminal Appearance */}
-        <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-4">
+        <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4">
           <h3 className="font-bold text-white text-sm">Terminal & Chart Display</h3>
           <div className="space-y-3">
             <div className="flex items-center justify-between">
@@ -83,7 +83,7 @@ export default function SettingsPage() {
               <select
                 value={chartTheme}
                 onChange={(e) => setChartTheme(e.target.value)}
-                className="bg-[#121824] border border-line rounded px-3 py-1.5 text-white focus:outline-none focus:border-sky-500"
+                className="bg-[#151A24] border border-line rounded px-3 py-1.5 text-white focus:outline-none focus:border-sky-500"
               >
                 <option value="dark">Midnight OLED (Default)</option>
                 <option value="charcoal">Deep Charcoal</option>
@@ -113,7 +113,7 @@ export default function SettingsPage() {
         </div>
 
         {/* API Credentials */}
-        <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-4">
+        <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="font-bold text-white text-sm flex items-center gap-2">
               <Key className="w-4 h-4 text-sky-400" />
@@ -141,7 +141,7 @@ export default function SettingsPage() {
                 type="text"
                 readOnly
                 value={maskedKey}
-                className={`w-full bg-[#121824] border border-line rounded px-3 py-2.5 text-xs font-mono pr-20 select-all ${
+                className={`w-full bg-[#151A24] border border-line rounded px-3 py-2.5 text-xs font-mono pr-20 select-all ${
                   isRevoked ? "text-rose-400 line-through opacity-80" : "text-slate-200"
                 }`}
               />
@@ -189,8 +189,8 @@ export default function SettingsPage() {
 
       {/* Regenerate Modal */}
       {showRegenerateModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#0b0f19] border border-line rounded-xl p-6 space-y-4 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#10141D] border border-line rounded-xl p-6 space-y-4 shadow-2xl relative">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
                 <AlertTriangle className="w-4 h-4" />
@@ -233,8 +233,8 @@ export default function SettingsPage() {
 
       {/* Revoke Modal */}
       {showRevokeModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#0b0f19] border border-rose-900/60 rounded-xl p-6 space-y-4 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#10141D] border border-rose-900/60 rounded-xl p-6 space-y-4 shadow-2xl relative">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2 text-rose-400 font-bold text-sm">
                 <Trash2 className="w-4 h-4" />

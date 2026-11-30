@@ -12,7 +12,7 @@ export default function TerminalWorkspacePage() {
   const { activeSymbol } = usePlatform();
 
   return (
-    <div className="h-[calc(100vh-34px)] flex flex-col p-2 gap-2 overflow-hidden bg-[#08080a]">
+    <div className="h-[calc(100vh-34px)] flex flex-col p-2 gap-2 overflow-hidden bg-[#080A0F]">
       {/* Upper Section: Watchlist, Main Chart, DOM & Order Ticket */}
       <div className="flex-1 flex flex-col lg:flex-row gap-2 min-h-0">
         {/* Left: Watchlist Sidebar */}

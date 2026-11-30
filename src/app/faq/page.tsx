@@ -38,7 +38,7 @@ export default function FaqPublicPage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090e] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#080A0F] text-slate-100">
       <RoleSwitcherBar />
       <PublicNavbar />
 
@@ -61,7 +61,7 @@ export default function FaqPublicPage() {
             return (
               <div
                 key={i}
-                className="border border-line rounded-lg bg-[#0c111c] overflow-hidden transition-all"
+                className="border border-line rounded-lg bg-[#080A0F] overflow-hidden transition-all"
               >
                 <button
                   onClick={() => setOpenIdx(isOpen ? null : i)}

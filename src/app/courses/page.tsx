@@ -19,7 +19,7 @@ export default function CoursesCatalogPage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090e] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#080A0F] text-slate-100">
       <RoleSwitcherBar />
       <PublicNavbar />
 
@@ -38,7 +38,7 @@ export default function CoursesCatalogPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {allCourses.map((c) => (
-            <div key={c.id} className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-4 flex flex-col justify-between">
+            <div key={c.id} className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4 flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
                   <span className="px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800">{c.level}</span>

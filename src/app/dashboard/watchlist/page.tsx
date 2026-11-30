@@ -25,7 +25,7 @@ export default function WatchlistPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex bg-[#0d121e] p-1 rounded border border-line text-xs font-mono">
+          <div className="flex bg-[#10141D] p-1 rounded border border-line text-xs font-mono">
             {["all", "forex", "crypto", "commodities", "indices"].map((cat) => (
               <button
                 key={cat}
@@ -42,9 +42,9 @@ export default function WatchlistPage() {
       </div>
 
       {/* Instruments Table */}
-      <div className="rounded-xl bg-[#0b0f19] border border-line overflow-hidden font-mono text-xs">
+      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden font-mono text-xs">
         <table className="w-full text-left">
-          <thead className="bg-[#0e1320] text-slate-400 text-[10px] uppercase border-b border-line">
+          <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
               <th className="p-3">Symbol</th>
               <th className="p-3">Asset Name</th>
@@ -61,7 +61,7 @@ export default function WatchlistPage() {
             {filtered.map((inst) => {
               const isPos = inst.change >= 0;
               return (
-                <tr key={inst.symbol} className="hover:bg-[#121824] transition-colors">
+                <tr key={inst.symbol} className="hover:bg-[#151A24] transition-colors">
                   <td className="p-3 font-bold text-white">{inst.symbol}</td>
                   <td className="p-3 text-slate-300">{inst.name}</td>
                   <td className="p-3">

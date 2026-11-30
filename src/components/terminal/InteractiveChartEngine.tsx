@@ -2,6 +2,8 @@
 
 import React, { useState, useEffect, useRef } from "react";
 import { usePlatform } from "@/context/PlatformContext";
+import { getInstrumentProviderAttribution } from "@/server/cme/providers";
+import { resolveCMEContract } from "@/server/cme/contracts";
 import {
   TrendingUp,
   TrendingDown,
@@ -15,6 +17,7 @@ import {
   Eye,
   Trash2,
   Undo2,
+  Radio,
 } from "lucide-react";
 
 export interface Candle {
@@ -55,6 +58,9 @@ export default function InteractiveChartEngine({
   const { instruments, openPosition } = usePlatform();
   const currentInst = instruments.find((i) => i.symbol === symbol) || instruments[0];
   const digits = currentInst.digits || 5;
+
+  const attribution = getInstrumentProviderAttribution(symbol);
+  const cmeContract = resolveCMEContract(symbol);
 
   const [timeframe, setTimeframe] = useState<string>("15m");
   const [chartType, setChartType] = useState<"candle" | "heikin" | "line" | "area">("candle");
@@ -290,7 +296,7 @@ export default function InteractiveChartEngine({
         price2: price,
         time1: drawingStart.time,
         time2: time,
-        color: activeDrawing === "rr" ? "#2fd38a" : activeDrawing === "fibo" ? "#ffd27a" : "#ff3b1d",
+        color: activeDrawing === "rr" ? "#16C784" : activeDrawing === "fibo" ? "#ffd27a" : "#E53935",
       };
       setDrawings((prev) => [...prev, newEl]);
       setDrawingStart(null);
@@ -310,46 +316,68 @@ export default function InteractiveChartEngine({
   const totalChartWidth = Math.max(860, candles.length * (candleWidth + candleGap) + leftPadding + rightAxisWidth + 40);
 
   return (
-    <div className="flex flex-col bg-[#08080a] border border-line rounded-sm overflow-hidden select-none font-mono text-xs">
+    <div className="flex flex-col bg-[#080A0F] border border-[#242B38] rounded overflow-hidden select-none font-mono text-xs">
       {/* Precision Top Toolbar */}
       {showControls && (
-        <div className="flex flex-wrap items-center justify-between border-b border-line px-3 py-2 bg-[#0e0e12] gap-2">
-          {/* Symbol & Market Quote Badge */}
-          <div className="flex items-center gap-3">
-            <span className="font-display uppercase text-sm sm:text-base text-text tracking-tight">
-              {symbol}
-            </span>
+        <div className="flex flex-wrap items-center justify-between border-b border-[#242B38] px-3 py-1.5 bg-[#10141D] gap-2">
+          {/* Symbol, Expiry & Feed Status Badge */}
+          <div className="flex items-center gap-2.5">
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-display uppercase text-sm sm:text-base text-[#E8EDF5] tracking-tight">
+                {symbol}
+              </span>
+              {cmeContract && (
+                <span className="text-[10px] text-accent font-semibold">
+                  [{cmeContract.exactContract} · {cmeContract.spec.exchange}]
+                </span>
+              )}
+            </div>
+
             <div className="flex items-center gap-1.5 tabular-nums">
               <span
                 className={`font-semibold ${
-                  currentInst.change >= 0 ? "text-[#2fd38a]" : "text-[#ff4d3a]"
+                  currentInst.change >= 0 ? "text-trade-up" : "text-trade-down"
                 }`}
               >
                 {currentInst.price.toFixed(digits)}
               </span>
               <span
-                className={`text-[10px] px-1 py-0.2 rounded-sm ${
+                className={`text-[10px] px-1 py-0.2 rounded ${
                   currentInst.change >= 0
-                    ? "bg-[#2fd38a]/10 text-[#2fd38a] border border-[#2fd38a]/30"
-                    : "bg-[#ff4d3a]/10 text-[#ff4d3a] border border-[#ff4d3a]/30"
+                    ? "bg-trade-up/10 text-trade-up border border-trade-up/30"
+                    : "bg-trade-down/10 text-trade-down border border-trade-down/30"
                 }`}
               >
                 {currentInst.change >= 0 ? "+" : ""}
                 {currentInst.changePercent}%
               </span>
             </div>
+
+            {/* CME / Broker Feed Status Label */}
+            <span
+              className={`hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase ${
+                attribution.badgeLabel === "CME REAL-TIME" || attribution.badgeLabel === "BROKER LIVE"
+                  ? "bg-trade-up/15 text-trade-up border border-trade-up/30"
+                  : attribution.badgeLabel === "CME DELAYED" || attribution.badgeLabel === "SIMULATED"
+                  ? "bg-trade-warn/15 text-trade-warn border border-trade-warn/30"
+                  : "bg-[#151A24] text-[#8B95A7] border border-[#242B38]"
+              }`}
+            >
+              <Radio className="w-2.5 h-2.5" />
+              {attribution.badgeLabel}
+            </span>
           </div>
 
-          {/* Timeframe Switcher */}
-          <div className="flex items-center bg-[#14141a] p-0.5 rounded-sm border border-line">
-            {["1m", "5m", "15m", "1h", "4h", "1D"].map((tf) => (
+          {/* Timeframe Switcher (includes 5s, 15s, 1m, 5m, 15m, 1h, 4h, 1D) */}
+          <div className="flex items-center bg-[#151A24] p-0.5 rounded border border-[#242B38]">
+            {["5s", "15s", "1m", "5m", "15m", "1h", "4h", "1D"].map((tf) => (
               <button
                 key={tf}
                 onClick={() => setTimeframe(tf)}
-                className={`px-2 py-0.5 rounded-sm text-[11px] transition-colors ${
+                className={`px-1.5 py-0.5 rounded text-[10px] transition-colors ${
                   timeframe === tf
-                    ? "bg-accent text-accent-ink font-bold"
-                    : "text-text-2 hover:text-text"
+                    ? "bg-accent text-white font-bold"
+                    : "text-[#8B95A7] hover:text-[#E8EDF5]"
                 }`}
               >
                 {tf}
@@ -358,20 +386,20 @@ export default function InteractiveChartEngine({
           </div>
 
           {/* Chart Style Switcher */}
-          <div className="flex items-center bg-[#14141a] p-0.5 rounded-sm border border-line">
+          <div className="flex items-center bg-[#151A24] p-0.5 rounded border border-[#242B38]">
             {[
               { id: "candle", label: "Candles" },
-              { id: "heikin", label: "Heikin Ashi" },
+              { id: "heikin", label: "Heikin" },
               { id: "line", label: "Line" },
               { id: "area", label: "Area" },
             ].map((t) => (
               <button
                 key={t.id}
                 onClick={() => setChartType(t.id as any)}
-                className={`px-2 py-0.5 rounded-sm text-[11px] transition-colors ${
+                className={`px-1.5 py-0.5 rounded text-[10px] transition-colors ${
                   chartType === t.id
-                    ? "bg-[#1b1b22] text-text font-semibold border border-line-strong"
-                    : "text-text-2 hover:text-text"
+                    ? "bg-[#151A24] text-[#E8EDF5] font-semibold border border-[#242B38]"
+                    : "text-[#8B95A7] hover:text-[#E8EDF5]"
                 }`}
               >
                 {t.label}
@@ -380,43 +408,43 @@ export default function InteractiveChartEngine({
           </div>
 
           {/* Indicators Toggle */}
-          <div className="flex items-center gap-1.5 text-[11px]">
+          <div className="flex items-center gap-1 text-[10px]">
             <button
               onClick={() => setShowEMA9(!showEMA9)}
-              className={`px-2 py-0.5 rounded-sm border transition-colors ${
+              className={`px-1.5 py-0.5 rounded border transition-colors ${
                 showEMA9
-                  ? "bg-[#6aa8ff]/15 text-[#6aa8ff] border-[#6aa8ff]/40"
-                  : "bg-[#14141a] text-muted border-line"
+                  ? "bg-[#3B82F6]/15 text-[#3B82F6] border-[#3B82F6]/40"
+                  : "bg-[#151A24] text-[#8B95A7] border-[#242B38]"
               }`}
             >
               EMA 9
             </button>
             <button
               onClick={() => setShowEMA21(!showEMA21)}
-              className={`px-2 py-0.5 rounded-sm border transition-colors ${
+              className={`px-1.5 py-0.5 rounded border transition-colors ${
                 showEMA21
-                  ? "bg-[#ffd27a]/15 text-[#ffd27a] border-[#ffd27a]/40"
-                  : "bg-[#14141a] text-muted border-line"
+                  ? "bg-[#F59E0B]/15 text-[#F59E0B] border-[#F59E0B]/40"
+                  : "bg-[#151A24] text-[#8B95A7] border-[#242B38]"
               }`}
             >
               EMA 21
             </button>
             <button
               onClick={() => setShowRSI(!showRSI)}
-              className={`px-2 py-0.5 rounded-sm border transition-colors ${
+              className={`px-1.5 py-0.5 rounded border transition-colors ${
                 showRSI
-                  ? "bg-[#c084fc]/15 text-[#c084fc] border-[#c084fc]/40"
-                  : "bg-[#14141a] text-muted border-line"
+                  ? "bg-[#A855F7]/15 text-[#A855F7] border-[#A855F7]/40"
+                  : "bg-[#151A24] text-[#8B95A7] border-[#242B38]"
               }`}
             >
-              RSI (14)
+              RSI
             </button>
           </div>
 
-          {/* Direct Paper Execution Buttons */}
-          <div className="flex items-center gap-2">
-            <div className="flex items-center bg-[#14141a] border border-line rounded-sm px-2 py-0.5">
-              <span className="text-[10px] text-muted mr-1.5">Lots:</span>
+          {/* Direct Execution Buttons */}
+          <div className="flex items-center gap-1.5">
+            <div className="flex items-center bg-[#151A24] border border-[#242B38] rounded px-1.5 py-0.5">
+              <span className="text-[10px] text-[#8B95A7] mr-1">Lots:</span>
               <input
                 type="number"
                 step="0.1"
@@ -424,18 +452,18 @@ export default function InteractiveChartEngine({
                 max="50"
                 value={orderLots}
                 onChange={(e) => setOrderLots(parseFloat(e.target.value) || 0.1)}
-                className="w-12 bg-transparent text-text font-bold text-xs focus:outline-none tabular-nums"
+                className="w-10 bg-transparent text-[#E8EDF5] font-bold text-xs focus:outline-none tabular-nums"
               />
             </div>
             <button
               onClick={() => openPosition(symbol, "BUY", orderLots)}
-              className="flex items-center gap-1 px-3 py-1 bg-[#2fd38a] hover:bg-[#34e296] text-[#08080a] font-bold rounded-sm text-xs shadow-sm transition-all"
+              className="flex items-center gap-1 px-2.5 py-1 bg-trade-up hover:bg-[#16C784] text-[#080A0F] font-bold rounded text-xs transition-colors"
             >
               <TrendingUp className="w-3.5 h-3.5" /> BUY
             </button>
             <button
               onClick={() => openPosition(symbol, "SELL", orderLots)}
-              className="flex items-center gap-1 px-3 py-1 bg-[#ff4d3a] hover:bg-[#ff614f] text-[#08080a] font-bold rounded-sm text-xs shadow-sm transition-all"
+              className="flex items-center gap-1 px-2.5 py-1 bg-trade-down hover:bg-[#EA3943] text-white font-bold rounded text-xs transition-colors"
             >
               <TrendingDown className="w-3.5 h-3.5" /> SELL
             </button>
@@ -444,9 +472,9 @@ export default function InteractiveChartEngine({
       )}
 
       {/* Drawing Toolbar Ribbon */}
-      <div className="flex items-center justify-between px-3 py-1 bg-[#0c0c10] border-b border-line text-[11px] overflow-x-auto">
-        <div className="flex items-center gap-1 text-muted">
-          <span className="text-[10px] uppercase font-bold text-muted mr-1">Tools:</span>
+      <div className="flex items-center justify-between px-3 py-1 bg-[#0B0E14] border-b border-[#242B38] text-[11px] overflow-x-auto">
+        <div className="flex items-center gap-1 text-[#8B95A7]">
+          <span className="text-[10px] uppercase font-bold text-[#8B95A7] mr-1">Tools:</span>
           {[
             { id: "none", label: "Pointer" },
             { id: "trendline", label: "Trendline" },
@@ -461,10 +489,10 @@ export default function InteractiveChartEngine({
                 setActiveDrawing(tool.id as DrawingTool);
                 setDrawingStart(null);
               }}
-              className={`px-2 py-0.5 rounded-sm transition-colors ${
+              className={`px-2 py-0.5 rounded transition-colors ${
                 activeDrawing === tool.id
-                  ? "bg-accent text-accent-ink font-bold"
-                  : "hover:text-text hover:bg-surface-2"
+                  ? "bg-accent text-white font-bold"
+                  : "hover:text-[#E8EDF5] hover:bg-[#151A24]"
               }`}
             >
               {tool.label}
@@ -472,14 +500,14 @@ export default function InteractiveChartEngine({
           ))}
         </div>
 
-        <div className="flex items-center gap-2 text-muted">
-          <div className="hidden lg:flex items-center gap-1.5 text-[10px] text-slate-400 font-mono pr-2 border-r border-line/60">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            <span>Feed: Institutional Sim</span>
+        <div className="flex items-center gap-2 text-[#8B95A7]">
+          <div className="hidden lg:flex items-center gap-1.5 text-[10px] text-[#8B95A7] font-mono pr-2 border-r border-[#242B38]">
+            <span className={`w-1.5 h-1.5 rounded-full ${attribution.isRealFeed ? "bg-trade-up" : "bg-trade-warn"}`}></span>
+            <span>Feed: {attribution.providerName}</span>
           </div>
 
           {drawings.length > 0 && (
-            <span className="hidden sm:inline text-[10px] text-emerald-400 font-bold">
+            <span className="hidden sm:inline text-[10px] text-trade-up font-bold">
               Saved ({drawings.length})
             </span>
           )}
@@ -489,7 +517,7 @@ export default function InteractiveChartEngine({
               <button
                 onClick={handleUndoDrawing}
                 title="Undo last drawing"
-                className="flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-2 hover:text-text"
+                className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#151A24] text-[#8B95A7] hover:text-[#E8EDF5]"
               >
                 <Undo2 className="w-3 h-3" />
                 <span>Undo</span>
@@ -497,7 +525,7 @@ export default function InteractiveChartEngine({
               <button
                 onClick={handleClearDrawings}
                 title="Clear all drawings"
-                className="flex items-center gap-1 px-2 py-0.5 rounded-sm bg-surface-2 text-[#ff4d3a] hover:bg-[#ff4d3a]/20"
+                className="flex items-center gap-1 px-2 py-0.5 rounded bg-[#151A24] text-trade-down hover:bg-trade-down/20"
               >
                 <Trash2 className="w-3 h-3" />
                 <span>Clear ({drawings.length})</span>
@@ -514,7 +542,7 @@ export default function InteractiveChartEngine({
 
       {/* Main Canvas SVG Area */}
       <div
-        className="relative w-full overflow-x-auto bg-[#08080a]"
+        className="relative w-full overflow-x-auto bg-[#080A0F]"
         style={{ height: `${height}px` }}
         onMouseMove={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
@@ -584,7 +612,7 @@ export default function InteractiveChartEngine({
               const yLow = getY(c.low);
               const top = Math.min(yOpen, yClose);
               const bodyHeight = Math.max(Math.abs(yOpen - yClose), 1.5);
-              const color = isUp ? "#2fd38a" : "#ff4d3a";
+              const color = isUp ? "#16C784" : "#E53935";
 
               return (
                 <g key={`candle-${i}`}>
@@ -624,7 +652,7 @@ export default function InteractiveChartEngine({
               const yLow = getY(haLow);
               const top = Math.min(yOpen, yClose);
               const bodyHeight = Math.max(Math.abs(yOpen - yClose), 1.5);
-              const color = isUp ? "#2fd38a" : "#ff4d3a";
+              const color = isUp ? "#16C784" : "#E53935";
 
               return (
                 <g key={`ha-${i}`}>
@@ -666,13 +694,13 @@ export default function InteractiveChartEngine({
                   .map((c, i) => `${getX(i) + candleWidth / 2},${getY(c.close)}`)
                   .join(" ")}
                 fill="none"
-                stroke="#ff3b1d"
+                stroke="#E53935"
                 strokeWidth="2"
               />
               <defs>
                 <linearGradient id="area-gradient-thiru" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ff3b1d" stopOpacity="0.35" />
-                  <stop offset="100%" stopColor="#ff3b1d" stopOpacity="0.0" />
+                  <stop offset="0%" stopColor="#E53935" stopOpacity="0.35" />
+                  <stop offset="100%" stopColor="#E53935" stopOpacity="0.0" />
                 </linearGradient>
               </defs>
             </>
@@ -712,11 +740,11 @@ export default function InteractiveChartEngine({
                     y1={d.y1}
                     x2={d.x2}
                     y2={d.y2}
-                    stroke={d.color || "#ff3b1d"}
+                    stroke={d.color || "#E53935"}
                     strokeWidth="2"
                   />
-                  <circle cx={d.x1} cy={d.y1} r="3" fill="#ff3b1d" />
-                  <circle cx={d.x2} cy={d.y2} r="3" fill="#ff3b1d" />
+                  <circle cx={d.x1} cy={d.y1} r="3" fill="#E53935" />
+                  <circle cx={d.x2} cy={d.y2} r="3" fill="#E53935" />
                 </g>
               );
             }
@@ -762,8 +790,8 @@ export default function InteractiveChartEngine({
                 { lvl: "0.0", ratio: 0, color: "#9a998f" },
                 { lvl: "0.236", ratio: 0.236, color: "#6aa8ff" },
                 { lvl: "0.382", ratio: 0.382, color: "#ffd27a" },
-                { lvl: "0.500", ratio: 0.5, color: "#ff6a3d" },
-                { lvl: "0.618", ratio: 0.618, color: "#ff3b1d" },
+                { lvl: "0.500", ratio: 0.5, color: "#E53935" },
+                { lvl: "0.618", ratio: 0.618, color: "#E53935" },
                 { lvl: "0.786", ratio: 0.786, color: "#c084fc" },
                 { lvl: "1.000", ratio: 1.0, color: "#9a998f" },
               ];
@@ -815,7 +843,7 @@ export default function InteractiveChartEngine({
                     width={width}
                     height={Math.abs(targetY - entryY)}
                     fill="rgba(47, 211, 138, 0.2)"
-                    stroke="#2fd38a"
+                    stroke="#16C784"
                     strokeWidth="1"
                   />
                   {/* Stop Loss Box */}
@@ -825,7 +853,7 @@ export default function InteractiveChartEngine({
                     width={width}
                     height={slDist}
                     fill="rgba(255, 77, 58, 0.2)"
-                    stroke="#ff4d3a"
+                    stroke="#E53935"
                     strokeWidth="1"
                   />
                   {/* R:R Label */}
@@ -854,11 +882,11 @@ export default function InteractiveChartEngine({
                     width={w}
                     height={h}
                     fill="rgba(255, 59, 29, 0.15)"
-                    stroke="#ff3b1d"
+                    stroke="#E53935"
                     strokeWidth="1"
                     strokeDasharray="4 2"
                   />
-                  <text x={x + 6} y={y + 14} fill="#ff6a3d" fontSize="9" fontWeight="bold">
+                  <text x={x + 6} y={y + 14} fill="#E53935" fontSize="9" fontWeight="bold">
                     FVG / Order Block Zone
                   </text>
                 </g>
@@ -875,7 +903,7 @@ export default function InteractiveChartEngine({
                 y1={getY(currentInst.price)}
                 x2={`calc(100% - ${rightAxisWidth}px)`}
                 y2={getY(currentInst.price)}
-                stroke="#ff3b1d"
+                stroke="#E53935"
                 strokeWidth="1"
                 strokeDasharray="4 2"
               />
@@ -916,13 +944,13 @@ export default function InteractiveChartEngine({
               y={getY(currentInst.price) - 9}
               width={rightAxisWidth - 4}
               height="18"
-              fill="#ff3b1d"
+              fill="#E53935"
               rx="2"
             />
             <text
               x="6"
               y={getY(currentInst.price) + 4}
-              fill="#08080a"
+              fill="#080A0F"
               fontSize="10"
               fontWeight="bold"
               fontFamily="monospace"
@@ -1022,7 +1050,7 @@ export default function InteractiveChartEngine({
       </div>
 
       {/* Footer Info Strip */}
-      <div className="flex items-center justify-between px-3 py-1.5 bg-[#08080a] border-t border-line text-[11px] text-muted font-mono">
+      <div className="flex items-center justify-between px-3 py-1.5 bg-[#080A0F] border-t border-line text-[11px] text-muted font-mono">
         <div className="flex items-center gap-4">
           <span>O: {candles[candles.length - 1]?.open.toFixed(digits)}</span>
           <span>H: {candles[candles.length - 1]?.high.toFixed(digits)}</span>

@@ -27,9 +27,9 @@ export default function AdminBlogPage() {
         </button>
       </div>
 
-      <div className="rounded-xl bg-[#0b0f19] border border-line overflow-hidden">
+      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
-          <thead className="bg-[#0e1320] text-slate-400 text-[10px] uppercase border-b border-line">
+          <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
               <th className="p-3">ID</th>
               <th className="p-3">Article Title</th>
@@ -41,7 +41,7 @@ export default function AdminBlogPage() {
           </thead>
           <tbody className="divide-y divide-line/40 text-[11px]">
             {articles.map((art) => (
-              <tr key={art.id} className="hover:bg-[#121824] transition-colors">
+              <tr key={art.id} className="hover:bg-[#151A24] transition-colors">
                 <td className="p-3 text-slate-400">{art.id}</td>
                 <td className="p-3 font-bold text-white">{art.title}</td>
                 <td className="p-3 text-slate-300">{art.author}</td>

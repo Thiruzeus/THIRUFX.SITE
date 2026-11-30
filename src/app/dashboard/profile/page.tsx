@@ -14,7 +14,7 @@ export default function ProfilePage() {
         <p className="text-slate-400">Public badges, trading credentials, and verified achievements.</p>
       </div>
 
-      <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-6">
+      <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-6">
         <div className="flex flex-col sm:flex-row items-center gap-5 border-b border-line pb-6">
           <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-sky-600 to-indigo-600 flex items-center justify-center text-white text-2xl font-bold shadow-xl">
             {user.name.slice(0, 2).toUpperCase()}
@@ -43,7 +43,7 @@ export default function ProfilePage() {
               { name: "14-Day Streak", desc: "Active daily journaling" },
               { name: "Top 5 Leaderboard", desc: "Top Sharpe performer" },
             ].map((b, i) => (
-              <div key={i} className="p-3 rounded-lg bg-[#07090e] border border-line space-y-1 text-center">
+              <div key={i} className="p-3 rounded-lg bg-[#080A0F] border border-line space-y-1 text-center">
                 <Award className="w-5 h-5 text-amber-400 mx-auto" />
                 <div className="font-bold text-white text-[11px]">{b.name}</div>
                 <div className="text-[9px] text-slate-500">{b.desc}</div>

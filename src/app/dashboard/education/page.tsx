@@ -38,7 +38,7 @@ export default function DashboardEducationPage() {
             </div>
           </div>
 
-          <div className="p-5 rounded-xl bg-[#0b0f19] border border-line space-y-2">
+          <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-2">
             <h3 className="font-bold text-white text-sm">Lesson Study Notes & Key Takeaways</h3>
             <p className="text-slate-400 text-xs leading-relaxed font-sans">
               In this module, we dissect the mechanics behind bank algorithm pricing. When high-volume buy stops reside above the Asian session highs, interbank liquidity providers engineer an expansion into those stops to fill large institutional sell limit orders before reversing price into the discount array.
@@ -47,7 +47,7 @@ export default function DashboardEducationPage() {
         </div>
 
         {/* Modules Playlist */}
-        <div className="p-4 rounded-xl bg-[#0b0f19] border border-line space-y-3">
+        <div className="p-4 rounded-xl bg-[#10141D] border border-line space-y-3">
           <h3 className="font-bold text-white text-sm border-b border-line pb-2">
             Course Syllabus (40% Complete)
           </h3>
@@ -59,7 +59,7 @@ export default function DashboardEducationPage() {
                 className={`p-3 rounded-lg border transition-colors cursor-pointer flex items-center justify-between ${
                   activeLesson === lesson.id
                     ? "bg-sky-950/60 border-sky-600 text-white"
-                    : "bg-[#07090e] border-line text-slate-400 hover:text-white"
+                    : "bg-[#080A0F] border-line text-slate-400 hover:text-white"
                 }`}
               >
                 <div className="flex items-center gap-2">

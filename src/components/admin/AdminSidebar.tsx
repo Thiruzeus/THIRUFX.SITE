@@ -46,33 +46,33 @@ export default function AdminSidebar() {
 
   return (
     <aside
-      className={`bg-surface-1 border-r border-line flex flex-col shrink-0 transition-all duration-200 z-30 font-mono text-xs ${
+      className={`bg-[#0B0E14] border-r border-[#242B38] flex flex-col shrink-0 transition-all duration-200 z-30 font-mono text-xs ${
         collapsed ? "w-16" : "w-64"
       }`}
     >
-      <div className="h-14 border-b border-line flex items-center justify-between px-3.5 bg-surface-2">
+      <div className="h-14 border-b border-[#242B38] flex items-center justify-between px-3.5 bg-[#10141D]">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-sm bg-accent flex items-center justify-center text-accent-ink">
+          <div className="w-7 h-7 rounded bg-accent flex items-center justify-center text-white">
             <ShieldAlert className="w-4 h-4" />
           </div>
           {!collapsed && (
             <div className="flex flex-col">
-              <span className="font-display text-sm text-text tracking-tight uppercase">
+              <span className="font-display text-sm text-[#E8EDF5] tracking-tight uppercase">
                 THIRUFX ADMIN
               </span>
-              <span className="text-[9px] text-muted">Control Plane</span>
+              <span className="text-[9px] text-[#8B95A7]">Control Plane</span>
             </div>
           )}
         </div>
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="p-1 rounded-sm text-muted hover:text-text hover:bg-surface-3 transition-colors"
+          className="p-1 rounded text-[#8B95A7] hover:text-[#E8EDF5] hover:bg-[#151A24] transition-colors"
         >
           {collapsed ? <ChevronRight className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-2 space-y-1 text-xs font-medium">
+      <div className="flex-1 overflow-y-auto p-2 space-y-0.5 text-xs font-medium">
         {adminNav.map((item) => {
           const isActive = pathname === item.href;
           const Icon = item.icon;
@@ -80,10 +80,10 @@ export default function AdminSidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded-sm transition-colors ${
+              className={`flex items-center gap-2.5 px-3 py-2 rounded transition-colors ${
                 isActive
-                  ? "bg-accent text-accent-ink font-bold shadow-sm"
-                  : "text-muted hover:text-text hover:bg-surface-2"
+                  ? "bg-accent text-white font-semibold"
+                  : "text-[#8B95A7] hover:text-[#E8EDF5] hover:bg-[#151A24]"
               }`}
               title={collapsed ? item.label : undefined}
             >
@@ -94,10 +94,10 @@ export default function AdminSidebar() {
         })}
       </div>
 
-      <div className="p-2 border-t border-line space-y-1">
+      <div className="p-2 border-t border-[#242B38] space-y-1">
         <Link
           href="/dashboard"
-          className="flex items-center gap-2 px-3 py-2 rounded-sm text-muted hover:text-text hover:bg-surface-2 transition-colors text-xs"
+          className="flex items-center gap-2 px-3 py-2 rounded text-[#8B95A7] hover:text-[#E8EDF5] hover:bg-[#151A24] transition-colors text-xs"
         >
           <span>&larr; Return to Portal</span>
         </Link>
@@ -108,7 +108,7 @@ export default function AdminSidebar() {
               window.location.reload();
             }
           }}
-          className="w-full flex items-center gap-2 px-3 py-1.5 rounded-sm text-rose-400 hover:bg-rose-950/40 hover:text-rose-300 transition-colors text-[11px]"
+          className="w-full flex items-center gap-2 px-3 py-1.5 rounded text-trade-down hover:bg-[#151A24] transition-colors text-[11px]"
         >
           <span>Lock Admin Session</span>
         </button>

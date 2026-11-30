@@ -105,7 +105,7 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#08080a] text-text">
+    <div className="min-h-screen flex flex-col bg-[#080A0F] text-[#E8EDF5]">
       <RoleSwitcherBar />
       <PublicNavbar />
 
@@ -113,32 +113,32 @@ export default function HomePage() {
         {/* HERO SECTION */}
         <section className="relative pt-16 pb-20 px-4 sm:px-6 max-w-7xl mx-auto">
           <div className="max-w-4xl space-y-6">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-sm bg-surface-1 border border-line text-muted text-xs font-mono">
-              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-ping"></span>
-              <span>ECOSYSTEM 2.0 &bull; DENSE, CALM, EXACT</span>
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded bg-[#10141D] border border-[#242B38] text-[#8B95A7] text-xs font-mono">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
+              <span>ECOSYSTEM 2.0 &bull; INSTITUTIONAL CME & MULTI-ASSET WORKSTATION</span>
             </div>
 
-            <h1 className="font-display text-5xl sm:text-7xl md:text-8xl tracking-tight text-text uppercase leading-[0.92]">
+            <h1 className="font-display text-5xl sm:text-7xl md:text-8xl tracking-tight text-[#E8EDF5] uppercase leading-[0.92]">
               Trade Smarter. <br />
               Analyze Deeper. <br />
               <span className="text-accent">Evolve Faster.</span>
             </h1>
 
-            <p className="text-text-2 text-base sm:text-lg max-w-2xl leading-relaxed">
-              One powerful ecosystem for traders. Advanced charting, market intelligence, trading analytics, education and professional tools — all in one place.
+            <p className="text-[#8B95A7] text-base sm:text-lg max-w-2xl leading-relaxed">
+              Institutional trading ecosystem integrating CME Group Futures, foreign exchange, advanced charting, automated journal audit, and systematic execution tools.
             </p>
 
             <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
                 href="/dashboard"
-                className="btn-primary px-8 py-3.5 text-sm font-bold flex items-center gap-2 shadow-lg"
+                className="btn-primary px-8 py-3 text-sm font-bold flex items-center gap-2"
               >
                 <span>Explore Platform</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/dashboard/terminal"
-                className="btn-secondary px-8 py-3.5 text-sm font-semibold"
+                className="btn-secondary px-8 py-3 text-sm font-semibold"
               >
                 Explore Terminal
               </Link>
@@ -146,36 +146,36 @@ export default function HomePage() {
           </div>
 
           {/* Interactive Trading Terminal Preview */}
-          <div className="mt-14 border border-line-strong rounded-sm bg-[#0e0e12] p-2 sm:p-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-3 px-2 border-b border-line mb-3 text-xs text-muted font-mono">
+          <div className="mt-14 border border-[#242B38] rounded bg-[#10141D] p-2 sm:p-4">
+            <div className="flex items-center justify-between pb-3 px-2 border-b border-[#242B38] mb-3 text-xs text-[#8B95A7] font-mono">
               <div className="flex items-center gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-trade-down"></span>
                 <span className="w-2.5 h-2.5 rounded-full bg-trade-warn"></span>
                 <span className="w-2.5 h-2.5 rounded-full bg-trade-up"></span>
-                <span className="ml-2 font-display text-text uppercase text-sm tracking-wide">
-                  THIRUFX TERMINAL WORKSPACE
+                <span className="ml-2 font-display text-[#E8EDF5] uppercase text-sm tracking-wide">
+                  THIRUFX ZEUS TERMINAL WORKSPACE
                 </span>
               </div>
               <span className="hidden sm:inline text-accent text-[11px] font-semibold">
-                Interactive Preview &bull; Click Chart Tools to Draw &bull; Execute Paper Orders
+                CME Group MDP 3.0 Real-Time Feed Architecture Active
               </span>
             </div>
-            <InteractiveChartEngine symbol="EURUSD" height={460} showControls={true} />
+            <InteractiveChartEngine symbol="NQ" height={460} showControls={true} />
           </div>
         </section>
 
         {/* PLATFORM MODULES OVERVIEW */}
-        <section className="py-20 bg-surface-1 border-y border-line">
+        <section className="py-20 bg-[#10141D] border-y border-[#242B38]">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
             <div className="max-w-2xl space-y-3">
               <div className="flex items-center gap-2 text-accent text-xs uppercase font-mono font-bold tracking-widest">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
                 Platform Architecture
               </div>
-              <h2 className="font-display text-3xl sm:text-5xl uppercase text-text tracking-tight">
+              <h2 className="font-display text-3xl sm:text-5xl uppercase text-[#E8EDF5] tracking-tight">
                 Engineered for Systematic Performance
               </h2>
-              <p className="text-text-2 text-sm leading-relaxed">
+              <p className="text-[#8B95A7] text-sm leading-relaxed">
                 No disjointed tools. Every component is interconnected to streamline your daily pre-market preparation, live execution, and post-market review.
               </p>
             </div>
@@ -184,26 +184,26 @@ export default function HomePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {modules.map((m) => {
                 const Content = (
-                  <div className="p-6 rounded-sm bg-surface-2 border border-line hover:border-accent transition-all group space-y-3">
+                  <div className="p-6 rounded bg-[#151A24] border border-[#242B38] hover:border-[#242B38] transition-colors group space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="font-display text-2xl text-accent tracking-tight">
                         {m.num}
                       </span>
-                      <span className="px-2 py-0.5 rounded-sm bg-surface-3 border border-line text-[10px] font-mono font-semibold uppercase text-text-2">
+                      <span className="px-2 py-0.5 rounded bg-[#151A24] border border-[#242B38] text-[10px] font-mono font-semibold uppercase text-[#8B95A7]">
                         {m.tag}
                       </span>
                     </div>
 
-                    <h3 className="font-display text-xl text-text uppercase group-hover:text-accent transition-colors">
+                    <h3 className="font-display text-xl text-[#E8EDF5] uppercase group-hover:text-accent transition-colors">
                       {m.title}
                     </h3>
-                    <p className="text-muted text-xs leading-relaxed">
+                    <p className="text-[#8B95A7] text-xs leading-relaxed">
                       {m.desc}
                     </p>
 
-                    <div className="pt-2 flex items-center gap-1.5 text-xs text-text font-semibold group-hover:text-accent transition-colors">
+                    <div className="pt-2 flex items-center gap-1.5 text-xs text-[#E8EDF5] font-semibold group-hover:text-accent transition-colors">
                       <span>Launch module</span>
-                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                      <ArrowRight className="w-3.5 h-3.5" />
                     </div>
                   </div>
                 );
@@ -229,56 +229,56 @@ export default function HomePage() {
               <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
               Platform Comparison
             </div>
-            <h2 className="font-display text-3xl sm:text-5xl uppercase text-text tracking-tight">
+            <h2 className="font-display text-3xl sm:text-5xl uppercase text-[#E8EDF5] tracking-tight">
               One Unified Workstation
             </h2>
-            <p className="text-text-2 text-sm leading-relaxed">
+            <p className="text-[#8B95A7] text-sm leading-relaxed">
               Consolidate your trading stack. Stop paying for fragmented monthly subscriptions across charting tools, journal software, and courses.
             </p>
           </div>
 
-          <div className="overflow-x-auto border border-line rounded-sm bg-surface-1">
+          <div className="overflow-x-auto border border-[#242B38] rounded bg-[#10141D]">
             <table className="w-full text-left border-collapse text-xs font-mono">
               <thead>
-                <tr className="border-b border-line bg-surface-2">
-                  <th className="py-3 px-4 text-text font-bold uppercase">Capability</th>
+                <tr className="border-b border-[#242B38] bg-[#151A24]">
+                  <th className="py-3 px-4 text-[#E8EDF5] font-bold uppercase">Capability</th>
                   <th className="py-3 px-4 text-accent font-bold uppercase text-center bg-accent/10">
                     THIRUFX
                   </th>
-                  <th className="py-3 px-4 text-muted font-bold uppercase text-center">
+                  <th className="py-3 px-4 text-[#8B95A7] font-bold uppercase text-center">
                     TradingView
                   </th>
-                  <th className="py-3 px-4 text-muted font-bold uppercase text-center">
+                  <th className="py-3 px-4 text-[#8B95A7] font-bold uppercase text-center">
                     Standard Brokers
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody className="divide-y divide-[#242B38]">
                 {comparisons.map((c, i) => (
-                  <tr key={i} className="hover:bg-surface-2/60 transition-colors">
-                    <td className="py-3 px-4 text-text font-medium">{c.feature}</td>
+                  <tr key={i} className="hover:bg-[#151A24]/60 transition-colors">
+                    <td className="py-3 px-4 text-[#E8EDF5] font-medium">{c.feature}</td>
                     <td className="py-3 px-4 text-center bg-accent/[0.03]">
                       <span className="inline-flex items-center gap-1 text-trade-up font-bold">
                         <Check className="w-4 h-4" /> Included
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-center text-text-2">
+                    <td className="py-3 px-4 text-center text-[#8B95A7]">
                       {typeof c.tradingview === "boolean" ? (
                         c.tradingview ? (
                           <span className="text-trade-up font-bold">Yes</span>
                         ) : (
-                          <span className="text-muted">No</span>
+                          <span className="text-[#8B95A7]">No</span>
                         )
                       ) : (
-                        <span className="text-muted">{c.tradingview}</span>
+                        <span className="text-[#8B95A7]">{c.tradingview}</span>
                       )}
                     </td>
-                    <td className="py-3 px-4 text-center text-muted">
+                    <td className="py-3 px-4 text-center text-[#8B95A7]">
                       {typeof c.brokers === "boolean" ? (
                         c.brokers ? (
                           <span className="text-trade-up font-bold">Yes</span>
                         ) : (
-                          <span className="text-muted">No</span>
+                          <span className="text-[#8B95A7]">No</span>
                         )
                       ) : (
                         <span>{c.brokers}</span>
@@ -292,14 +292,14 @@ export default function HomePage() {
         </section>
 
         {/* FAQ ACCORDION */}
-        <section className="py-20 bg-surface-1 border-t border-line">
+        <section className="py-20 bg-[#10141D] border-t border-[#242B38]">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-8">
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-accent text-xs uppercase font-mono font-bold tracking-widest">
                 <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
                 Frequently Asked Questions
               </div>
-              <h2 className="font-display text-3xl sm:text-4xl uppercase text-text tracking-tight">
+              <h2 className="font-display text-3xl sm:text-4xl uppercase text-[#E8EDF5] tracking-tight">
                 Clear Answers &bull; Zero Fluff
               </h2>
             </div>
@@ -308,21 +308,21 @@ export default function HomePage() {
               {faqs.map((faq, idx) => (
                 <div
                   key={idx}
-                  className="border border-line rounded-sm bg-surface-2 overflow-hidden transition-colors"
+                  className="border border-[#242B38] rounded bg-[#151A24] overflow-hidden transition-colors"
                 >
                   <button
                     onClick={() => setActiveFaq(activeFaq === idx ? null : idx)}
-                    className="w-full flex items-center justify-between p-4 text-left font-display text-base text-text uppercase hover:text-accent transition-colors"
+                    className="w-full flex items-center justify-between p-4 text-left font-display text-base text-[#E8EDF5] uppercase hover:text-accent transition-colors"
                   >
                     <span>{faq.q}</span>
                     <ChevronDown
-                      className={`w-4 h-4 text-muted transition-transform duration-200 ${
+                      className={`w-4 h-4 text-[#8B95A7] transition-transform duration-200 ${
                         activeFaq === idx ? "rotate-180 text-accent" : ""
                       }`}
                     />
                   </button>
                   {activeFaq === idx && (
-                    <div className="px-4 pb-4 text-text-2 text-xs leading-relaxed border-t border-line pt-3 font-sans">
+                    <div className="px-4 pb-4 text-[#8B95A7] text-xs leading-relaxed border-t border-[#242B38] pt-3 font-sans">
                       {faq.a}
                     </div>
                   )}
@@ -334,21 +334,21 @@ export default function HomePage() {
 
         {/* BOTTOM CTA BANNER */}
         <section className="py-16 px-4 sm:px-6 max-w-7xl mx-auto">
-          <div className="p-8 sm:p-12 rounded-sm bg-[#0e0e12] border border-line-strong flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="p-8 sm:p-12 rounded bg-[#10141D] border border-[#242B38] flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
             <div className="space-y-2 max-w-xl">
               <span className="text-accent text-xs font-mono font-bold uppercase tracking-wider">
                 Instant Access
               </span>
-              <h3 className="font-display text-3xl sm:text-4xl uppercase text-text tracking-tight">
+              <h3 className="font-display text-3xl sm:text-4xl uppercase text-[#E8EDF5] tracking-tight">
                 Launch Your Trading Workspace
               </h3>
-              <p className="text-text-2 text-xs sm:text-sm">
-                No credit card required. Experience institutional charting, risk tools, and automated performance tracking immediately.
+              <p className="text-[#8B95A7] text-xs sm:text-sm">
+                Experience institutional CME Futures and FX multi-asset charting, risk math, and automated performance tracking immediately.
               </p>
             </div>
             <Link
               href="/dashboard/terminal"
-              className="btn-primary px-8 py-3.5 text-sm font-bold shrink-0 shadow-lg"
+              className="btn-primary px-8 py-3 text-sm font-bold shrink-0"
             >
               Enter Terminal
             </Link>

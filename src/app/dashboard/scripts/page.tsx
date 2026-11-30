@@ -20,7 +20,7 @@ export default function ScriptMarketplacePage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {scripts.map((s, idx) => (
-          <div key={idx} className="p-5 rounded-xl bg-[#0b0f19] border border-line space-y-3 flex flex-col justify-between">
+          <div key={idx} className="p-5 rounded-xl bg-[#10141D] border border-line space-y-3 flex flex-col justify-between">
             <div className="space-y-2">
               <span className="text-[10px] px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800">
                 {s.category}

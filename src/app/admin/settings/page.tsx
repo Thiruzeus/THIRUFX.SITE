@@ -15,7 +15,7 @@ export default function AdminSettingsPage() {
       </div>
 
       <div className="space-y-4">
-        <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-4">
+        <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4">
           <h3 className="font-bold text-white text-sm">Engine & Access Controls</h3>
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -59,14 +59,14 @@ export default function AdminSettingsPage() {
         </div>
 
         {/* Audit Log */}
-        <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-3">
+        <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
           <h3 className="font-bold text-white text-sm">Security Audit Trail</h3>
           <div className="space-y-2 text-[11px]">
-            <div className="p-2.5 rounded bg-[#07090e] border border-line flex justify-between">
+            <div className="p-2.5 rounded bg-[#080A0F] border border-line flex justify-between">
               <span className="text-slate-300">Admin Thirumalai authenticated from 127.0.0.1</span>
               <span className="text-slate-500">2026-11-30 10:14 UTC</span>
             </div>
-            <div className="p-2.5 rounded bg-[#07090e] border border-line flex justify-between">
+            <div className="p-2.5 rounded bg-[#080A0F] border border-line flex justify-between">
               <span className="text-slate-300">Indicator release v5.2 pushed to CDN</span>
               <span className="text-slate-500">2026-11-29 16:20 UTC</span>
             </div>

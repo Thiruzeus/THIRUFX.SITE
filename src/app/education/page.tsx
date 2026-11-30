@@ -37,7 +37,7 @@ export default function EducationPublicPage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090e] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#080A0F] text-slate-100">
       <RoleSwitcherBar />
       <PublicNavbar />
 
@@ -68,7 +68,7 @@ export default function EducationPublicPage() {
           {courses.map((c, i) => (
             <div
               key={i}
-              className="flex flex-col justify-between rounded-xl bg-[#0b0f19] border border-line p-6 space-y-5"
+              className="flex flex-col justify-between rounded-xl bg-[#10141D] border border-line p-6 space-y-5"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">

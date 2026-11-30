@@ -61,7 +61,7 @@ bgcolor(!na(londonTime) ? color.new(color.green, 90) : na)`,
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090e] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#080A0F] text-slate-100">
       <RoleSwitcherBar />
       <PublicNavbar />
 
@@ -82,7 +82,7 @@ bgcolor(!na(londonTime) ? color.new(color.green, 90) : na)`,
           {indicators.map((ind) => (
             <div
               key={ind.id}
-              className="flex flex-col rounded-xl bg-[#0b0f19] border border-line p-5 space-y-4 justify-between"
+              className="flex flex-col rounded-xl bg-[#10141D] border border-line p-5 space-y-4 justify-between"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
@@ -93,7 +93,7 @@ bgcolor(!na(londonTime) ? color.new(color.green, 90) : na)`,
                 </div>
                 <h3 className="font-mono font-bold text-white text-base">{ind.name}</h3>
                 <p className="text-slate-400 text-xs leading-relaxed">{ind.desc}</p>
-                <div className="bg-[#07090e] rounded p-3 font-mono text-[11px] text-slate-300 border border-line/60 overflow-x-auto max-h-36">
+                <div className="bg-[#080A0F] rounded p-3 font-mono text-[11px] text-slate-300 border border-line/60 overflow-x-auto max-h-36">
                   <pre>{ind.code}</pre>
                 </div>
               </div>

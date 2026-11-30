@@ -32,19 +32,19 @@ export default function RewardsPage() {
 
       {/* Status Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-xl bg-[#0b0f19] border border-line space-y-1">
+        <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-1">
           <span className="text-[10px] text-slate-400 uppercase">Current Trader XP</span>
           <div className="text-2xl font-bold text-amber-400">{user.xp} XP</div>
           <div className="text-[10px] text-slate-500">1,160 XP to Level {user.level + 1}</div>
         </div>
 
-        <div className="p-5 rounded-xl bg-[#0b0f19] border border-line space-y-1">
+        <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-1">
           <span className="text-[10px] text-slate-400 uppercase">Trader Discipline Level</span>
           <div className="text-2xl font-bold text-sky-400">Level {user.level}</div>
           <div className="text-[10px] text-slate-500">Title: Systematic Specialist</div>
         </div>
 
-        <div className="p-5 rounded-xl bg-[#0b0f19] border border-line space-y-1">
+        <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-1">
           <span className="text-[10px] text-slate-400 uppercase">Active Daily Streak</span>
           <div className="text-2xl font-bold text-rose-400 flex items-center gap-1.5">
             <Flame className="w-5 h-5 fill-rose-500" />
@@ -55,13 +55,13 @@ export default function RewardsPage() {
       </div>
 
       {/* Quests & Missions */}
-      <div className="p-5 rounded-xl bg-[#0b0f19] border border-line space-y-4">
+      <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-4">
         <h3 className="font-bold text-white text-sm">Active Weekly Quests</h3>
         <div className="space-y-2">
           {quests.map((q, i) => (
             <div
               key={i}
-              className="p-3 rounded-lg bg-[#07090e] border border-line flex items-center justify-between"
+              className="p-3 rounded-lg bg-[#080A0F] border border-line flex items-center justify-between"
             >
               <div className="flex items-center gap-2.5">
                 {q.completed ? (
@@ -83,11 +83,11 @@ export default function RewardsPage() {
       </div>
 
       {/* Redeemable Perks */}
-      <div className="p-5 rounded-xl bg-[#0b0f19] border border-line space-y-4">
+      <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-4">
         <h3 className="font-bold text-white text-sm">Redeem Rewards</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {redeemable.map((r, i) => (
-            <div key={i} className="p-4 rounded-lg bg-[#07090e] border border-line space-y-3 flex flex-col justify-between">
+            <div key={i} className="p-4 rounded-lg bg-[#080A0F] border border-line space-y-3 flex flex-col justify-between">
               <div>
                 <h4 className="font-bold text-white text-xs">{r.title}</h4>
                 <div className="text-amber-400 font-bold mt-1">{r.cost}</div>

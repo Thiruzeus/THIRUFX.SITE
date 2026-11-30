@@ -3,64 +3,67 @@
 import React from "react";
 import Link from "next/link";
 import { usePlatform } from "@/context/PlatformContext";
-import { Sparkles, ChevronRight, Activity, ShieldCheck, Database } from "lucide-react";
+import { Sparkles, ChevronRight, ShieldCheck, Database, Radio } from "lucide-react";
 
 export default function RoleSwitcherBar() {
   const { user, setAiDrawerOpen } = usePlatform();
 
   return (
-    <div className="bg-[#06080d] border-b border-line text-xs py-1.5 px-4 text-muted select-none z-50">
+    <div className="bg-[#0B0E14] border-b border-[#242B38] text-xs py-1 px-4 text-[#8B95A7] select-none z-50">
       <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-        {/* Left: Engine Mode & Data Provider Attribution */}
+        {/* Left: Feed Status & Connections Hub Link */}
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 font-mono">
-            <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
-            <span className="text-amber-300 font-bold tracking-tight">
-              MODE: PAPER TRADING (SIMULATED FEED)
+          <div className="flex items-center gap-1.5 font-mono text-[11px]">
+            <span className="w-1.5 h-1.5 rounded-full bg-trade-up"></span>
+            <span className="text-[#E8EDF5] font-semibold tracking-tight">
+              MARKET DATA: CME GROUP & FX MULTI-SOURCE
             </span>
           </div>
-          <span className="text-line-strong hidden sm:inline">|</span>
-          <div className="hidden sm:flex items-center gap-1.5 text-[11px] text-muted font-mono">
-            <Database className="w-3.5 h-3.5 text-accent" />
-            <span>Provider: THIRUFX Institutional Simulation Feed</span>
-          </div>
+          <span className="text-[#242B38] hidden sm:inline">|</span>
+          <Link
+            href="/dashboard/connections"
+            className="hidden sm:flex items-center gap-1 text-[11px] text-[#8B95A7] hover:text-[#E8EDF5] font-mono transition-colors"
+          >
+            <Radio className="w-3 h-3 text-accent" />
+            <span>Connections Hub</span>
+          </Link>
         </div>
 
-        {/* Center / Right: Identity Badge, AI Assistant & Secure Navigation */}
+        {/* Right: AI Assistant & User Badge */}
         <div className="flex items-center gap-3">
           <button
             onClick={() => setAiDrawerOpen(true)}
-            className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-pill bg-surface-2 hover:bg-surface-3 border border-line-strong text-text font-semibold transition-all"
+            className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#151A24] hover:bg-[#151A24] border border-[#242B38] text-[#E8EDF5] text-[11px] font-semibold transition-colors"
             title="Open THIRU AI Assistant"
           >
             <Sparkles className="w-3 h-3 text-accent" />
             <span>THIRU AI</span>
           </button>
 
-          <span className="text-line-strong hidden md:inline">|</span>
+          <span className="text-[#242B38] hidden md:inline">|</span>
 
           {/* Authenticated Trader Status */}
           <div className="hidden md:flex items-center gap-2 text-[11px] font-mono">
-            <span className="text-text font-semibold">{user.name}</span>
-            <span className="px-1.5 py-0.2 rounded-sm bg-accent/20 border border-accent/40 text-accent font-bold text-[10px]">
+            <span className="text-[#E8EDF5] font-medium">{user.name}</span>
+            <span className="px-1.5 py-0.5 rounded bg-[#151A24] border border-[#242B38] text-accent font-semibold text-[10px]">
               {user.plan}
             </span>
           </div>
 
-          <span className="text-line-strong hidden md:inline">|</span>
+          <span className="text-[#242B38] hidden md:inline">|</span>
 
           {/* Quick Access Links */}
           <div className="flex items-center gap-2.5 text-[11px] font-mono">
             <Link
               href="/dashboard"
-              className="flex items-center gap-1 text-accent hover:underline font-bold"
+              className="flex items-center gap-1 text-[#E8EDF5] hover:text-accent font-semibold transition-colors"
             >
               <span>Portal</span>
-              <ChevronRight className="w-3 h-3" />
+              <ChevronRight className="w-3 h-3 text-[#8B95A7]" />
             </Link>
             <Link
               href="/admin"
-              className="flex items-center gap-1 text-trade-warn hover:underline font-bold"
+              className="flex items-center gap-1 text-trade-warn hover:underline font-semibold"
               title="Restricted Admin Control Plane"
             >
               <ShieldCheck className="w-3 h-3 text-trade-warn" />

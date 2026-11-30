@@ -27,6 +27,12 @@ export interface WatchlistInstrument {
   low: number;
   volume: string;
   digits: number;
+  exchange?: "CME" | "CBOT" | "NYMEX" | "COMEX" | "LMAX" | "BINANCE" | "NASDAQ";
+  contractMultiplier?: number;
+  tickSize?: number;
+  tickValue?: number;
+  providerName?: string;
+  feedStatus?: "CME REAL-TIME" | "CME DELAYED" | "BROKER LIVE" | "SIMULATED" | "HISTORICAL REPLAY" | "DISCONNECTED";
 }
 
 export interface Position {
@@ -89,14 +95,18 @@ interface PlatformContextType {
 }
 
 const defaultInstruments: WatchlistInstrument[] = [
-  { symbol: "EURUSD", name: "Euro / US Dollar", category: "forex", price: 1.08450, change: 0.00185, changePercent: 0.17, high: 1.08620, low: 1.08210, volume: "142.5K", digits: 5 },
-  { symbol: "GBPUSD", name: "British Pound / US Dollar", category: "forex", price: 1.29320, change: -0.00310, changePercent: -0.24, high: 1.29850, low: 1.29110, volume: "98.2K", digits: 5 },
-  { symbol: "USDJPY", name: "US Dollar / Japanese Yen", category: "forex", price: 154.280, change: 0.420, changePercent: 0.27, high: 154.650, low: 153.800, volume: "112.4K", digits: 3 },
-  { symbol: "XAUUSD", name: "Spot Gold / US Dollar", category: "commodities", price: 2742.80, change: 18.50, changePercent: 0.68, high: 2748.20, low: 2721.40, volume: "245.8K", digits: 2 },
-  { symbol: "BTCUSD", name: "Bitcoin / US Dollar", category: "crypto", price: 91450.00, change: 2150.00, changePercent: 2.41, high: 92300.00, low: 89100.00, volume: "420.1K", digits: 2 },
-  { symbol: "SPX500", name: "S&P 500 Index", category: "indices", price: 5980.50, change: -12.30, changePercent: -0.21, high: 6010.20, low: 5972.10, volume: "512.0K", digits: 2 },
-  { symbol: "NAS100", name: "Nasdaq 100 Index", category: "indices", price: 20850.40, change: 115.20, changePercent: 0.56, high: 20920.00, low: 20710.00, volume: "389.0K", digits: 2 },
-  { symbol: "USOIL", name: "WTI Crude Oil", category: "commodities", price: 68.85, change: -0.92, changePercent: -1.32, high: 70.10, low: 68.40, volume: "88.6K", digits: 2 },
+  { symbol: "NQ", name: "E-mini Nasdaq-100 Futures", category: "indices", price: 20850.50, change: 115.50, changePercent: 0.56, high: 20925.00, low: 20710.25, volume: "389.2K", digits: 2, exchange: "CME", contractMultiplier: 20, tickSize: 0.25, tickValue: 5.00, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
+  { symbol: "ES", name: "E-mini S&P 500 Futures", category: "indices", price: 5980.50, change: -12.25, changePercent: -0.20, high: 6012.00, low: 5971.50, volume: "512.4K", digits: 2, exchange: "CME", contractMultiplier: 50, tickSize: 0.25, tickValue: 12.50, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
+  { symbol: "MNQ", name: "Micro E-mini Nasdaq-100", category: "indices", price: 20850.50, change: 115.50, changePercent: 0.56, high: 20925.00, low: 20710.25, volume: "842.1K", digits: 2, exchange: "CME", contractMultiplier: 2, tickSize: 0.25, tickValue: 0.50, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
+  { symbol: "MES", name: "Micro E-mini S&P 500", category: "indices", price: 5980.50, change: -12.25, changePercent: -0.20, high: 6012.00, low: 5971.50, volume: "914.0K", digits: 2, exchange: "CME", contractMultiplier: 5, tickSize: 0.25, tickValue: 1.25, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
+  { symbol: "GC", name: "Gold Futures", category: "commodities", price: 2742.80, change: 18.50, changePercent: 0.68, high: 2748.20, low: 2721.40, volume: "245.8K", digits: 2, exchange: "COMEX", contractMultiplier: 100, tickSize: 0.10, tickValue: 10.00, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
+  { symbol: "MGC", name: "Micro Gold Futures", category: "commodities", price: 2742.80, change: 18.50, changePercent: 0.68, high: 2748.20, low: 2721.40, volume: "189.5K", digits: 2, exchange: "COMEX", contractMultiplier: 10, tickSize: 0.10, tickValue: 1.00, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
+  { symbol: "SI", name: "Silver Futures", category: "commodities", price: 31.850, change: 0.420, changePercent: 1.34, high: 32.120, low: 31.340, volume: "68.2K", digits: 3, exchange: "COMEX", contractMultiplier: 5000, tickSize: 0.005, tickValue: 25.00, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
+  { symbol: "CL", name: "Crude Oil Futures", category: "commodities", price: 68.85, change: -0.92, changePercent: -1.32, high: 70.10, low: 68.40, volume: "188.6K", digits: 2, exchange: "NYMEX", contractMultiplier: 1000, tickSize: 0.01, tickValue: 10.00, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
+  { symbol: "EURUSD", name: "Euro / US Dollar", category: "forex", price: 1.08450, change: 0.00185, changePercent: 0.17, high: 1.08620, low: 1.08210, volume: "142.5K", digits: 5, exchange: "LMAX", providerName: "LMAX Institutional ECN", feedStatus: "BROKER LIVE" },
+  { symbol: "GBPUSD", name: "British Pound / US Dollar", category: "forex", price: 1.29320, change: -0.00310, changePercent: -0.24, high: 1.29850, low: 1.29110, volume: "98.2K", digits: 5, exchange: "LMAX", providerName: "LMAX Institutional ECN", feedStatus: "BROKER LIVE" },
+  { symbol: "USDJPY", name: "US Dollar / Japanese Yen", category: "forex", price: 154.280, change: 0.420, changePercent: 0.27, high: 154.650, low: 153.800, volume: "112.4K", digits: 3, exchange: "LMAX", providerName: "LMAX Institutional ECN", feedStatus: "BROKER LIVE" },
+  { symbol: "BTCUSD", name: "Bitcoin / US Dollar", category: "crypto", price: 91450.00, change: 2150.00, changePercent: 2.41, high: 92300.00, low: 89100.00, volume: "420.1K", digits: 2, exchange: "BINANCE", providerName: "Binance Institutional", feedStatus: "BROKER LIVE" },
 ];
 
 const defaultTrades: JournalTrade[] = [
@@ -263,7 +273,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         let diff = curPrice - pos.openPrice;
         if (pos.type === "SELL") diff = pos.openPrice - curPrice;
 
-        let multiplier = 100000;
+        let multiplier = inst.contractMultiplier || 100000;
         if (pos.symbol === "XAUUSD") multiplier = 100;
         if (pos.symbol === "BTCUSD") multiplier = 1;
         if (pos.symbol.includes("JPY")) multiplier = 1000;

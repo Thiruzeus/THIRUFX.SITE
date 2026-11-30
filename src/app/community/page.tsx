@@ -10,7 +10,7 @@ import { Users, MessageSquare, TrendingUp, ShieldCheck, Trophy, ArrowRight } fro
 
 export default function CommunityPublicPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090e] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#080A0F] text-slate-100">
       <RoleSwitcherBar />
       <PublicNavbar />
 
@@ -37,21 +37,21 @@ export default function CommunityPublicPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-3">
+          <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
             <MessageSquare className="w-8 h-8 text-sky-400" />
             <h3 className="font-mono font-bold text-white text-base">Verified Trade Setups</h3>
             <p className="text-slate-400 text-xs leading-relaxed">
               Every shared chart links directly to terminal interactive drawings with clear invalidation levels. No unverified signal spam.
             </p>
           </div>
-          <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-3">
+          <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
             <Trophy className="w-8 h-8 text-amber-400" />
             <h3 className="font-mono font-bold text-white text-base">Weekly Paper Leaderboard</h3>
             <p className="text-slate-400 text-xs leading-relaxed">
               Compete on risk-adjusted metrics like Sharpe and maximum drawdown rather than sheer gambling leverage. Earn XP and unlock pro badges.
             </p>
           </div>
-          <div className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-3">
+          <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
             <ShieldCheck className="w-8 h-8 text-emerald-400" />
             <h3 className="font-mono font-bold text-white text-base">Strict Moderation</h3>
             <p className="text-slate-400 text-xs leading-relaxed">

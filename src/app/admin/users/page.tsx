@@ -150,7 +150,7 @@ export default function AdminUsersPage() {
               placeholder="Search user ID, email..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="bg-[#121824] border border-line rounded px-3 py-1.5 text-white focus:outline-none focus:border-amber-500"
+              className="bg-[#151A24] border border-line rounded px-3 py-1.5 text-white focus:outline-none focus:border-amber-500"
             />
           </div>
         </div>
@@ -167,9 +167,9 @@ export default function AdminUsersPage() {
         </div>
       )}
 
-      <div className="rounded-xl bg-[#0b0f19] border border-line overflow-hidden">
+      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
-          <thead className="bg-[#0e1320] text-slate-400 text-[10px] uppercase border-b border-line">
+          <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
               <th className="p-3">User ID</th>
               <th className="p-3">Trader Handle</th>
@@ -182,7 +182,7 @@ export default function AdminUsersPage() {
           </thead>
           <tbody className="divide-y divide-line/40 text-[11px]">
             {filtered.map((user) => (
-              <tr key={user.id} className="hover:bg-[#121824] transition-colors">
+              <tr key={user.id} className="hover:bg-[#151A24] transition-colors">
                 <td className="p-3 text-slate-400 font-bold">{user.id}</td>
                 <td className="p-3 font-bold text-white">
                   {privacyMasking ? user.maskedName : user.name}
@@ -235,8 +235,8 @@ export default function AdminUsersPage() {
 
       {/* Ban User Confirmation Modal */}
       {pendingBanUser && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#0b0f19] border border-rose-800 rounded-xl p-6 space-y-4 shadow-2xl relative">
+        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#10141D] border border-rose-800 rounded-xl p-6 space-y-4 shadow-2xl relative">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <div className="flex items-center gap-2 text-rose-400 font-bold text-sm">
                 <ShieldAlert className="w-4 h-4" />

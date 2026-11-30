@@ -10,27 +10,31 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        bg: "#08080a",
+        bg: "#080A0F",
+        sidebar: "#0B0E14",
+        panel: "#10141D",
         surface: {
-          1: "#0e0e12",
-          2: "#14141a",
-          3: "#1b1b22",
+          1: "#10141D",
+          2: "#151A24",
+          3: "#1C2331",
         },
+        border: "#242B38",
+        line: "#242B38",
         accent: {
-          DEFAULT: "#ff3b1d",
-          hover: "#ff6a3d",
-          ink: "#08080a",
+          DEFAULT: "#E53935",
+          hover: "#EF5350",
+          ink: "#FFFFFF",
         },
         trade: {
-          up: "#2fd38a",
-          down: "#ff4d3a",
-          warn: "#ffd27a",
-          info: "#6aa8ff",
+          up: "#16C784",
+          down: "#EA3943",
+          warn: "#F59E0B",
+          info: "#3B82F6",
         },
         text: {
-          DEFAULT: "#f3f1ea",
-          secondary: "#c9c7be",
-          muted: "#9a998f",
+          DEFAULT: "#E8EDF5",
+          secondary: "#8B95A7",
+          muted: "#8B95A7",
         },
       },
       fontFamily: {
@@ -39,16 +43,18 @@ const config: Config = {
         mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
       },
       borderRadius: {
-        pill: "999px",
+        sm: "3px",
+        DEFAULT: "4px",
+        md: "6px",
+        lg: "8px",
       },
       animation: {
-        "pulse-slow": "pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-        "fade-in": "fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
+        "fade-in": "fadeIn 0.15s cubic-bezier(0.16, 1, 0.3, 1)",
       },
       keyframes: {
         fadeIn: {
-          "0%": { opacity: "0", transform: "translateY(4px)" },
-          "100%": { opacity: "1", transform: "translateY(0)" },
+          "0%": { opacity: "0" },
+          "100%": { opacity: "1" },
         },
       },
     },

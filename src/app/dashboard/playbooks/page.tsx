@@ -60,7 +60,7 @@ export default function PlaybooksPage() {
 
       <div className="space-y-6">
         {playbooks.map((pb) => (
-          <div key={pb.id} className="p-6 rounded-xl bg-[#0b0f19] border border-line space-y-4">
+          <div key={pb.id} className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-3">
               <div>
                 <h2 className="text-base font-bold text-white flex items-center gap-2">

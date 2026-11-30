@@ -70,7 +70,7 @@ export default function PricingPublicPage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#08080a] text-text">
+    <div className="min-h-screen flex flex-col bg-[#080A0F] text-text">
       <RoleSwitcherBar />
       <PublicNavbar />
 

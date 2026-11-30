@@ -37,7 +37,7 @@ export default function BlogPublicPage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090e] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#080A0F] text-slate-100">
       <RoleSwitcherBar />
       <PublicNavbar />
 
@@ -58,7 +58,7 @@ export default function BlogPublicPage() {
           {posts.map((post, i) => (
             <article
               key={i}
-              className="p-6 rounded-xl bg-[#0b0f19] border border-line hover:border-sky-500/50 transition-all space-y-3"
+              className="p-6 rounded-xl bg-[#10141D] border border-line hover:border-sky-500/50 transition-all space-y-3"
             >
               <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-400">
                 <span className="px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800">

@@ -25,40 +25,40 @@ export default function AIAssistantDrawer() {
   ];
 
   return (
-    <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[440px] bg-surface-1 border-l border-line-strong shadow-2xl flex flex-col animate-fade-in font-mono text-xs">
+    <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[440px] bg-[#10141D] border-l border-[#242B38] shadow-xl flex flex-col font-mono text-xs">
       {/* Header */}
-      <div className="p-4 border-b border-line flex items-center justify-between bg-surface-2">
+      <div className="p-4 border-b border-[#242B38] flex items-center justify-between bg-[#0B0E14]">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-sm bg-accent flex items-center justify-center text-accent-ink">
+          <div className="w-8 h-8 rounded bg-accent flex items-center justify-center text-white">
             <Sparkles className="w-4 h-4" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="font-display text-base text-text uppercase tracking-tight">THIRU AI</h3>
-              <span className="text-[10px] bg-surface-3 text-accent px-1.5 py-0.5 rounded-sm border border-line">
+              <h3 className="font-display text-base text-[#E8EDF5] uppercase tracking-tight">THIRU AI</h3>
+              <span className="text-[10px] bg-[#151A24] text-accent px-1.5 py-0.5 rounded border border-[#242B38]">
                 v2.4
               </span>
             </div>
-            <p className="text-[11px] text-muted">Strategy, Risk Math & Journal Intelligence</p>
+            <p className="text-[11px] text-[#8B95A7]">Strategy, CME Math & Journal Intelligence</p>
           </div>
         </div>
         <button
           onClick={() => setAiDrawerOpen(false)}
-          className="p-1.5 rounded-sm hover:bg-surface-3 text-muted hover:text-text transition-colors"
+          className="p-1.5 rounded hover:bg-[#151A24] text-[#8B95A7] hover:text-[#E8EDF5] transition-colors"
         >
           <X className="w-5 h-5" />
         </button>
       </div>
 
       {/* Suggestion Chips */}
-      <div className="px-3 py-2 border-b border-line bg-surface-1 flex gap-1.5 overflow-x-auto no-scrollbar">
+      <div className="px-3 py-2 border-b border-[#242B38] bg-[#10141D] flex gap-1.5 overflow-x-auto no-scrollbar">
         {promptSuggestions.map((item, idx) => (
           <button
             key={idx}
             onClick={() => {
               sendAIMessage(item.prompt);
             }}
-            className="whitespace-nowrap px-2.5 py-1 text-[11px] bg-surface-2 hover:bg-surface-3 border border-line rounded-sm text-text-2 hover:text-accent transition-colors"
+            className="whitespace-nowrap px-2.5 py-1 text-[11px] bg-[#151A24] hover:bg-[#151A24] border border-[#242B38] rounded text-[#8B95A7] hover:text-[#E8EDF5] transition-colors"
           >
             {item.label}
           </button>
@@ -73,21 +73,21 @@ export default function AIAssistantDrawer() {
             className={`flex gap-2.5 ${msg.sender === "user" ? "justify-end" : "justify-start"}`}
           >
             {msg.sender === "assistant" && (
-              <div className="w-6 h-6 rounded-sm bg-surface-3 border border-line flex items-center justify-center shrink-0 mt-0.5 text-accent">
+              <div className="w-6 h-6 rounded bg-[#151A24] border border-[#242B38] flex items-center justify-center shrink-0 mt-0.5 text-accent">
                 <Bot className="w-3.5 h-3.5" />
               </div>
             )}
             <div
-              className={`max-w-[85%] rounded-sm p-3 text-xs leading-relaxed whitespace-pre-line ${
+              className={`max-w-[85%] rounded p-3 text-xs leading-relaxed whitespace-pre-line ${
                 msg.sender === "user"
-                  ? "bg-accent text-accent-ink font-semibold shadow-sm"
-                  : "bg-surface-2 border border-line text-text shadow-sm"
+                  ? "bg-accent text-white font-semibold"
+                  : "bg-[#151A24] border border-[#242B38] text-[#E8EDF5]"
               }`}
             >
               {msg.text}
               <div
                 className={`text-[9px] mt-1.5 font-mono ${
-                  msg.sender === "user" ? "text-accent-ink/70" : "text-muted"
+                  msg.sender === "user" ? "text-white/70" : "text-[#8B95A7]"
                 }`}
               >
                 {msg.timestamp}
@@ -98,18 +98,18 @@ export default function AIAssistantDrawer() {
       </div>
 
       {/* Input Field */}
-      <form onSubmit={handleSubmit} className="p-3 border-t border-line bg-surface-2">
-        <div className="flex items-center gap-2 bg-surface-1 px-3 py-2 rounded-sm border border-line focus-within:border-accent">
+      <form onSubmit={handleSubmit} className="p-3 border-t border-[#242B38] bg-[#0B0E14]">
+        <div className="flex items-center gap-2 bg-[#151A24] px-3 py-2 rounded border border-[#242B38] focus-within:border-accent">
           <input
             type="text"
-            placeholder="Ask THIRU AI about risk sizing, Pine Script, setups..."
+            placeholder="Ask THIRU AI about CME futures risk, sizing, Pine Script..."
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
-            className="flex-1 bg-transparent text-text text-xs focus:outline-none placeholder:text-muted/60"
+            className="flex-1 bg-transparent text-[#E8EDF5] text-xs focus:outline-none placeholder:text-[#8B95A7]/60"
           />
           <button
             type="submit"
-            className="p-1 rounded-sm bg-accent text-accent-ink hover:bg-accent-hover transition-colors"
+            className="p-1.5 rounded bg-accent text-white hover:bg-accent-hover transition-colors"
           >
             <Send className="w-3.5 h-3.5" />
           </button>

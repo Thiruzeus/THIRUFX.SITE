@@ -24,9 +24,9 @@ export default function AdminRewardsPage() {
         </button>
       </div>
 
-      <div className="rounded-xl bg-[#0b0f19] border border-line overflow-hidden">
+      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
-          <thead className="bg-[#0e1320] text-slate-400 text-[10px] uppercase border-b border-line">
+          <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
               <th className="p-3">Mission Name</th>
               <th className="p-3">Cadence</th>
@@ -36,7 +36,7 @@ export default function AdminRewardsPage() {
           </thead>
           <tbody className="divide-y divide-line/40 text-[11px]">
             {quests.map((q, i) => (
-              <tr key={i} className="hover:bg-[#121824] transition-colors">
+              <tr key={i} className="hover:bg-[#151A24] transition-colors">
                 <td className="p-3 font-bold text-white">{q.title}</td>
                 <td className="p-3 text-slate-300">{q.cadence}</td>
                 <td className="p-3 font-bold text-amber-400">{q.xp}</td>

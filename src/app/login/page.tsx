@@ -20,71 +20,71 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col justify-center items-center bg-[#07090e] p-4 text-slate-100">
-      <div className="w-full max-w-md p-8 rounded-xl bg-[#0b0f19] border border-line shadow-2xl space-y-6">
+    <div className="min-h-screen flex flex-col justify-center items-center bg-[#080A0F] p-4 text-[#E8EDF5]">
+      <div className="w-full max-w-md p-8 rounded bg-[#10141D] border border-[#242B38] space-y-6">
         <div className="text-center space-y-2">
           <Link href="/" className="inline-flex items-center gap-2 mb-2">
-            <div className="w-8 h-8 rounded bg-sky-600 flex items-center justify-center">
-              <TrendingUp className="w-4 h-4 text-white" />
+            <div className="w-8 h-8 rounded bg-accent flex items-center justify-center text-white">
+              <TrendingUp className="w-4 h-4" />
             </div>
-            <span className="font-bold text-lg text-white font-mono">
-              THIRU<span className="text-sky-400">FX</span>
+            <span className="font-bold text-xl text-[#E8EDF5] font-display uppercase tracking-tight">
+              THIRU<span className="text-accent">FX</span>
             </span>
           </Link>
-          <h1 className="text-xl font-bold font-mono text-white">Sign In to Trader Portal</h1>
-          <p className="text-slate-400 text-xs">Enter your credentials to access your trading workspace</p>
+          <h1 className="text-xl font-bold font-mono text-[#E8EDF5]">Sign In to Trader Portal</h1>
+          <p className="text-[#8B95A7] text-xs">Enter your credentials to access your trading workspace</p>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs font-mono">
           <div className="space-y-1">
-            <label className="text-slate-400">TRADER EMAIL</label>
-            <div className="flex items-center gap-2 bg-[#121824] border border-line rounded px-3 py-2.5">
-              <Mail className="w-4 h-4 text-slate-500" />
+            <label className="text-[#8B95A7]">TRADER EMAIL</label>
+            <div className="flex items-center gap-2 bg-[#151A24] border border-[#242B38] rounded px-3 py-2.5">
+              <Mail className="w-4 h-4 text-[#8B95A7]" />
               <input
                 required
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-transparent text-white focus:outline-none"
+                className="w-full bg-transparent text-[#E8EDF5] focus:outline-none"
               />
             </div>
           </div>
 
           <div className="space-y-1">
             <div className="flex items-center justify-between">
-              <label className="text-slate-400">PASSWORD</label>
-              <span className="text-[10px] text-sky-400 hover:underline cursor-pointer">
+              <label className="text-[#8B95A7]">PASSWORD</label>
+              <span className="text-[10px] text-accent hover:underline cursor-pointer">
                 Forgot Password?
               </span>
             </div>
-            <div className="flex items-center gap-2 bg-[#121824] border border-line rounded px-3 py-2.5">
-              <Lock className="w-4 h-4 text-slate-500" />
+            <div className="flex items-center gap-2 bg-[#151A24] border border-[#242B38] rounded px-3 py-2.5">
+              <Lock className="w-4 h-4 text-[#8B95A7]" />
               <input
                 required
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-transparent text-white focus:outline-none"
+                className="w-full bg-transparent text-[#E8EDF5] focus:outline-none"
               />
             </div>
           </div>
 
           <button
             type="submit"
-            className="w-full py-3 bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold rounded text-xs transition-colors shadow-md flex items-center justify-center gap-2"
+            className="w-full py-3 bg-accent hover:bg-accent-hover text-white font-bold rounded text-xs transition-colors flex items-center justify-center gap-2"
           >
             <span>Authenticate & Enter</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <div className="p-3 bg-[#080b12] rounded border border-line/60 text-[11px] text-slate-400 text-center font-mono">
+        <div className="p-3 bg-[#151A24] rounded border border-[#242B38] text-[11px] text-[#8B95A7] text-center font-mono">
           Demo Mode: Click "Authenticate & Enter" to access instantly with Pro status.
         </div>
 
-        <div className="text-center text-xs text-slate-400">
+        <div className="text-center text-xs text-[#8B95A7]">
           Don't have an account?{" "}
-          <Link href="/register" className="text-sky-400 hover:underline font-semibold font-mono">
+          <Link href="/register" className="text-accent hover:underline font-semibold font-mono">
             Register Account
           </Link>
         </div>

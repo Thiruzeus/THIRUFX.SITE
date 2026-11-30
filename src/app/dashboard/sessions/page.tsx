@@ -151,7 +151,7 @@ export default function MarketSessionsPage() {
           </p>
         </div>
 
-        <div className="p-3 bg-[#0c1220] border border-line rounded-lg flex items-center gap-2.5">
+        <div className="p-3 bg-[#10141D] border border-line rounded-lg flex items-center gap-2.5">
           <Clock className="w-4 h-4 text-sky-400 animate-spin-slow" />
           <div>
             <div className="text-[10px] text-slate-500 uppercase">Synchronized Global Time</div>
@@ -161,7 +161,7 @@ export default function MarketSessionsPage() {
       </div>
 
       {/* DST Engine Status Notification */}
-      <div className="p-4 rounded-xl bg-[#0b0f19] border border-line flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+      <div className="p-4 rounded-xl bg-[#10141D] border border-line flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 rounded bg-sky-950 border border-sky-800 flex items-center justify-center text-sky-400">
             <Globe className="w-4 h-4" />
@@ -190,8 +190,8 @@ export default function MarketSessionsPage() {
       <div
         className={`p-5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
           isOverlapActive
-            ? "bg-gradient-to-r from-emerald-950/60 to-[#0e1624] border-emerald-700/60 shadow-lg shadow-emerald-950/20"
-            : "bg-gradient-to-r from-[#0c1322] to-[#080d17] border-line"
+            ? "bg-gradient-to-r from-emerald-950/60 to-[#10141D] border-emerald-700/60 shadow-lg shadow-emerald-950/20"
+            : "bg-gradient-to-r from-[#10141D] to-[#080A0F] border-line"
         }`}
       >
         <div className="space-y-1">
@@ -239,8 +239,8 @@ export default function MarketSessionsPage() {
             key={i}
             className={`p-5 rounded-xl border space-y-3 transition-all ${
               s.active
-                ? "bg-[#0c1322] border-sky-500/60 shadow-lg shadow-sky-500/10"
-                : "bg-[#0b0f19] border-line opacity-75"
+                ? "bg-[#10141D] border-sky-500/60 shadow-lg shadow-sky-500/10"
+                : "bg-[#10141D] border-line opacity-75"
             }`}
           >
             <div className="flex items-center justify-between border-b border-line pb-2.5">

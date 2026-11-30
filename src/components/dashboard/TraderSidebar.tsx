@@ -29,6 +29,7 @@ import {
   LogOut,
   Shield,
   Zap,
+  Radio,
 } from "lucide-react";
 
 export default function TraderSidebar() {
@@ -39,6 +40,7 @@ export default function TraderSidebar() {
   const mainNav = [
     { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { label: "Terminal", href: "/dashboard/terminal", icon: Terminal, highlight: true },
+    { label: "Connections", href: "/dashboard/connections", icon: Radio },
     { label: "Watchlist", href: "/dashboard/watchlist", icon: ListFilter },
     { label: "Journal", href: "/dashboard/journal", icon: BookMarked },
     { label: "Analytics", href: "/dashboard/analytics", icon: LineChart },
@@ -66,25 +68,25 @@ export default function TraderSidebar() {
 
   return (
     <aside
-      className={`bg-surface-1 border-r border-line flex flex-col shrink-0 transition-all duration-200 z-30 font-mono text-xs ${
+      className={`bg-[#0B0E14] border-r border-[#242B38] flex flex-col shrink-0 transition-all duration-200 z-30 font-mono text-xs ${
         collapsed ? "w-16" : "w-60"
       }`}
     >
       {/* Brand Header */}
-      <div className="h-14 border-b border-line flex items-center justify-between px-3.5">
+      <div className="h-14 border-b border-[#242B38] flex items-center justify-between px-3.5">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-sm bg-accent flex items-center justify-center text-accent-ink">
+          <div className="w-7 h-7 rounded bg-accent flex items-center justify-center text-white">
             <Zap className="w-3.5 h-3.5 fill-current stroke-none" />
           </div>
           {!collapsed && (
-            <span className="font-display text-lg text-text tracking-tight uppercase">
+            <span className="font-display text-lg text-[#E8EDF5] tracking-tight uppercase">
               THIRU<span className="text-accent">FX</span>
             </span>
           )}
         </Link>
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="p-1 rounded-sm text-muted hover:text-text hover:bg-surface-2 transition-colors"
+          className="p-1 rounded text-[#8B95A7] hover:text-[#E8EDF5] hover:bg-[#151A24] transition-colors"
           title="Toggle Sidebar"
         >
           {collapsed ? <ChevronRight className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
@@ -93,17 +95,17 @@ export default function TraderSidebar() {
 
       {/* User Badge / Paper Balance */}
       {!collapsed && (
-        <div className="p-3 border-b border-line bg-surface-2 space-y-1 text-xs">
+        <div className="p-3 border-b border-[#242B38] bg-[#10141D] space-y-1 text-xs">
           <div className="flex items-center justify-between">
-            <span className="text-muted text-[10px] uppercase">Simulated Equity</span>
-            <span className="px-1.5 py-0.2 rounded-sm bg-surface-3 text-accent font-bold text-[9px] border border-line">
+            <span className="text-[#8B95A7] text-[10px] uppercase font-bold">Simulated Equity</span>
+            <span className="px-1.5 py-0.5 rounded bg-[#151A24] text-accent font-bold text-[9px] border border-[#242B38]">
               {user.role.toUpperCase()}
             </span>
           </div>
-          <div className="font-bold text-text text-base tabular-nums">
+          <div className="font-bold text-[#E8EDF5] text-base tabular-nums">
             ${user.paperBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </div>
-          <div className="flex items-center justify-between text-[10px] text-muted">
+          <div className="flex items-center justify-between text-[10px] text-[#8B95A7]">
             <span>XP: {user.xp} (Lvl {user.level})</span>
             <button
               onClick={() => setAiDrawerOpen(true)}
@@ -118,9 +120,9 @@ export default function TraderSidebar() {
       {/* Navigation Sections */}
       <div className="flex-1 overflow-y-auto p-2 space-y-4 text-xs font-medium">
         {/* Core Trading */}
-        <div className="space-y-1">
+        <div className="space-y-0.5">
           {!collapsed && (
-            <span className="px-2 text-[10px] uppercase text-muted/70 font-semibold">
+            <span className="px-2 text-[10px] uppercase text-[#8B95A7] font-bold tracking-wider">
               Trading
             </span>
           )}
@@ -131,14 +133,14 @@ export default function TraderSidebar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm transition-colors ${
+                className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded transition-colors ${
                   isActive
-                    ? "bg-accent text-accent-ink font-bold"
-                    : "text-muted hover:text-text hover:bg-surface-2"
-                } ${item.highlight && !isActive ? "text-accent" : ""}`}
+                    ? "bg-accent text-white font-semibold"
+                    : "text-[#8B95A7] hover:text-[#E8EDF5] hover:bg-[#151A24]"
+                }`}
                 title={collapsed ? item.label : undefined}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-accent-ink" : ""}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? "text-white" : ""}`} />
                 {!collapsed && <span>{item.label}</span>}
               </Link>
             );
@@ -146,9 +148,9 @@ export default function TraderSidebar() {
         </div>
 
         {/* Growth & Ecosystem */}
-        <div className="space-y-1">
+        <div className="space-y-0.5">
           {!collapsed && (
-            <span className="px-2 text-[10px] uppercase text-muted/70 font-semibold">
+            <span className="px-2 text-[10px] uppercase text-[#8B95A7] font-bold tracking-wider">
               Ecosystem
             </span>
           )}
@@ -159,10 +161,10 @@ export default function TraderSidebar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm transition-colors ${
+                className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded transition-colors ${
                   isActive
-                    ? "bg-accent text-accent-ink font-bold"
-                    : "text-muted hover:text-text hover:bg-surface-2"
+                    ? "bg-accent text-white font-semibold"
+                    : "text-[#8B95A7] hover:text-[#E8EDF5] hover:bg-[#151A24]"
                 }`}
                 title={collapsed ? item.label : undefined}
               >
@@ -174,9 +176,9 @@ export default function TraderSidebar() {
         </div>
 
         {/* Account Management */}
-        <div className="space-y-1 pt-2 border-t border-line">
+        <div className="space-y-0.5 pt-2 border-t border-[#242B38]">
           {!collapsed && (
-            <span className="px-2 text-[10px] uppercase text-muted/70 font-semibold">
+            <span className="px-2 text-[10px] uppercase text-[#8B95A7] font-bold tracking-wider">
               Account
             </span>
           )}
@@ -187,10 +189,10 @@ export default function TraderSidebar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm transition-colors ${
+                className={`flex items-center gap-2.5 px-2.5 py-1.5 rounded transition-colors ${
                   isActive
-                    ? "bg-accent text-accent-ink font-bold"
-                    : "text-muted hover:text-text hover:bg-surface-2"
+                    ? "bg-accent text-white font-semibold"
+                    : "text-[#8B95A7] hover:text-[#E8EDF5] hover:bg-[#151A24]"
                 }`}
                 title={collapsed ? item.label : undefined}
               >
@@ -204,10 +206,10 @@ export default function TraderSidebar() {
 
       {/* Admin Quick Jump */}
       {user.role === "admin" && (
-        <div className="p-2 border-t border-line">
+        <div className="p-2 border-t border-[#242B38]">
           <Link
             href="/admin"
-            className="flex items-center gap-2 px-2.5 py-2 rounded-sm bg-trade-warn/10 border border-trade-warn/30 text-trade-warn font-semibold hover:bg-trade-warn/20 transition-colors"
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded bg-[#151A24] border border-trade-warn/30 text-trade-warn font-semibold hover:bg-[#151A24] transition-colors"
           >
             <Shield className="w-4 h-4 shrink-0" />
             {!collapsed && <span>Admin Console</span>}
@@ -216,10 +218,10 @@ export default function TraderSidebar() {
       )}
 
       {/* Exit to Public Site */}
-      <div className="p-2 border-t border-line">
+      <div className="p-2 border-t border-[#242B38]">
         <Link
           href="/"
-          className="flex items-center gap-2 px-2.5 py-2 rounded-sm text-muted hover:text-text hover:bg-surface-2 transition-colors"
+          className="flex items-center gap-2 px-2.5 py-1.5 rounded text-[#8B95A7] hover:text-[#E8EDF5] hover:bg-[#151A24] transition-colors"
         >
           <LogOut className="w-4 h-4 shrink-0" />
           {!collapsed && <span>Public Website</span>}

@@ -20,7 +20,7 @@ export default function DocsPublicPage() {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090e] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#080A0F] text-slate-100">
       <RoleSwitcherBar />
       <PublicNavbar />
 
@@ -36,7 +36,7 @@ export default function DocsPublicPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Docs Sidebar */}
-          <div className="space-y-1 bg-[#0b0f19] p-3 rounded-xl border border-line h-fit">
+          <div className="space-y-1 bg-[#10141D] p-3 rounded-xl border border-line h-fit">
             {sections.map((s) => {
               const Icon = s.icon;
               return (
@@ -57,14 +57,14 @@ export default function DocsPublicPage() {
           </div>
 
           {/* Docs Content Body */}
-          <div className="md:col-span-3 p-6 sm:p-8 rounded-xl bg-[#0b0f19] border border-line space-y-6 text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
+          <div className="md:col-span-3 p-6 sm:p-8 rounded-xl bg-[#10141D] border border-line space-y-6 text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
             {activeTab === "intro" && (
               <div className="space-y-4">
                 <h2 className="text-xl font-bold font-mono text-white">System Architecture & Overview</h2>
                 <p>
                   The THIRUFX platform is structured into three unified operational layers: the <strong>Presentation Engine</strong> (HTML5 Canvas + SVG with 60 FPS hardware acceleration), the <strong>Analytics Core</strong> (Expectancy, Monte Carlo risk engines, and session heatmaps), and the <strong>Simulated Execution Gateway</strong>.
                 </p>
-                <div className="p-4 bg-[#080b12] rounded border border-line/60 font-mono text-xs text-sky-300">
+                <div className="p-4 bg-[#080A0F] rounded border border-line/60 font-mono text-xs text-sky-300">
                   Client → Unified State Provider → Canvas Rendering Loop → Execution Ticket Simulator
                 </div>
               </div>

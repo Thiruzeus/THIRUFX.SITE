@@ -46,14 +46,14 @@ export default function DashboardIndicatorsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {indicators.map((ind) => (
-          <div key={ind.id} className="p-5 rounded-xl bg-[#0b0f19] border border-line space-y-4 flex flex-col justify-between">
+          <div key={ind.id} className="p-5 rounded-xl bg-[#10141D] border border-line space-y-4 flex flex-col justify-between">
             <div className="space-y-2">
               <span className="text-[10px] px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800">
                 {ind.type}
               </span>
               <h3 className="font-bold text-white text-sm">{ind.name}</h3>
               <p className="text-slate-400 text-[11px] leading-relaxed">{ind.desc}</p>
-              <div className="p-2.5 bg-[#080b12] rounded border border-line text-[10px] text-slate-300 max-h-24 overflow-y-auto">
+              <div className="p-2.5 bg-[#080A0F] rounded border border-line text-[10px] text-slate-300 max-h-24 overflow-y-auto">
                 <pre>{ind.code}</pre>
               </div>
             </div>

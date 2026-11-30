@@ -19,7 +19,7 @@ export default function AdminCommunityPage() {
         <p className="text-slate-400">Review reported posts, enforce community standards, and remove spam.</p>
       </div>
 
-      <div className="rounded-xl bg-[#0b0f19] border border-line p-5 space-y-4">
+      <div className="rounded-xl bg-[#10141D] border border-line p-5 space-y-4">
         <h3 className="font-bold text-white text-sm">Flagged Items Requiring Review</h3>
         {reports.length === 0 ? (
           <div className="py-8 text-center text-slate-500">
@@ -28,7 +28,7 @@ export default function AdminCommunityPage() {
         ) : (
           <div className="space-y-3">
             {reports.map((r) => (
-              <div key={r.id} className="p-4 rounded-lg bg-[#07090e] border border-rose-900/40 space-y-2">
+              <div key={r.id} className="p-4 rounded-lg bg-[#080A0F] border border-rose-900/40 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-rose-400">{r.author}</span>
                   <span className="text-amber-400 font-semibold">{r.reason}</span>
