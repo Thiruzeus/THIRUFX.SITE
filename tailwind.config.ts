@@ -10,32 +10,40 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        bg: "#07090e",
+        bg: "#08080a",
         surface: {
-          1: "#0e131f",
-          2: "#151c2e",
-          3: "#1d263b",
+          1: "#0e0e12",
+          2: "#14141a",
+          3: "#1b1b22",
         },
-        brand: {
-          DEFAULT: "#0284c7",
-          accent: "#38bdf8",
-          glow: "#0369a1",
+        accent: {
+          DEFAULT: "#ff3b1d",
+          hover: "#ff6a3d",
+          ink: "#08080a",
         },
         trade: {
-          up: "#10b981",
-          down: "#f43f5e",
-          warn: "#f59e0b",
-          info: "#0ea5e9",
+          up: "#2fd38a",
+          down: "#ff4d3a",
+          warn: "#ffd27a",
+          info: "#6aa8ff",
+        },
+        text: {
+          DEFAULT: "#f3f1ea",
+          secondary: "#c9c7be",
+          muted: "#9a998f",
         },
       },
       fontFamily: {
-        mono: ["var(--font-mono)", "JetBrains Mono", "Courier New", "monospace"],
-        sans: ["var(--font-sans)", "Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
-        display: ["var(--font-display)", "Inter", "sans-serif"],
+        display: ["Anton", "Impact", "Arial Narrow", "sans-serif"],
+        sans: ["Onest", "Inter", "Segoe UI", "system-ui", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "Menlo", "monospace"],
+      },
+      borderRadius: {
+        pill: "999px",
       },
       animation: {
         "pulse-slow": "pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite",
-        "fade-in": "fadeIn 0.3s ease-in-out",
+        "fade-in": "fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1)",
       },
       keyframes: {
         fadeIn: {
@@ -47,4 +55,5 @@ const config: Config = {
   },
   plugins: [],
 };
+
 export default config;

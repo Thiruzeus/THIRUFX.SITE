@@ -12,7 +12,7 @@ export default function TerminalWorkspacePage() {
   const { activeSymbol } = usePlatform();
 
   return (
-    <div className="h-[calc(100vh-34px)] flex flex-col p-2 gap-2 overflow-hidden bg-[#07090e]">
+    <div className="h-[calc(100vh-34px)] flex flex-col p-2 gap-2 overflow-hidden bg-[#08080a]">
       {/* Upper Section: Watchlist, Main Chart, DOM & Order Ticket */}
       <div className="flex-1 flex flex-col lg:flex-row gap-2 min-h-0">
         {/* Left: Watchlist Sidebar */}
@@ -22,7 +22,7 @@ export default function TerminalWorkspacePage() {
 
         {/* Center: Interactive Main Chart */}
         <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-          <InteractiveChartEngine symbol={activeSymbol} height={460} showControls={true} />
+          <InteractiveChartEngine symbol={activeSymbol} height={500} showControls={true} />
         </div>
 
         {/* Right: DOM Depth & Order Execution Ticket */}

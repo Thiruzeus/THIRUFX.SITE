@@ -3,9 +3,9 @@ import "@/styles/globals.css";
 import { PlatformProvider } from "@/context/PlatformContext";
 
 export const metadata: Metadata = {
-  title: "THIRUFX — The Institutional-Grade Trading Ecosystem",
+  title: "THIRUFX — Professional Trading Workstation & Ecosystem",
   description:
-    "All-in-one professional trading ecosystem. Advanced multi-timeframe charting terminal, automated performance journal, market structure analytics, indicators suite, and trader education.",
+    "All-in-one trading ecosystem. Advanced multi-timeframe charting terminal, automated performance journal, market structure analytics, indicators suite, and trader education.",
 };
 
 export default function RootLayout({
@@ -15,7 +15,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className="dark">
-      <body className="bg-[#07090e] text-slate-100 antialiased selection:bg-sky-500 selection:text-slate-950">
+      <body className="bg-[#08080a] text-text antialiased selection:bg-accent selection:text-accent-ink">
         <PlatformProvider>
           {children}
         </PlatformProvider>

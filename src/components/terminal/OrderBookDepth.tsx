@@ -43,7 +43,7 @@ export default function OrderBookDepth() {
 
     let bidTotal = 0;
     const newBids: OrderBookRow[] = [];
-    for (let i = 1; i <= 5; i--) {
+    for (let i = 1; i <= 5; i++) {
       const p = Number((cur - i * step).toFixed(digits));
       const s = Math.floor(10 + Math.random() * 50);
       bidTotal += s;
@@ -64,82 +64,91 @@ export default function OrderBookDepth() {
   }, [activeSymbol, inst.price]);
 
   return (
-    <div className="flex flex-col h-full bg-[#0b0f19] border border-line rounded-lg overflow-hidden text-xs">
-      <div className="flex items-center justify-between p-2 border-b border-line bg-[#0e1320]">
+    <div className="flex flex-col h-full bg-surface-1 border border-line rounded-sm overflow-hidden text-xs font-mono">
+      <div className="flex items-center justify-between p-2 border-b border-line bg-surface-2">
         <div className="flex gap-1">
           <button
             onClick={() => setMode("book")}
-            className={`px-2 py-0.5 rounded font-mono text-[10px] font-semibold ${
-              mode === "book" ? "bg-sky-600 text-white" : "text-slate-400"
+            className={`px-2 py-0.5 rounded-sm text-[10px] font-semibold transition-colors ${
+              mode === "book" ? "bg-accent text-accent-ink font-bold" : "text-muted hover:text-text"
             }`}
           >
             DOM Depth
           </button>
           <button
             onClick={() => setMode("tape")}
-            className={`px-2 py-0.5 rounded font-mono text-[10px] font-semibold ${
-              mode === "tape" ? "bg-sky-600 text-white" : "text-slate-400"
+            className={`px-2 py-0.5 rounded-sm text-[10px] font-semibold transition-colors ${
+              mode === "tape" ? "bg-accent text-accent-ink font-bold" : "text-muted hover:text-text"
             }`}
           >
             Time & Sales
           </button>
         </div>
-        <span className="text-[10px] text-slate-400 font-mono">Spread: 0.2</span>
+        <span className="text-[10px] text-muted tabular-nums">Spread: 0.2</span>
       </div>
 
-      <div className="flex-1 p-2 font-mono text-[11px] overflow-y-auto">
+      <div className="flex-1 p-2 text-[11px] overflow-y-auto tabular-nums">
         {mode === "book" ? (
           <div className="space-y-1">
-            <div className="flex justify-between text-[10px] text-slate-500 pb-1 border-b border-line">
+            <div className="flex justify-between text-[10px] text-muted pb-1 border-b border-line">
               <span>Price</span>
               <span>Size</span>
               <span>Total</span>
             </div>
 
-            {/* Asks (Red) */}
+            {/* Asks (Sell Orders - Red) */}
             <div className="space-y-0.5">
               {asks.map((a, i) => (
-                <div key={i} className="flex justify-between text-rose-400">
-                  <span>{a.price.toFixed(digits)}</span>
-                  <span className="text-slate-300">{a.size}</span>
-                  <span className="text-slate-500">{a.total}</span>
+                <div
+                  key={`ask-${i}`}
+                  className="flex justify-between text-trade-down hover:bg-surface-2 px-1 py-0.5 rounded-sm"
+                >
+                  <span className="font-semibold">{a.price.toFixed(digits)}</span>
+                  <span className="text-muted">{a.size}</span>
+                  <span className="text-text-2">{a.total}</span>
                 </div>
               ))}
             </div>
 
-            {/* Current Mid */}
-            <div className="py-1 px-2 my-1 bg-[#131a29] rounded flex justify-between items-center text-white font-bold">
-              <span>Mid Market</span>
-              <span className="text-sky-400">{inst.price.toFixed(digits)}</span>
+            {/* Spread Divider / Current Price */}
+            <div className="py-1 px-1 my-1 bg-surface-2 rounded-sm border border-line flex justify-between font-bold text-text">
+              <span>SPREAD MID</span>
+              <span className="text-accent">{inst.price.toFixed(digits)}</span>
             </div>
 
-            {/* Bids (Green) */}
+            {/* Bids (Buy Orders - Green) */}
             <div className="space-y-0.5">
               {bids.map((b, i) => (
-                <div key={i} className="flex justify-between text-emerald-400">
-                  <span>{b.price.toFixed(digits)}</span>
-                  <span className="text-slate-300">{b.size}</span>
-                  <span className="text-slate-500">{b.total}</span>
+                <div
+                  key={`bid-${i}`}
+                  className="flex justify-between text-trade-up hover:bg-surface-2 px-1 py-0.5 rounded-sm"
+                >
+                  <span className="font-semibold">{b.price.toFixed(digits)}</span>
+                  <span className="text-muted">{b.size}</span>
+                  <span className="text-text-2">{b.total}</span>
                 </div>
               ))}
             </div>
           </div>
         ) : (
           <div className="space-y-1">
-            <div className="flex justify-between text-[10px] text-slate-500 pb-1 border-b border-line">
+            <div className="flex justify-between text-[10px] text-muted pb-1 border-b border-line">
               <span>Time</span>
               <span>Price</span>
               <span>Size</span>
-              <span>Side</span>
             </div>
             {tape.map((t) => (
-              <div key={t.id} className="flex justify-between">
-                <span className="text-slate-400">{t.time}</span>
-                <span className="text-white">{t.price.toFixed(digits)}</span>
-                <span className="text-slate-300">{t.size}</span>
-                <span className={t.side === "BUY" ? "text-emerald-400" : "text-rose-400"}>
-                  {t.side}
+              <div
+                key={t.id}
+                className="flex justify-between hover:bg-surface-2 px-1 py-0.5 rounded-sm"
+              >
+                <span className="text-muted">{t.time}</span>
+                <span
+                  className={t.side === "BUY" ? "text-trade-up font-semibold" : "text-trade-down font-semibold"}
+                >
+                  {t.price.toFixed(digits)}
                 </span>
+                <span className="text-text-2">{t.size} L</span>
               </div>
             ))}
           </div>

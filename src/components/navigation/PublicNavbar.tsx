@@ -5,17 +5,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { usePlatform } from "@/context/PlatformContext";
 import {
-  TrendingUp,
-  LayoutDashboard,
-  BarChart2,
-  BookOpen,
-  Users,
-  CreditCard,
+  Zap,
   Menu,
   X,
-  Compass,
-  FileText,
-  Sliders,
   ChevronRight,
 } from "lucide-react";
 
@@ -38,116 +30,114 @@ export default function PublicNavbar() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-[#07090e]/85 border-b border-line">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        {/* Brand Logo */}
-        <Link href="/" className="flex items-center gap-2.5 group">
-          <div className="w-8 h-8 rounded bg-gradient-to-br from-sky-500 to-blue-700 flex items-center justify-center shadow-lg shadow-sky-500/20 group-hover:scale-105 transition-transform">
-            <TrendingUp className="w-4 h-4 text-white" />
-          </div>
-          <div className="flex flex-col">
-            <span className="font-extrabold tracking-tight text-lg text-white font-mono flex items-center gap-1">
-              THIRU<span className="text-sky-400">FX</span>
-            </span>
-            <span className="text-[9px] uppercase tracking-widest text-slate-400 -mt-1 font-mono">
-              Ecosystem
-            </span>
-          </div>
-        </Link>
-
-        {/* Desktop Navigation */}
-        <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
-          {navLinks.map((link) => {
-            const isActive = pathname === link.href;
-            return (
-              <Link
-                key={link.href}
-                href={link.href}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded transition-colors ${
-                  isActive
-                    ? "text-sky-400 bg-sky-950/40 border border-sky-800/40"
-                    : "text-slate-300 hover:text-white hover:bg-slate-800/40"
-                }`}
-              >
-                {link.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Right Action Buttons */}
-        <div className="hidden sm:flex items-center gap-3">
-          <Link
-            href="/login"
-            className="text-xs font-semibold text-slate-300 hover:text-white px-3 py-1.5 rounded transition-colors"
-          >
-            Sign In
+    <>
+      <header className="sticky top-0 z-40 w-full backdrop-blur-md bg-[#08080a]/90 border-b border-line">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-[72px] flex items-center justify-between">
+          {/* Brand Logo: Bolt mark + THIRUFX in Anton */}
+          <Link href="/" className="flex items-center gap-2 group">
+            <div className="w-8 h-8 rounded-sm bg-accent flex items-center justify-center text-accent-ink transition-transform group-hover:scale-105">
+              <Zap className="w-4 h-4 fill-current stroke-none" />
+            </div>
+            <div className="flex items-baseline gap-1">
+              <span className="font-display text-2xl tracking-tight text-text uppercase">
+                THIRU<span className="text-accent">FX</span>
+              </span>
+            </div>
           </Link>
-          <Link
-            href="/dashboard"
-            className="flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 shadow-md shadow-sky-500/20 transition-all hover:translate-y-[-1px]"
+
+          {/* Desktop Navigation */}
+          <nav className="hidden lg:flex items-center gap-1 xl:gap-2">
+            {navLinks.map((link) => {
+              const isActive = pathname === link.href;
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-sm transition-all relative ${
+                    isActive
+                      ? "text-accent"
+                      : "text-text-2 hover:text-text hover:bg-surface-1"
+                  }`}
+                >
+                  {link.label}
+                  {isActive && (
+                    <span className="absolute bottom-0 left-2 right-2 h-[2px] bg-accent" />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
+
+          {/* Right Action Buttons */}
+          <div className="hidden sm:flex items-center gap-3">
+            <Link
+              href="/login"
+              className="text-xs font-semibold text-text-2 hover:text-text px-3 py-1.5 transition-colors"
+            >
+              Sign In
+            </Link>
+            <Link
+              href="/dashboard/terminal"
+              className="btn-primary flex items-center gap-1.5 text-xs px-4 py-2 font-semibold shadow-md"
+            >
+              <span>Enter Terminal</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          {/* Mobile Menu Button */}
+          <button
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            className="lg:hidden p-2 rounded-sm text-text-2 hover:text-text hover:bg-surface-2 focus:outline-none"
+            aria-label="Toggle Navigation Menu"
           >
-            <span>Enter Terminal</span>
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
 
-        {/* Mobile Menu Toggle */}
-        <button
-          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="lg:hidden p-2 rounded text-slate-300 hover:text-white hover:bg-slate-800 focus:outline-none"
-          aria-label="Toggle Menu"
-        >
-          {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
-      </div>
-
-      {/* Mobile Drawer Menu */}
-      {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#0a0d15] border-b border-line px-4 pt-3 pb-6 space-y-2">
-          <div className="grid grid-cols-2 gap-1.5">
-            {navLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className={`px-3 py-2 text-xs font-medium rounded ${
-                  pathname === link.href
-                    ? "text-sky-400 bg-sky-950/50 border border-sky-800/50"
-                    : "text-slate-300 hover:bg-slate-800/50"
-                }`}
-              >
-                {link.label}
-              </Link>
-            ))}
-          </div>
-          <div className="pt-3 border-t border-line flex flex-col gap-2">
-            <Link
-              href="/dashboard"
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-full text-center py-2 text-xs font-bold rounded bg-sky-500 text-slate-950"
-            >
-              Enter Trader Terminal
-            </Link>
-            <div className="flex gap-2">
+        {/* Mobile Dropdown Panel */}
+        {mobileMenuOpen && (
+          <div className="lg:hidden bg-[#08080a] border-b border-line px-4 pt-2 pb-6 space-y-3">
+            <div className="grid grid-cols-2 gap-2">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`p-2.5 rounded-sm text-xs font-semibold ${
+                    pathname === link.href
+                      ? "text-accent bg-surface-2"
+                      : "text-text-2 hover:text-text hover:bg-surface-1"
+                  }`}
+                >
+                  {link.label}
+                </Link>
+              ))}
+            </div>
+            <div className="pt-2 border-t border-line flex flex-col gap-2">
               <Link
                 href="/login"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-1/2 text-center py-2 text-xs font-semibold rounded bg-slate-800 text-slate-200"
+                className="text-center py-2 text-xs font-semibold text-text-2 hover:text-text"
               >
                 Sign In
               </Link>
               <Link
-                href="/register"
+                href="/dashboard/terminal"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-1/2 text-center py-2 text-xs font-semibold rounded border border-slate-700 text-slate-200"
+                className="btn-primary text-center py-2.5 text-xs font-bold"
               >
-                Create Account
+                Enter Terminal
               </Link>
             </div>
           </div>
-        </div>
-      )}
-    </header>
+        )}
+      </header>
+
+      {/* Mandatory Status Line Strip */}
+      <div className="bg-[#0e0e12] border-b border-line py-1.5 px-4 text-center text-[11px] font-mono text-muted select-none">
+        <span className="text-trade-warn font-semibold">STATUS:</span> THIRUFX Ecosystem 2.0 in active development. Market execution operates on zero-risk paper simulation.
+      </div>
+    </>
   );
 }

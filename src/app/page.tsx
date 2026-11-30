@@ -9,23 +9,15 @@ import AIAssistantDrawer from "@/components/ai/AIAssistantDrawer";
 import InteractiveChartEngine from "@/components/terminal/InteractiveChartEngine";
 import { usePlatform } from "@/context/PlatformContext";
 import {
-  TrendingUp,
   BarChart2,
   LineChart,
-  ShieldCheck,
   Zap,
-  Cpu,
   BookOpen,
-  Users,
-  CheckCircle2,
   ArrowRight,
   Sparkles,
-  Layers,
-  ChevronDown,
-  Lock,
-  Globe,
   Sliders,
-  Award,
+  ChevronDown,
+  Check,
 } from "lucide-react";
 
 export default function HomePage() {
@@ -34,73 +26,73 @@ export default function HomePage() {
 
   const modules = [
     {
-      title: "Trading Terminal",
-      desc: "TradingView-grade multi-timeframe charting engine with custom indicators, DOM order flow, and instant paper simulation.",
+      num: "01",
+      title: "Advanced Trading Terminal",
+      desc: "TradingView-grade multi-timeframe charting engine with customizable candlesticks, Heikin Ashi, integrated order book depth, and interactive drawing tools.",
       href: "/terminal",
-      icon: BarChart2,
       tag: "Flagship",
     },
     {
-      title: "Performance Journal",
-      desc: "Automated trade logging, R:R analytics, session win rates, drawdown tracking, and CSV import/export.",
+      num: "02",
+      title: "Performance Journal & Audit",
+      desc: "Zero-latency trade logging, expectancy analytics, session win rates, drawdown tracking, CSV import/export, and mistake tagging.",
       href: "/journal",
-      icon: LineChart,
       tag: "Analytics",
     },
     {
-      title: "Institutional Indicators",
-      desc: "Fair Value Gaps, Order Blocks, Liquidity Sweeps, and Session Profiles engineered for high-confluence execution.",
+      num: "03",
+      title: "Institutional Indicators Suite",
+      desc: "Fair Value Gaps, Order Blocks, Liquidity Sweeps, and Session Volume Profiles engineered for systematic market structure execution.",
       href: "/indicators",
-      icon: Sliders,
       tag: "Proprietary",
     },
     {
-      title: "Trader Calculators",
-      desc: "Instant position sizing, pip value normalization, margin checks, risk-to-reward ratios, and compound curves.",
+      num: "04",
+      title: "Trader Calculators & Utilities",
+      desc: "Instant position sizing, pip value normalization, margin checks, risk-to-reward ratios, and global market session countdowns.",
       href: "/tools",
-      icon: Zap,
       tag: "Utilities",
     },
     {
-      title: "LMS Education Academy",
-      desc: "Structured multi-level curriculum covering market mechanics, auction market theory, risk psychology, and execution rules.",
+      num: "05",
+      title: "LMS Trader Academy",
+      desc: "Structured multi-level curriculum covering auction market theory, liquidity concepts, risk psychology, and rule-based playbook execution.",
       href: "/education",
-      icon: BookOpen,
       tag: "Mastery",
     },
     {
+      num: "06",
       title: "THIRU AI Assistant",
-      desc: "Real-time trade risk calculation, Pine Script generation, journal review, and concept explanations.",
+      desc: "Natural-language trade risk calculation, Pine Script generation, journal review summaries, and market concept breakdowns.",
       href: "#ai",
       onClick: () => setAiDrawerOpen(true),
-      icon: Sparkles,
       tag: "Intelligence",
     },
   ];
 
   const comparisons = [
-    { feature: "Multi-Timeframe Charting", thiru: true, tradingview: true, brokers: false },
-    { feature: "Built-in Performance Journal", thiru: true, tradingview: false, brokers: false },
-    { feature: "Order Flow & DOM Footprint", thiru: true, tradingview: "Paid addon", brokers: false },
-    { feature: "Integrated Risk & Lot Calculators", thiru: true, tradingview: false, brokers: "Limited" },
-    { feature: "Integrated AI Trading Assistant", thiru: true, tradingview: false, brokers: false },
-    { feature: "Institutional Indicators Suite", thiru: true, tradingview: "Community only", brokers: false },
-    { feature: "Comprehensive LMS Academy", thiru: true, tradingview: false, brokers: false },
-    { feature: "Trader Leaderboards & XP Rewards", thiru: true, tradingview: false, brokers: false },
+    { feature: "Multi-Timeframe Charting Engine", thiru: true, tradingview: true, brokers: false },
+    { feature: "Built-in Automated Performance Journal", thiru: true, tradingview: false, brokers: false },
+    { feature: "Interactive Trendline & Fibonacci Tools", thiru: true, tradingview: true, brokers: "Limited" },
+    { feature: "Integrated Position Sizing Calculators", thiru: true, tradingview: false, brokers: "Limited" },
+    { feature: "Embedded Trading AI Assistant", thiru: true, tradingview: false, brokers: false },
+    { feature: "Market Structure Indicators (FVG, Order Blocks)", thiru: true, tradingview: "Community scripts", brokers: false },
+    { feature: "Structured LMS Trader Academy", thiru: true, tradingview: false, brokers: false },
+    { feature: "Paper Execution With Zero Risk", thiru: true, tradingview: true, brokers: "Demo only" },
   ];
 
   const faqs = [
     {
       q: "What is THIRUFX?",
-      a: "THIRUFX is an all-in-one professional trading ecosystem combining a TradingView-inspired charting terminal, automated trading journal, risk calculators, proprietary indicators, and a trader education academy in a single unified interface.",
+      a: "THIRUFX is an all-in-one professional trading ecosystem combining a TradingView-inspired charting terminal, automated trading journal, risk calculators, proprietary indicators, and a structured trader education academy in a single unified interface.",
     },
     {
       q: "Is THIRUFX a broker?",
-      a: "No. THIRUFX is a software analytics and trading education provider. We provide high-fidelity paper trading simulation and market data analytics. All execution on the platform operates in a zero-risk simulated paper trading environment.",
+      a: "No. THIRUFX is an analytical software provider and trader education ecosystem. We provide high-fidelity paper trading simulation and market data analytics. All execution on the platform operates in a zero-risk simulated paper trading environment.",
     },
     {
       q: "Can I use THIRUFX on mobile devices?",
-      a: "Yes. The THIRUFX platform is fully responsive and engineered to provide high data density on desktop displays while adapting cleanly to tablets and mobile browsers.",
+      a: "Yes. The THIRUFX platform is responsive and engineered to provide high data density on desktop displays while adapting cleanly to tablets and mobile browsers.",
     },
     {
       q: "What indicators are included?",
@@ -108,123 +100,120 @@ export default function HomePage() {
     },
     {
       q: "How does the built-in Trading Journal work?",
-      a: "Every paper trade you execute in the terminal is automatically tracked. You can also manually log external trades with lot size, entry, exit, stop loss, session, emotions, and setup notes with instant P&L analytics.",
+      a: "Every paper trade you execute in the terminal is automatically tracked. You can also manually log external trades with lot size, entry, exit, stop loss, session, emotions, and setup notes with instant P&L analytics, and import or export data via CSV.",
     },
   ];
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#07090e] text-slate-100">
+    <div className="min-h-screen flex flex-col bg-[#08080a] text-text">
       <RoleSwitcherBar />
       <PublicNavbar />
 
       <main className="flex-1">
         {/* HERO SECTION */}
-        <section className="relative pt-12 pb-20 px-4 sm:px-6 max-w-7xl mx-auto overflow-hidden">
-          {/* Background Ambient Glow */}
-          <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-sky-500/10 blur-[120px] rounded-full pointer-events-none -z-10"></div>
-
-          <div className="text-center max-w-4xl mx-auto space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-950/60 border border-sky-800/60 text-sky-300 text-xs font-mono font-medium">
-              <span className="w-2 h-2 rounded-full bg-sky-400 animate-ping"></span>
-              THIRUFX ECOSYSTEM 2.0 IS LIVE
+        <section className="relative pt-16 pb-20 px-4 sm:px-6 max-w-7xl mx-auto">
+          <div className="max-w-4xl space-y-6">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-sm bg-surface-1 border border-line text-muted text-xs font-mono">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent animate-ping"></span>
+              <span>ECOSYSTEM 2.0 &bull; DENSE, CALM, EXACT</span>
             </div>
 
-            <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white uppercase font-mono leading-[1.05]">
+            <h1 className="font-display text-5xl sm:text-7xl md:text-8xl tracking-tight text-text uppercase leading-[0.92]">
               Trade Smarter. <br />
-              <span className="bg-gradient-to-r from-sky-400 via-blue-400 to-indigo-400 bg-clip-text text-transparent">
-                Analyze Deeper.
-              </span>{" "}
-              <br />
-              Evolve Faster.
+              Analyze Deeper. <br />
+              <span className="text-accent">Evolve Faster.</span>
             </h1>
 
-            <p className="text-slate-400 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
+            <p className="text-text-2 text-base sm:text-lg max-w-2xl leading-relaxed">
               One powerful ecosystem for traders. Advanced charting, market intelligence, trading analytics, education and professional tools — all in one place.
             </p>
 
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+            <div className="flex flex-wrap items-center gap-4 pt-2">
               <Link
                 href="/dashboard"
-                className="px-6 py-3 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/25 transition-all hover:translate-y-[-2px] flex items-center gap-2"
+                className="btn-primary px-8 py-3.5 text-sm font-bold flex items-center gap-2 shadow-lg"
               >
                 <span>Explore Platform</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
                 href="/dashboard/terminal"
-                className="px-6 py-3 rounded-lg bg-[#121824] hover:bg-[#1a2336] border border-line text-slate-200 font-semibold text-sm transition-all hover:translate-y-[-2px]"
+                className="btn-secondary px-8 py-3.5 text-sm font-semibold"
               >
-                Launch Terminal
+                Explore Terminal
               </Link>
             </div>
           </div>
 
           {/* Interactive Trading Terminal Preview */}
-          <div className="mt-12 border border-line-strong rounded-xl bg-[#0b0f19] shadow-2xl p-2 sm:p-4">
-            <div className="flex items-center justify-between pb-3 px-2 border-b border-line mb-3 text-xs text-slate-400">
+          <div className="mt-14 border border-line-strong rounded-sm bg-[#0e0e12] p-2 sm:p-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 px-2 border-b border-line mb-3 text-xs text-muted font-mono">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-                <span className="ml-2 font-mono font-semibold text-white">
+                <span className="w-2.5 h-2.5 rounded-full bg-trade-down"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-trade-warn"></span>
+                <span className="w-2.5 h-2.5 rounded-full bg-trade-up"></span>
+                <span className="ml-2 font-display text-text uppercase text-sm tracking-wide">
                   THIRUFX TERMINAL WORKSPACE
                 </span>
               </div>
-              <span className="hidden sm:inline font-mono text-[11px] text-sky-400">
-                Interactive Preview — Test Buy/Sell Execution
+              <span className="hidden sm:inline text-accent text-[11px] font-semibold">
+                Interactive Preview &bull; Click Chart Tools to Draw &bull; Execute Paper Orders
               </span>
             </div>
-            <InteractiveChartEngine symbol="EURUSD" height={440} showControls={true} />
+            <InteractiveChartEngine symbol="EURUSD" height={460} showControls={true} />
           </div>
         </section>
 
         {/* PLATFORM MODULES OVERVIEW */}
-        <section className="py-20 bg-[#090d16] border-y border-line">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6">
-            <div className="text-center max-w-2xl mx-auto space-y-3 mb-14">
-              <div className="text-sky-400 text-xs uppercase font-mono font-bold tracking-widest">
-                Comprehensive Modules
+        <section className="py-20 bg-surface-1 border-y border-line">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 space-y-12">
+            <div className="max-w-2xl space-y-3">
+              <div className="flex items-center gap-2 text-accent text-xs uppercase font-mono font-bold tracking-widest">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
+                Platform Architecture
               </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white font-mono uppercase">
+              <h2 className="font-display text-3xl sm:text-5xl uppercase text-text tracking-tight">
                 Engineered for Systematic Performance
               </h2>
-              <p className="text-slate-400 text-xs sm:text-sm">
+              <p className="text-text-2 text-sm leading-relaxed">
                 No disjointed tools. Every component is interconnected to streamline your daily pre-market preparation, live execution, and post-market review.
               </p>
             </div>
 
+            {/* Asymmetric Hairline List */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {modules.map((m, idx) => {
-                const Icon = m.icon;
+              {modules.map((m) => {
                 const Content = (
-                  <div className="p-6 rounded-xl bg-[#0d121e] border border-line hover:border-sky-500/50 transition-all hover:translate-y-[-2px] group space-y-3">
+                  <div className="p-6 rounded-sm bg-surface-2 border border-line hover:border-accent transition-all group space-y-3">
                     <div className="flex items-center justify-between">
-                      <div className="w-10 h-10 rounded-lg bg-sky-950/80 border border-sky-800/60 flex items-center justify-center text-sky-400 group-hover:scale-105 transition-transform">
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <span className="text-[10px] uppercase font-mono font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300">
+                      <span className="font-display text-2xl text-accent tracking-tight">
+                        {m.num}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-sm bg-surface-3 border border-line text-[10px] font-mono font-semibold uppercase text-text-2">
                         {m.tag}
                       </span>
                     </div>
-                    <h3 className="font-mono font-bold text-white text-base group-hover:text-sky-300 transition-colors">
+
+                    <h3 className="font-display text-xl text-text uppercase group-hover:text-accent transition-colors">
                       {m.title}
                     </h3>
-                    <p className="text-slate-400 text-xs leading-relaxed">
+                    <p className="text-muted text-xs leading-relaxed">
                       {m.desc}
                     </p>
+
+                    <div className="pt-2 flex items-center gap-1.5 text-xs text-text font-semibold group-hover:text-accent transition-colors">
+                      <span>Launch module</span>
+                      <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-1" />
+                    </div>
                   </div>
                 );
 
-                if (m.onClick) {
-                  return (
-                    <button key={idx} onClick={m.onClick} className="text-left w-full">
-                      {Content}
-                    </button>
-                  );
-                }
-
-                return (
-                  <Link key={idx} href={m.href}>
+                return m.onClick ? (
+                  <div key={m.num} onClick={m.onClick} className="cursor-pointer">
+                    {Content}
+                  </div>
+                ) : (
+                  <Link key={m.num} href={m.href}>
                     {Content}
                   </Link>
                 );
@@ -233,45 +222,67 @@ export default function HomePage() {
           </div>
         </section>
 
-        {/* COMPARISON TABLE */}
-        <section className="py-20 max-w-5xl mx-auto px-4 sm:px-6">
-          <div className="text-center space-y-3 mb-12">
-            <span className="text-sky-400 text-xs uppercase font-mono font-bold tracking-widest">
-              Why THIRUFX
-            </span>
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-white font-mono uppercase">
-              The Modern Trading Architecture
+        {/* COMPARISON MATRIX SECTION */}
+        <section className="py-20 px-4 sm:px-6 max-w-7xl mx-auto space-y-12">
+          <div className="max-w-2xl space-y-3">
+            <div className="flex items-center gap-2 text-accent text-xs uppercase font-mono font-bold tracking-widest">
+              <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
+              Platform Comparison
+            </div>
+            <h2 className="font-display text-3xl sm:text-5xl uppercase text-text tracking-tight">
+              One Unified Workstation
             </h2>
-            <p className="text-slate-400 text-xs sm:text-sm">
-              How THIRUFX replaces fragmented multi-subscription toolchains.
+            <p className="text-text-2 text-sm leading-relaxed">
+              Consolidate your trading stack. Stop paying for fragmented monthly subscriptions across charting tools, journal software, and courses.
             </p>
           </div>
 
-          <div className="overflow-x-auto border border-line rounded-xl bg-[#0b0f19]">
-            <table className="w-full text-left font-mono text-xs">
-              <thead className="bg-[#0e1320] text-slate-400 uppercase text-[11px] border-b border-line">
-                <tr>
-                  <th className="p-4">Feature / Capability</th>
-                  <th className="p-4 text-sky-400 font-bold">THIRUFX</th>
-                  <th className="p-4 text-slate-400">Legacy Charting</th>
-                  <th className="p-4 text-slate-400">Standard Brokers</th>
+          <div className="overflow-x-auto border border-line rounded-sm bg-surface-1">
+            <table className="w-full text-left border-collapse text-xs font-mono">
+              <thead>
+                <tr className="border-b border-line bg-surface-2">
+                  <th className="py-3 px-4 text-text font-bold uppercase">Capability</th>
+                  <th className="py-3 px-4 text-accent font-bold uppercase text-center bg-accent/10">
+                    THIRUFX
+                  </th>
+                  <th className="py-3 px-4 text-muted font-bold uppercase text-center">
+                    TradingView
+                  </th>
+                  <th className="py-3 px-4 text-muted font-bold uppercase text-center">
+                    Standard Brokers
+                  </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line/40 text-slate-300">
+              <tbody className="divide-y divide-line">
                 {comparisons.map((c, i) => (
-                  <tr key={i} className="hover:bg-[#121824] transition-colors">
-                    <td className="p-4 font-medium text-white">{c.feature}</td>
-                    <td className="p-4 text-emerald-400 font-bold">
-                      <div className="flex items-center gap-1.5">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                        <span>Included</span>
-                      </div>
+                  <tr key={i} className="hover:bg-surface-2/60 transition-colors">
+                    <td className="py-3 px-4 text-text font-medium">{c.feature}</td>
+                    <td className="py-3 px-4 text-center bg-accent/[0.03]">
+                      <span className="inline-flex items-center gap-1 text-trade-up font-bold">
+                        <Check className="w-4 h-4" /> Included
+                      </span>
                     </td>
-                    <td className="p-4 text-slate-400">
-                      {c.tradingview === true ? "Yes" : c.tradingview === false ? "No" : c.tradingview}
+                    <td className="py-3 px-4 text-center text-text-2">
+                      {typeof c.tradingview === "boolean" ? (
+                        c.tradingview ? (
+                          <span className="text-trade-up font-bold">Yes</span>
+                        ) : (
+                          <span className="text-muted">No</span>
+                        )
+                      ) : (
+                        <span className="text-muted">{c.tradingview}</span>
+                      )}
                     </td>
-                    <td className="p-4 text-slate-400">
-                      {c.brokers === true ? "Yes" : c.brokers === false ? "No" : c.brokers}
+                    <td className="py-3 px-4 text-center text-muted">
+                      {typeof c.brokers === "boolean" ? (
+                        c.brokers ? (
+                          <span className="text-trade-up font-bold">Yes</span>
+                        ) : (
+                          <span className="text-muted">No</span>
+                        )
+                      ) : (
+                        <span>{c.brokers}</span>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -281,69 +292,72 @@ export default function HomePage() {
         </section>
 
         {/* FAQ ACCORDION */}
-        <section className="py-20 bg-[#090d16] border-t border-line">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6">
-            <div className="text-center space-y-3 mb-12">
-              <span className="text-sky-400 text-xs uppercase font-mono font-bold tracking-widest">
-                Common Questions
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white font-mono uppercase">
+        <section className="py-20 bg-surface-1 border-t border-line">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 space-y-8">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-accent text-xs uppercase font-mono font-bold tracking-widest">
+                <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
                 Frequently Asked Questions
+              </div>
+              <h2 className="font-display text-3xl sm:text-4xl uppercase text-text tracking-tight">
+                Clear Answers &bull; Zero Fluff
               </h2>
             </div>
 
             <div className="space-y-3">
-              {faqs.map((f, i) => {
-                const isOpen = activeFaq === i;
-                return (
-                  <div
-                    key={i}
-                    className="border border-line rounded-lg bg-[#0c111c] overflow-hidden transition-all"
+              {faqs.map((faq, idx) => (
+                <div
+                  key={idx}
+                  className="border border-line rounded-sm bg-surface-2 overflow-hidden transition-colors"
+                >
+                  <button
+                    onClick={() => setActiveFaq(activeFaq === idx ? null : idx)}
+                    className="w-full flex items-center justify-between p-4 text-left font-display text-base text-text uppercase hover:text-accent transition-colors"
                   >
-                    <button
-                      onClick={() => setActiveFaq(isOpen ? null : i)}
-                      className="w-full flex items-center justify-between p-4 text-left font-mono font-semibold text-xs sm:text-sm text-white hover:text-sky-300 transition-colors"
-                    >
-                      <span>{f.q}</span>
-                      <ChevronDown
-                        className={`w-4 h-4 text-slate-400 transition-transform ${
-                          isOpen ? "rotate-180 text-sky-400" : ""
-                        }`}
-                      />
-                    </button>
-                    {isOpen && (
-                      <div className="px-4 pb-4 text-slate-400 text-xs leading-relaxed border-t border-line/40 pt-3">
-                        {f.a}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
+                    <span>{faq.q}</span>
+                    <ChevronDown
+                      className={`w-4 h-4 text-muted transition-transform duration-200 ${
+                        activeFaq === idx ? "rotate-180 text-accent" : ""
+                      }`}
+                    />
+                  </button>
+                  {activeFaq === idx && (
+                    <div className="px-4 pb-4 text-text-2 text-xs leading-relaxed border-t border-line pt-3 font-sans">
+                      {faq.a}
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         </section>
 
-        {/* BOTTOM CALL TO ACTION */}
-        <section className="py-20 text-center px-4 max-w-4xl mx-auto space-y-6">
-          <h2 className="text-3xl sm:text-5xl font-extrabold text-white font-mono uppercase">
-            Ready to Elevate Your Edge?
-          </h2>
-          <p className="text-slate-400 text-sm max-w-xl mx-auto">
-            Experience the institutional trading suite built by traders, for traders. No setup fees, instant browser access.
-          </p>
-          <div className="flex justify-center gap-3">
+        {/* BOTTOM CTA BANNER */}
+        <section className="py-16 px-4 sm:px-6 max-w-7xl mx-auto">
+          <div className="p-8 sm:p-12 rounded-sm bg-[#0e0e12] border border-line-strong flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+            <div className="space-y-2 max-w-xl">
+              <span className="text-accent text-xs font-mono font-bold uppercase tracking-wider">
+                Instant Access
+              </span>
+              <h3 className="font-display text-3xl sm:text-4xl uppercase text-text tracking-tight">
+                Launch Your Trading Workspace
+              </h3>
+              <p className="text-text-2 text-xs sm:text-sm">
+                No credit card required. Experience institutional charting, risk tools, and automated performance tracking immediately.
+              </p>
+            </div>
             <Link
-              href="/dashboard"
-              className="px-8 py-3.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm shadow-lg shadow-sky-500/25 transition-all hover:translate-y-[-2px]"
+              href="/dashboard/terminal"
+              className="btn-primary px-8 py-3.5 text-sm font-bold shrink-0 shadow-lg"
             >
-              Start Free Simulation
+              Enter Terminal
             </Link>
           </div>
         </section>
       </main>
 
-      <AIAssistantDrawer />
       <PublicFooter />
+      <AIAssistantDrawer />
     </div>
   );
 }

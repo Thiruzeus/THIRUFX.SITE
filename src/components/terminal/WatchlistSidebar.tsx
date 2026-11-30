@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { usePlatform } from "@/context/PlatformContext";
-import { Search, Star, Filter, ArrowUpRight, ArrowDownRight } from "lucide-react";
+import { Search, ArrowUpRight, ArrowDownRight } from "lucide-react";
 
 export default function WatchlistSidebar() {
   const { instruments, activeSymbol, setActiveSymbol } = usePlatform();
@@ -18,27 +18,27 @@ export default function WatchlistSidebar() {
   });
 
   return (
-    <div className="flex flex-col h-full bg-[#0b0f19] border border-line rounded-lg overflow-hidden text-xs">
+    <div className="flex flex-col h-full bg-surface-1 border border-line rounded-sm overflow-hidden text-xs font-mono">
       {/* Header */}
-      <div className="p-2.5 border-b border-line bg-[#0e1320] flex items-center justify-between">
-        <span className="font-mono font-bold text-white uppercase tracking-wider text-[11px]">
+      <div className="p-2.5 border-b border-line bg-surface-2 flex items-center justify-between">
+        <span className="font-bold text-text uppercase tracking-wider text-[11px]">
           Watchlist
         </span>
-        <span className="text-[10px] text-slate-400 font-mono">
+        <span className="text-[10px] text-muted">
           {filtered.length} Pairs
         </span>
       </div>
 
       {/* Category Tabs */}
-      <div className="flex border-b border-line bg-[#090d16] p-1 gap-1">
+      <div className="flex border-b border-line bg-surface-1 p-1 gap-1">
         {["all", "forex", "crypto", "commodities", "indices"].map((cat) => (
           <button
             key={cat}
             onClick={() => setFilterCategory(cat)}
-            className={`flex-1 py-1 text-[10px] uppercase font-mono rounded text-center transition-colors ${
+            className={`flex-1 py-1 text-[10px] uppercase rounded-sm text-center transition-colors ${
               filterCategory === cat
-                ? "bg-sky-600 text-white font-bold"
-                : "text-slate-400 hover:text-white"
+                ? "bg-accent text-accent-ink font-bold"
+                : "text-muted hover:text-text hover:bg-surface-2"
             }`}
           >
             {cat === "commodities" ? "Cmd" : cat}
@@ -48,14 +48,14 @@ export default function WatchlistSidebar() {
 
       {/* Search Input */}
       <div className="p-2 border-b border-line">
-        <div className="flex items-center gap-1.5 bg-[#121826] px-2 py-1 rounded border border-line">
-          <Search className="w-3.5 h-3.5 text-slate-400" />
+        <div className="flex items-center gap-1.5 bg-surface-2 px-2 py-1 rounded-sm border border-line">
+          <Search className="w-3.5 h-3.5 text-muted" />
           <input
             type="text"
-            placeholder="Search pair..."
+            placeholder="Search symbol..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-transparent text-white text-[11px] focus:outline-none placeholder-slate-500 font-mono"
+            className="w-full bg-transparent text-text text-[11px] focus:outline-none placeholder:text-muted/60"
           />
         </div>
       </div>
@@ -71,29 +71,29 @@ export default function WatchlistSidebar() {
               onClick={() => setActiveSymbol(inst.symbol)}
               className={`p-2.5 flex items-center justify-between cursor-pointer transition-colors ${
                 isSelected
-                  ? "bg-sky-950/50 border-l-2 border-sky-400"
-                  : "hover:bg-[#121824]"
+                  ? "bg-surface-3 border-l-2 border-accent"
+                  : "hover:bg-surface-2"
               }`}
             >
               <div>
-                <div className="font-mono font-bold text-white text-[12px] flex items-center gap-1">
+                <div className="font-bold text-text text-[12px] flex items-center gap-1">
                   {inst.symbol}
-                  <span className="text-[9px] font-normal text-slate-500 uppercase">
+                  <span className="text-[9px] font-normal text-muted uppercase">
                     {inst.category}
                   </span>
                 </div>
-                <div className="text-[10px] text-slate-400 truncate max-w-[110px]">
+                <div className="text-[10px] text-muted truncate max-w-[110px]">
                   {inst.name}
                 </div>
               </div>
 
-              <div className="text-right font-mono">
-                <div className="font-semibold text-white text-[12px]">
+              <div className="text-right tabular-nums">
+                <div className="font-semibold text-text text-[12px]">
                   {inst.price.toFixed(inst.digits)}
                 </div>
                 <div
                   className={`text-[10px] flex items-center justify-end gap-0.5 ${
-                    isPositive ? "text-emerald-400" : "text-rose-400"
+                    isPositive ? "text-trade-up" : "text-trade-down"
                   }`}
                 >
                   {isPositive ? (

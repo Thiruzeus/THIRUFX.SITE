@@ -1,18 +1,20 @@
-# THIRUFX — Institutional-Grade Trading Ecosystem
+# THIRUFX — Professional Trading Workstation & Ecosystem
 
-An all-in-one professional trading platform combining high-speed browser-based multi-timeframe charting, institutional order flow analytics, automated trade performance journaling, proprietary indicators, and a trader education academy.
+An all-in-one professional trading ecosystem combining high-speed browser-based multi-timeframe charting, institutional order flow analytics, interactive drawing tools, automated trade performance journaling, proprietary indicators, and a structured trader education academy.
+
+Built with Next.js 14, TypeScript, and Tailwind CSS following the precision design guidelines of `ZEUS_WEBSITE_DESIGN_RULES.md`.
 
 ---
 
 ## 1. Product Architecture
 
 ### Public Website
-- `/` — Homepage with interactive terminal preview, platform feature overview, comparison matrix, pricing preview, and interactive FAQ.
+- `/` — Homepage with interactive terminal preview, drawing tools, platform architecture, comparison matrix, pricing preview, and interactive FAQ.
 - `/features` — Filterable capability directory (Charting, Journal, Indicators, Calculators, AI).
 - `/terminal` — Terminal product overview and architecture.
 - `/indicators` — Proprietary Pine Script v5 / MQL5 indicators library with copy-to-clipboard code snippets.
 - `/journal` — Performance journal methodology and equity statistics.
-- `/tools` — Suite of live interactive trading calculators (Position size, pip value, margin, compounding).
+- `/tools` — Suite of live interactive trading calculators (Position size, pip value, margin, compounding, drawdown asymmetry).
 - `/education` — Academy curriculum and learning paths.
 - `/courses` — Mastery course catalog with syllabi and active enrollments.
 - `/community` — Trader collaboration overview.
@@ -27,9 +29,10 @@ An all-in-one professional trading platform combining high-speed browser-based m
 ### Authenticated Trader Portal
 - `/dashboard` — Master trader overview with simulated equity, win rate, active positions, and market pulse.
 - `/dashboard/terminal` — TradingView-grade interactive multi-timeframe terminal:
-  - Candlestick, Heikin-Ashi, Line, Area, and Bar charts.
+  - Candlestick, Heikin-Ashi, Line, and Area charts.
   - Multi-timeframe controls (1m, 5m, 15m, 1h, 4h, 1D).
-  - Indicators: EMA 9, EMA 21, Bollinger Bands, Volume Profile, RSI (14), and VWAP.
+  - Indicators: EMA 9, EMA 21, Volume Profile, and RSI (14).
+  - Interactive Drawing Tools: Trendline, Horizontal Support/Resistance ray, Fibonacci Retracement, Long/Short Risk:Reward box, and Order Block zone.
   - Interactive crosshair with dual-axis continuous price and timestamp readouts.
   - Depth of Market (DOM) bid/ask spread ladders and live Time & Sales tape.
   - Paper order execution ticket (BUY/SELL, Market/Limit/Stop, lot sizing, SL/TP pips, risk % calculation).
@@ -39,7 +42,7 @@ An all-in-one professional trading platform combining high-speed browser-based m
 - `/dashboard/analytics` — Statistical analytics: Win rate, Profit factor, Avg Win/Loss, Max Drawdown, Equity curve chart, and Session win rate distributions.
 - `/dashboard/playbooks` — Systematized trading playbooks with entry checklists and strict invalidation criteria.
 - `/dashboard/calendar` — Macro economic calendar with High/Medium impact filters and catalyst forecasts.
-- `/dashboard/tools` — Interactive position size calculator, pip converter, and compounding curve projector.
+- `/dashboard/tools` — Interactive position size calculator, pip converter, margin requirement calculator, and drawdown recovery matrix.
 - `/dashboard/education` — LMS student portal with video masterclass player and module syllabus checklist.
 - `/dashboard/library` — PDF blueprint library with direct download actions.
 - `/dashboard/sessions` — 24-hour global market session clock (Sydney, Tokyo, London, New York) with live overlap detector.
@@ -65,7 +68,7 @@ An all-in-one professional trading platform combining high-speed browser-based m
 - `/admin/community` — Forum moderation and spam removal console.
 - `/admin/rewards` — Quest missions and XP configuration.
 - `/admin/support` — Support ticket resolution console.
-- `/admin/analytics` — Platform telemetry, tick latency (p99), and throughput monitors.
+- `/admin/analytics` — Platform telemetry, tick latency, and throughput monitors.
 - `/admin/settings` — Global maintenance gates and audit trail.
 
 ### Integrated THIRU AI Assistant
@@ -80,7 +83,15 @@ An all-in-one professional trading platform combining high-speed browser-based m
 
 ---
 
-## 2. Quickstart & Installation
+## 2. Design System & Tokens
+- **Theme**: Near-black OLED Obsidian (`#08080a`), dark panels (`#0e0e12`, `#14141a`), hairline borders (`rgba(243, 241, 234, 0.12)`).
+- **Accent**: Signal Red (`#ff3b1d`), warm text (`#f3f1ea`), muted text (`#9a998f`).
+- **Trading Colors**: Up profit green (`#2fd38a`), Down loss red (`#ff4d3a`), Warning amber (`#ffd27a`), Info blue (`#6aa8ff`).
+- **Typography**: Anton display uppercase headings, Onest / Inter UI, JetBrains Mono numbers with `tabular-nums lining-nums`.
+
+---
+
+## 3. Quickstart & Installation
 
 ```bash
 # 1. Install dependencies
@@ -96,5 +107,5 @@ Default local port: `http://localhost:3000`
 
 ---
 
-## 3. Role Testing
+## 4. Role Testing
 Use the top persistent **Role Switcher Bar** to toggle between **Visitor**, **Free Member**, **Pro Trader**, and **Platform Admin** with 1 click to test permissions across all portals.

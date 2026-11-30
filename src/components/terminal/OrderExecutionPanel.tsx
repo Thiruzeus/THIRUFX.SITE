@@ -33,20 +33,20 @@ export default function OrderExecutionPanel() {
   };
 
   return (
-    <div className="flex flex-col bg-[#0b0f19] border border-line rounded-lg p-3 text-xs space-y-3">
+    <div className="flex flex-col bg-surface-1 border border-line rounded-sm p-3 text-xs space-y-3 font-mono">
       {/* Header */}
       <div className="flex items-center justify-between border-b border-line pb-2">
         <div>
-          <span className="font-mono font-bold text-white text-[12px]">{activeSymbol}</span>
-          <span className="text-[10px] text-slate-400 ml-1.5 font-mono">ORDER TICKET</span>
+          <span className="font-bold text-text text-[12px]">{activeSymbol}</span>
+          <span className="text-[10px] text-muted ml-1.5">ORDER TICKET</span>
         </div>
-        <div className="flex bg-[#121826] p-0.5 rounded border border-line text-[10px] font-mono">
+        <div className="flex bg-surface-2 p-0.5 rounded-sm border border-line text-[10px]">
           {(["MARKET", "LIMIT", "STOP"] as const).map((t) => (
             <button
               key={t}
               onClick={() => setOrderType(t)}
-              className={`px-2 py-0.5 rounded ${
-                orderType === t ? "bg-sky-600 text-white font-bold" : "text-slate-400"
+              className={`px-2 py-0.5 rounded-sm transition-colors ${
+                orderType === t ? "bg-accent text-accent-ink font-bold" : "text-muted hover:text-text"
               }`}
             >
               {t}
@@ -58,18 +58,18 @@ export default function OrderExecutionPanel() {
       {/* Lot Size & Risk Control */}
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <label className="text-[10px] font-mono text-slate-400">LOTS (VOLUME)</label>
+          <label className="text-[10px] text-muted uppercase">Lots (Volume)</label>
           <input
             type="number"
             step="0.05"
             min="0.01"
             value={lots}
             onChange={(e) => setLots(parseFloat(e.target.value) || 0.1)}
-            className="w-full bg-[#131926] border border-line rounded px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-sky-500"
+            className="w-full bg-surface-2 border border-line rounded-sm px-2.5 py-1.5 text-text font-bold text-xs focus:outline-none focus:border-accent tabular-nums"
           />
         </div>
         <div className="space-y-1">
-          <label className="text-[10px] font-mono text-slate-400">RISK % OF EQUITY</label>
+          <label className="text-[10px] text-muted uppercase">Risk % of Equity</label>
           <input
             type="number"
             step="0.5"
@@ -77,7 +77,7 @@ export default function OrderExecutionPanel() {
             max="10"
             value={riskPercent}
             onChange={(e) => setRiskPercent(parseFloat(e.target.value) || 1)}
-            className="w-full bg-[#131926] border border-line rounded px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-sky-500"
+            className="w-full bg-surface-2 border border-line rounded-sm px-2.5 py-1.5 text-text font-bold text-xs focus:outline-none focus:border-accent tabular-nums"
           />
         </div>
       </div>
@@ -85,44 +85,44 @@ export default function OrderExecutionPanel() {
       {/* SL / TP Pips config */}
       <div className="grid grid-cols-2 gap-2">
         <div className="space-y-1">
-          <div className="flex justify-between text-[10px] font-mono text-slate-400">
+          <div className="flex justify-between text-[10px] text-muted">
             <span>STOP LOSS</span>
-            <span className="text-rose-400">{slPips} pips</span>
+            <span className="text-trade-down tabular-nums">{slPips} pips</span>
           </div>
           <input
             type="number"
             value={slPips}
             onChange={(e) => setSlPips(parseInt(e.target.value) || 10)}
-            className="w-full bg-[#131926] border border-line rounded px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-rose-500"
+            className="w-full bg-surface-2 border border-line rounded-sm px-2.5 py-1.5 text-text text-xs focus:outline-none focus:border-trade-down tabular-nums"
           />
         </div>
         <div className="space-y-1">
-          <div className="flex justify-between text-[10px] font-mono text-slate-400">
+          <div className="flex justify-between text-[10px] text-muted">
             <span>TAKE PROFIT</span>
-            <span className="text-emerald-400">{tpPips} pips</span>
+            <span className="text-trade-up tabular-nums">{tpPips} pips</span>
           </div>
           <input
             type="number"
             value={tpPips}
             onChange={(e) => setTpPips(parseInt(e.target.value) || 20)}
-            className="w-full bg-[#131926] border border-line rounded px-2.5 py-1.5 text-white font-mono text-xs focus:outline-none focus:border-emerald-500"
+            className="w-full bg-surface-2 border border-line rounded-sm px-2.5 py-1.5 text-text text-xs focus:outline-none focus:border-trade-up tabular-nums"
           />
         </div>
       </div>
 
       {/* R:R Ratio & Risk Preview */}
-      <div className="p-2 bg-[#080b12] rounded border border-line space-y-1 text-[11px] font-mono text-slate-400">
+      <div className="p-2 bg-surface-2 rounded-sm border border-line space-y-1 text-[11px] text-muted tabular-nums">
         <div className="flex justify-between">
-          <span>Risk / Reward:</span>
-          <span className="text-sky-300 font-bold">1 : {(tpPips / (slPips || 1)).toFixed(1)}</span>
+          <span>Target Risk / Reward:</span>
+          <span className="text-trade-warn font-bold">1 : {(tpPips / (slPips || 1)).toFixed(1)}</span>
         </div>
         <div className="flex justify-between">
           <span>Estimated Risk:</span>
-          <span className="text-rose-300 font-bold">${estimatedRiskAmount}</span>
+          <span className="text-trade-down font-bold">${estimatedRiskAmount}</span>
         </div>
         <div className="flex justify-between">
-          <span>Current Price:</span>
-          <span className="text-white font-bold">{inst.price.toFixed(digits)}</span>
+          <span>Execution Price:</span>
+          <span className="text-text font-bold">{inst.price.toFixed(digits)}</span>
         </div>
       </div>
 
@@ -130,30 +130,30 @@ export default function OrderExecutionPanel() {
       <div className="grid grid-cols-2 gap-2 pt-1">
         <button
           onClick={handleBuy}
-          className="py-2.5 px-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded font-bold font-mono text-xs flex flex-col items-center justify-center gap-0.5 shadow-md shadow-emerald-700/20 transition-all hover:translate-y-[-1px]"
+          className="py-2.5 px-3 bg-trade-up hover:brightness-110 text-accent-ink rounded-sm font-bold text-xs flex flex-col items-center justify-center gap-0.5 shadow-md transition-all"
         >
           <div className="flex items-center gap-1">
             <TrendingUp className="w-3.5 h-3.5" />
             <span>BUY / LONG</span>
           </div>
-          <span className="text-[10px] font-normal opacity-90">{inst.price.toFixed(digits)}</span>
+          <span className="text-[10px] font-normal opacity-90 tabular-nums">{inst.price.toFixed(digits)}</span>
         </button>
 
         <button
           onClick={handleSell}
-          className="py-2.5 px-3 bg-rose-600 hover:bg-rose-500 text-white rounded font-bold font-mono text-xs flex flex-col items-center justify-center gap-0.5 shadow-md shadow-rose-700/20 transition-all hover:translate-y-[-1px]"
+          className="py-2.5 px-3 bg-trade-down hover:brightness-110 text-accent-ink rounded-sm font-bold text-xs flex flex-col items-center justify-center gap-0.5 shadow-md transition-all"
         >
           <div className="flex items-center gap-1">
             <TrendingDown className="w-3.5 h-3.5" />
             <span>SELL / SHORT</span>
           </div>
-          <span className="text-[10px] font-normal opacity-90">{inst.price.toFixed(digits)}</span>
+          <span className="text-[10px] font-normal opacity-90 tabular-nums">{inst.price.toFixed(digits)}</span>
         </button>
       </div>
 
-      <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1 border-t border-line">
+      <div className="flex items-center justify-between text-[10px] text-muted pt-1 border-t border-line">
         <span>Paper Sim Balance:</span>
-        <span className="text-white font-mono font-semibold">${user.paperBalance.toLocaleString()}</span>
+        <span className="text-text font-bold tabular-nums">${user.paperBalance.toLocaleString()}</span>
       </div>
     </div>
   );

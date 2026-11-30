@@ -2,48 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@400;500;600;700&family=Onest:wght@400;500;600;700&display=swap');
+
 :root {
   color-scheme: dark;
-  --bg: #07090e;
-  --s1: #0d121d;
-  --s2: #141b2a;
-  --s3: #1c2538;
-  --text: #f1f5f9;
-  --text-2: #94a3b8;
-  --muted: #64748b;
-  --line: rgba(255, 255, 255, 0.08);
-  --line-strong: rgba(255, 255, 255, 0.16);
-  --accent: #0284c7;
-  --accent-light: #38bdf8;
-  --accent-glow: rgba(56, 189, 248, 0.25);
-  --up: #10b981;
-  --down: #f43f5e;
-  --warn: #f59e0b;
-  --info: #0284c7;
+  /* colour */
+  --bg: #08080a;
+  --s1: #0e0e12;
+  --s2: #14141a;
+  --s3: #1b1b22;
+  --text: #f3f1ea;
+  --text-2: #c9c7be;
+  --muted: #9a998f;
+  --line: rgba(243, 241, 234, 0.12);
+  --line-strong: rgba(243, 241, 234, 0.24);
+  --accent: #ff3b1d;
+  --accent-2: #ff6a3d;
+  --accent-ink: #08080a;
+  --up: #2fd38a;
+  --down: #ff4d3a;
+  --warn: #ffd27a;
+  --info: #6aa8ff;
+  --focus: #f3f1ea;
+
+  /* typography */
+  --font-display: "Anton", "Impact", "Arial Narrow", sans-serif;
+  --font-ui: "Onest", "Inter", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* spacing */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --sp-12: 48px;
+  --sp-16: 64px;
+  --sp-24: 96px;
+  --sp-32: 128px;
+
+  /* layout */
+  --container: 1200px;
+  --container-wide: 1440px;
+  --gutter: 24px;
+  --nav-h: 72px;
+
+  /* radius */
+  --r-1: 2px;
+  --r-2: 4px;
+  --r-pill: 999px;
+
+  /* motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --d-micro: 150ms;
+  --d-ui: 300ms;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 40px;
+  }
+}
+@media (min-width: 1280px) {
+  :root {
+    --gutter: 64px;
+  }
 }
 
 body {
   background-color: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+  font-family: var(--font-ui);
   overflow-x: hidden;
   min-height: 100vh;
-}
-
-/* Custom scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: #07090e;
-}
-::-webkit-scrollbar-thumb {
-  background: #1e293b;
-  border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #334155;
 }
 
 /* Tabular figures for market prices & numbers */
@@ -59,13 +91,54 @@ body {
   border-color: var(--line-strong);
 }
 
-/* Subtle glow effects */
-.glow-accent {
-  box-shadow: 0 0 20px -5px var(--accent-glow);
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
 }
-.glow-up {
-  box-shadow: 0 0 15px -4px rgba(16, 185, 129, 0.3);
+::-webkit-scrollbar-track {
+  background: #08080a;
 }
-.glow-down {
-  box-shadow: 0 0 15px -4px rgba(244, 63, 94, 0.3);
+::-webkit-scrollbar-thumb {
+  background: #1e1e26;
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2a2a35;
+}
+
+/* Display typography */
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Signal button */
+.btn-primary {
+  background-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  border-radius: var(--r-pill);
+  transition: all var(--d-micro) var(--ease-out);
+}
+.btn-primary:hover {
+  background-color: var(--accent-2);
+  transform: translateY(-2px);
+}
+.btn-secondary {
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  border-radius: var(--r-pill);
+  background-color: transparent;
+  transition: all var(--d-micro) var(--ease-out);
+}
+.btn-secondary:hover {
+  background-color: var(--s2);
+  border-color: var(--text-2);
+  transform: translateY(-2px);
+}
+
+/* Focus ring accessibility */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
 }

@@ -20,8 +20,7 @@ import {
   Settings,
   ChevronRight,
   Menu,
-  TrendingUp,
-  LayoutDashboard,
+  Zap,
 } from "lucide-react";
 
 export default function AdminSidebar() {
@@ -29,7 +28,7 @@ export default function AdminSidebar() {
   const [collapsed, setCollapsed] = useState(false);
 
   const adminNav = [
-    { label: "Admin Overview", href: "/admin", icon: LayoutDashboard },
+    { label: "Admin Overview", href: "/admin", icon: Zap },
     { label: "User Management", href: "/admin/users", icon: Users },
     { label: "Subscriptions", href: "/admin/subscriptions", icon: CreditCard },
     { label: "Payments & Invoices", href: "/admin/payments", icon: DollarSign },
@@ -47,27 +46,27 @@ export default function AdminSidebar() {
 
   return (
     <aside
-      className={`bg-[#06080e] border-r border-line flex flex-col shrink-0 transition-all duration-200 z-30 ${
+      className={`bg-surface-1 border-r border-line flex flex-col shrink-0 transition-all duration-200 z-30 font-mono text-xs ${
         collapsed ? "w-16" : "w-64"
       }`}
     >
-      <div className="h-14 border-b border-line flex items-center justify-between px-3.5 bg-amber-950/20">
+      <div className="h-14 border-b border-line flex items-center justify-between px-3.5 bg-surface-2">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded bg-amber-600 flex items-center justify-center">
-            <ShieldAlert className="w-4 h-4 text-white" />
+          <div className="w-7 h-7 rounded-sm bg-accent flex items-center justify-center text-accent-ink">
+            <ShieldAlert className="w-4 h-4" />
           </div>
           {!collapsed && (
             <div className="flex flex-col">
-              <span className="font-bold text-xs text-amber-300 font-mono tracking-tight">
+              <span className="font-display text-sm text-text tracking-tight uppercase">
                 THIRUFX ADMIN
               </span>
-              <span className="text-[9px] text-slate-500 font-mono">Control Plane</span>
+              <span className="text-[9px] text-muted">Control Plane</span>
             </div>
           )}
         </div>
         <button
           onClick={() => setCollapsed(!collapsed)}
-          className="p-1 rounded text-slate-400 hover:text-white"
+          className="p-1 rounded-sm text-muted hover:text-text hover:bg-surface-3 transition-colors"
         >
           {collapsed ? <ChevronRight className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
         </button>
@@ -81,10 +80,10 @@ export default function AdminSidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-2.5 px-3 py-2 rounded transition-colors ${
+              className={`flex items-center gap-2.5 px-3 py-2 rounded-sm transition-colors ${
                 isActive
-                  ? "bg-amber-600 text-white font-semibold shadow-sm"
-                  : "text-slate-400 hover:text-white hover:bg-slate-800/60"
+                  ? "bg-accent text-accent-ink font-bold shadow-sm"
+                  : "text-muted hover:text-text hover:bg-surface-2"
               }`}
               title={collapsed ? item.label : undefined}
             >
@@ -98,10 +97,9 @@ export default function AdminSidebar() {
       <div className="p-2 border-t border-line space-y-1">
         <Link
           href="/dashboard"
-          className="flex items-center gap-2 px-2.5 py-1.5 rounded text-sky-400 hover:bg-slate-800 text-xs font-mono"
+          className="flex items-center gap-2 px-3 py-2 rounded-sm text-muted hover:text-text hover:bg-surface-2 transition-colors text-xs"
         >
-          <TrendingUp className="w-3.5 h-3.5 shrink-0" />
-          {!collapsed && <span>Return to Trader Portal</span>}
+          <span>&larr; Return to Portal</span>
         </Link>
       </div>
     </aside>
