@@ -48,7 +48,7 @@ export default function ToolsPublicPage() {
 
         {/* Live Position Size Calculator */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 items-start">
-          <div className="bg-surface-1 border border-line rounded-sm p-6 shadow-2xl space-y-6">
+          <div className="bg-surface-1 border border-line rounded-sm p-6 space-y-6">
             <div className="flex items-center justify-between border-b border-line pb-4">
               <div className="flex items-center gap-2">
                 <Calculator className="w-5 h-5 text-accent" />
@@ -133,7 +133,7 @@ export default function ToolsPublicPage() {
           </div>
 
           {/* Drawdown Recovery Table */}
-          <div className="bg-surface-1 border border-line rounded-sm p-6 shadow-2xl space-y-4 font-mono text-xs">
+          <div className="bg-surface-1 border border-line rounded-sm p-6 space-y-4 font-mono text-xs">
             <div className="flex items-center gap-2 border-b border-line pb-3">
               <Percent className="w-5 h-5 text-trade-warn" />
               <h3 className="font-display text-lg uppercase text-text tracking-tight">

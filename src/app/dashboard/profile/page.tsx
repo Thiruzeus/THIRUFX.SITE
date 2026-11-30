@@ -14,19 +14,19 @@ export default function ProfilePage() {
         <p className="text-slate-400">Public badges, trading credentials, and verified achievements.</p>
       </div>
 
-      <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-6">
-        <div className="flex flex-col sm:flex-row items-center gap-5 border-b border-line pb-6">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-tr from-sky-600 to-indigo-600 flex items-center justify-center text-white text-2xl font-bold shadow-xl">
+      <div className="p-6 rounded bg-[#10141D] border border-[#242B38] space-y-6">
+        <div className="flex flex-col sm:flex-row items-center gap-5 border-b border-[#242B38] pb-6">
+          <div className="w-16 h-16 rounded bg-[#151A24] border border-[#242B38] flex items-center justify-center text-accent text-2xl font-bold font-display">
             {user.name.slice(0, 2).toUpperCase()}
           </div>
           <div className="space-y-1 text-center sm:text-left">
-            <h2 className="text-lg font-bold text-white">{user.name}</h2>
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-slate-400">
+            <h2 className="text-lg font-bold text-[#E8EDF5]">{user.name}</h2>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 text-[#8B95A7]">
               <span className="flex items-center gap-1">
                 <Mail className="w-3.5 h-3.5" /> {user.email}
               </span>
               <span>•</span>
-              <span className="px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800 text-[10px] font-bold">
+              <span className="px-2 py-0.5 rounded bg-[#151A24] text-accent border border-[#242B38] text-[10px] font-bold">
                 {user.plan}
               </span>
             </div>

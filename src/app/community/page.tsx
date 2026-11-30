@@ -16,7 +16,7 @@ export default function CommunityPublicPage() {
 
       <main className="flex-1 py-12 px-4 sm:px-6 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-4">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-sky-400">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">
             Collective Edge
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-white font-mono uppercase">
@@ -28,7 +28,7 @@ export default function CommunityPublicPage() {
           <div className="flex justify-center gap-3">
             <Link
               href="/dashboard/community"
-              className="px-6 py-2.5 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs font-mono shadow-md flex items-center gap-2"
+              className="px-6 py-2.5 rounded btn-primary hover:btn-primary text-slate-950 font-bold text-xs font-mono flex items-center gap-2"
             >
               <span>Join Discussion Forum</span>
               <ArrowRight className="w-4 h-4" />
@@ -37,22 +37,22 @@ export default function CommunityPublicPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
-            <MessageSquare className="w-8 h-8 text-sky-400" />
+          <div className="p-6 rounded bg-[#10141D] border border-line space-y-3">
+            <MessageSquare className="w-8 h-8 text-accent" />
             <h3 className="font-mono font-bold text-white text-base">Verified Trade Setups</h3>
             <p className="text-slate-400 text-xs leading-relaxed">
               Every shared chart links directly to terminal interactive drawings with clear invalidation levels. No unverified signal spam.
             </p>
           </div>
-          <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
+          <div className="p-6 rounded bg-[#10141D] border border-line space-y-3">
             <Trophy className="w-8 h-8 text-amber-400" />
             <h3 className="font-mono font-bold text-white text-base">Weekly Paper Leaderboard</h3>
             <p className="text-slate-400 text-xs leading-relaxed">
               Compete on risk-adjusted metrics like Sharpe and maximum drawdown rather than sheer gambling leverage. Earn XP and unlock pro badges.
             </p>
           </div>
-          <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
-            <ShieldCheck className="w-8 h-8 text-emerald-400" />
+          <div className="p-6 rounded bg-[#10141D] border border-line space-y-3">
+            <ShieldCheck className="w-8 h-8 text-trade-up" />
             <h3 className="font-mono font-bold text-white text-base">Strict Moderation</h3>
             <p className="text-slate-400 text-xs leading-relaxed">
               Zero tolerance for toxic hype, financial advisory solicitation, or fake broker affiliate links. A professional atmosphere.

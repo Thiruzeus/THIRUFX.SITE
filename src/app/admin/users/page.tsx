@@ -135,7 +135,7 @@ export default function AdminUsersPage() {
             onClick={() => setPrivacyMasking(!privacyMasking)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded border transition-colors text-xs font-semibold ${
               privacyMasking
-                ? "bg-emerald-950/60 text-emerald-400 border-emerald-800"
+                ? "bg-trade-up/10/60 text-trade-up border-trade-up/30"
                 : "bg-slate-800 text-slate-300 border-line hover:text-white"
             }`}
             title="Toggle PII Masking for Public Recordings"
@@ -157,9 +157,9 @@ export default function AdminUsersPage() {
       </div>
 
       {privacyMasking && (
-        <div className="p-3 bg-emerald-950/30 border border-emerald-800/40 rounded-lg flex items-center justify-between text-[11px] text-emerald-300">
+        <div className="p-3 bg-trade-up/10/30 border border-trade-up/30/40 rounded-lg flex items-center justify-between text-[11px] text-trade-up">
           <div className="flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-emerald-400" />
+            <ShieldCheck className="w-4 h-4 text-trade-up" />
             <span>
               <strong>PII Protection Active:</strong> Personal details, names, and emails are sanitized for public presentation and recording safety.
             </span>
@@ -167,9 +167,9 @@ export default function AdminUsersPage() {
         </div>
       )}
 
-      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
+      <div className="rounded bg-[#10141D] border border-[#242B38] overflow-hidden">
         <table className="w-full text-left">
-          <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
+          <thead className="bg-[#0B0E14] text-[#8B95A7] text-[10px] uppercase border-b border-[#242B38]">
             <tr>
               <th className="p-3">User ID</th>
               <th className="p-3">Trader Handle</th>
@@ -180,36 +180,36 @@ export default function AdminUsersPage() {
               <th className="p-3 text-right">Moderation Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/40 text-[11px]">
+          <tbody className="divide-y divide-[#242B38]/60 text-[11px]">
             {filtered.map((user) => (
               <tr key={user.id} className="hover:bg-[#151A24] transition-colors">
-                <td className="p-3 text-slate-400 font-bold">{user.id}</td>
-                <td className="p-3 font-bold text-white">
+                <td className="p-3 text-[#8B95A7] font-bold">{user.id}</td>
+                <td className="p-3 font-bold text-[#E8EDF5]">
                   {privacyMasking ? user.maskedName : user.name}
                 </td>
-                <td className="p-3 text-slate-300">
+                <td className="p-3 text-[#8B95A7]">
                   {privacyMasking ? user.maskedEmail : user.email}
                 </td>
                 <td className="p-3">
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                       user.role === "admin"
-                        ? "bg-amber-950 text-amber-400 border border-amber-800"
+                        ? "bg-[#151A24] text-trade-warn border border-[#242B38]"
                         : user.role === "pro"
-                        ? "bg-sky-950 text-sky-400 border border-sky-800"
-                        : "bg-slate-900 text-slate-400"
+                        ? "bg-[#151A24] text-accent border border-[#242B38]"
+                        : "bg-[#151A24] text-[#8B95A7] border border-[#242B38]"
                     }`}
                   >
                     {user.role.toUpperCase()}
                   </span>
                 </td>
-                <td className="p-3 text-slate-300">{user.plan}</td>
+                <td className="p-3 text-[#8B95A7]">{user.plan}</td>
                 <td className="p-3">
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                       user.status === "Active"
-                        ? "text-emerald-400 bg-emerald-950 border border-emerald-800"
-                        : "text-rose-400 bg-rose-950 border border-rose-800"
+                        ? "text-trade-up bg-trade-up/10 border border-trade-up/30"
+                        : "text-trade-down bg-trade-down/10 border border-trade-down/30"
                     }`}
                   >
                     {user.status}
@@ -220,8 +220,8 @@ export default function AdminUsersPage() {
                     onClick={() => handleToggleStatus(user)}
                     className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors ${
                       user.status === "Active"
-                        ? "bg-rose-950/60 hover:bg-rose-900 text-rose-300 border border-rose-800"
-                        : "bg-emerald-950/60 hover:bg-emerald-900 text-emerald-300 border border-emerald-800"
+                        ? "btn-danger text-xs px-2.5 py-1"
+                        : "btn-secondary text-xs px-2.5 py-1 text-trade-up"
                     }`}
                   >
                     {user.status === "Active" ? "Ban User" : "Unban"}
@@ -235,30 +235,30 @@ export default function AdminUsersPage() {
 
       {/* Ban User Confirmation Modal */}
       {pendingBanUser && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#10141D] border border-rose-800 rounded-xl p-6 space-y-4 shadow-2xl relative">
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <div className="flex items-center gap-2 text-rose-400 font-bold text-sm">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#10141D] border border-trade-down/50 rounded p-6 space-y-4 relative">
+            <div className="flex items-center justify-between border-b border-[#242B38] pb-3">
+              <div className="flex items-center gap-2 text-trade-down font-bold text-sm">
                 <ShieldAlert className="w-4 h-4" />
                 <span>Confirm User Ban</span>
               </div>
               <button
                 onClick={() => setPendingBanUser(null)}
-                className="text-slate-400 hover:text-white p-1"
+                className="text-[#8B95A7] hover:text-[#E8EDF5] p-1"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-slate-300 text-xs leading-relaxed">
+            <p className="text-[#8B95A7] text-xs leading-relaxed">
               Are you sure you want to suspend trader account{" "}
-              <strong className="text-white">
+              <strong className="text-[#E8EDF5]">
                 {privacyMasking ? pendingBanUser.maskedName : pendingBanUser.name}
               </strong>{" "}
               (<code>{pendingBanUser.id}</code>)?
             </p>
 
-            <div className="p-3 bg-rose-950/40 border border-rose-800/50 rounded text-[11px] text-rose-300 space-y-1">
+            <div className="p-3 bg-trade-down/10 border border-trade-down/30 rounded text-[11px] text-trade-down space-y-1">
               <div>• Active WebSocket data feeds will be immediately severed.</div>
               <div>• API keys and trading authorization tokens will be revoked.</div>
               <div>• Account status will be set to <strong>BANNED</strong>.</div>
@@ -267,13 +267,13 @@ export default function AdminUsersPage() {
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 onClick={() => setPendingBanUser(null)}
-                className="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+                className="btn-secondary px-4 py-2 text-xs font-semibold"
               >
                 Cancel
               </button>
               <button
                 onClick={confirmBan}
-                className="px-4 py-2 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors shadow-md"
+                className="btn-danger px-4 py-2 text-xs font-bold"
               >
                 Confirm Account Ban
               </button>

@@ -46,9 +46,9 @@ export default function DashboardIndicatorsPage() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {indicators.map((ind) => (
-          <div key={ind.id} className="p-5 rounded-xl bg-[#10141D] border border-line space-y-4 flex flex-col justify-between">
+          <div key={ind.id} className="p-5 rounded bg-[#10141D] border border-line space-y-4 flex flex-col justify-between">
             <div className="space-y-2">
-              <span className="text-[10px] px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800">
+              <span className="text-[10px] px-2 py-0.5 rounded bg-[#151A24] text-accent border border-[#242B38]">
                 {ind.type}
               </span>
               <h3 className="font-bold text-white text-sm">{ind.name}</h3>
@@ -63,12 +63,12 @@ export default function DashboardIndicatorsPage() {
                 onClick={() => handleCopy(ind.id, ind.code)}
                 className="flex-1 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-white font-semibold transition-colors flex items-center justify-center gap-1.5"
               >
-                {copiedId === ind.id ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                {copiedId === ind.id ? <Check className="w-3.5 h-3.5 text-trade-up" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedId === ind.id ? "Copied" : "Copy Code"}</span>
               </button>
               <Link
                 href="/dashboard/terminal"
-                className="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white font-semibold transition-colors flex items-center justify-center gap-1"
+                className="px-3 py-1.5 rounded btn-primary hover:btn-primary text-white font-semibold transition-colors flex items-center justify-center gap-1"
               >
                 <Terminal className="w-3.5 h-3.5" />
                 <span>Test</span>

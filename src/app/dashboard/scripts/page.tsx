@@ -20,9 +20,9 @@ export default function ScriptMarketplacePage() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         {scripts.map((s, idx) => (
-          <div key={idx} className="p-5 rounded-xl bg-[#10141D] border border-line space-y-3 flex flex-col justify-between">
+          <div key={idx} className="p-5 rounded bg-[#10141D] border border-line space-y-3 flex flex-col justify-between">
             <div className="space-y-2">
-              <span className="text-[10px] px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800">
+              <span className="text-[10px] px-2 py-0.5 rounded bg-[#151A24] text-accent border border-[#242B38]">
                 {s.category}
               </span>
               <h3 className="font-bold text-white text-sm">{s.title}</h3>
@@ -35,7 +35,7 @@ export default function ScriptMarketplacePage() {
 
             <button
               onClick={() => alert(`Accessing script: ${s.title}`)}
-              className="w-full py-2 rounded bg-slate-800 hover:bg-sky-600 text-white font-semibold transition-colors flex items-center justify-center gap-1.5"
+              className="w-full py-2 rounded bg-slate-800 hover:btn-primary text-white font-semibold transition-colors flex items-center justify-center gap-1.5"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Get Script ({s.price})</span>

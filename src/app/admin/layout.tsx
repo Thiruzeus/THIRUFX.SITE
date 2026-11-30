@@ -71,7 +71,7 @@ export default function AdminLayout({
       <div className="min-h-screen flex flex-col bg-[#080A0F] text-[#E8EDF5] font-mono text-xs">
         <RoleSwitcherBar />
         <div className="flex-1 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#10141D] border border-[#242B38] rounded-md p-6 sm:p-8 space-y-6 shadow-xl relative">
+          <div className="w-full max-w-md bg-[#10141D] border border-[#242B38] rounded p-6 sm:p-8 space-y-6 relative">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded bg-[#151A24] border border-[#242B38] flex items-center justify-center text-accent">
                 <ShieldAlert className="w-5 h-5" />

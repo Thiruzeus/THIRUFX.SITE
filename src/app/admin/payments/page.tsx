@@ -17,7 +17,7 @@ export default function AdminPaymentsPage() {
         <p className="text-slate-400">Verified payment-gateway transactions and settlement audit trails.</p>
       </div>
 
-      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
+      <div className="rounded bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
           <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
@@ -36,9 +36,9 @@ export default function AdminPaymentsPage() {
                 <td className="p-3 text-slate-300">{tx.date}</td>
                 <td className="p-3 font-bold text-white">{tx.user}</td>
                 <td className="p-3 text-slate-400">{tx.method}</td>
-                <td className="p-3 font-bold text-emerald-400">{tx.amount}</td>
+                <td className="p-3 font-bold text-trade-up">{tx.amount}</td>
                 <td className="p-3 text-right">
-                  <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded bg-trade-up/10 text-trade-up border border-trade-up/30 text-[10px] font-bold">
                     {tx.status}
                   </span>
                 </td>

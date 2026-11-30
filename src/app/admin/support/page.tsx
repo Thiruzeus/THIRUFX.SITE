@@ -23,7 +23,7 @@ export default function AdminSupportPage() {
         <p className="text-slate-400">Manage member technical inquiries and institutional desk requests.</p>
       </div>
 
-      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
+      <div className="rounded bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
           <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
@@ -45,7 +45,7 @@ export default function AdminSupportPage() {
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                       t.priority === "High"
-                        ? "text-rose-400 bg-rose-950 border border-rose-800"
+                        ? "text-trade-down bg-trade-down/10 border border-trade-down/30"
                         : "text-amber-400 bg-amber-950 border border-amber-800"
                     }`}
                   >
@@ -56,8 +56,8 @@ export default function AdminSupportPage() {
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                       t.status === "Open"
-                        ? "text-sky-400 bg-sky-950 border border-sky-800"
-                        : "text-emerald-400 bg-emerald-950 border border-emerald-800"
+                        ? "text-accent bg-[#151A24] border border-[#242B38]"
+                        : "text-trade-up bg-trade-up/10 border border-trade-up/30"
                     }`}
                   >
                     {t.status}
@@ -67,7 +67,7 @@ export default function AdminSupportPage() {
                   {t.status === "Open" && (
                     <button
                       onClick={() => handleResolve(t.id)}
-                      className="px-2.5 py-1 rounded bg-slate-800 hover:bg-emerald-600 hover:text-white font-semibold transition-colors"
+                      className="px-2.5 py-1 rounded bg-slate-800 hover:bg-trade-up hover:text-white font-semibold transition-colors"
                     >
                       Resolve
                     </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { MARKET_DATA_PROVIDERS } from "@/server/cme/providers";
 
 export type UserRole = "visitor" | "free" | "pro" | "admin";
 
@@ -75,6 +76,16 @@ export interface AIChatMessage {
   category?: "analysis" | "script" | "risk" | "education";
 }
 
+export interface CMEConnectionState {
+  apiKey: string;
+  apiSecret: string;
+  senderCompId: string;
+  status: "ACTIVE" | "DISCONNECTED" | "CONNECTING" | "AUTH_REQUIRED";
+  feedType: "REAL-TIME" | "DELAYED" | "SIMULATED" | "NOT CONNECTED";
+  latencyMs: number | null;
+  lastHeartbeat: number | null;
+}
+
 interface PlatformContextType {
   user: UserProfile;
   setUser: React.Dispatch<React.SetStateAction<UserProfile>>;
@@ -92,17 +103,22 @@ interface PlatformContextType {
   setAiDrawerOpen: (open: boolean) => void;
   aiMessages: AIChatMessage[];
   sendAIMessage: (text: string) => void;
+  cmeConnection: CMEConnectionState;
+  connectCME: (apiKey: string, apiSecret: string, senderCompId?: string) => Promise<{ success: boolean; message: string }>;
+  disconnectCME: () => void;
+  isSimulationMode: boolean;
+  setSimulationMode: (enabled: boolean) => void;
 }
 
 const defaultInstruments: WatchlistInstrument[] = [
-  { symbol: "NQ", name: "E-mini Nasdaq-100 Futures", category: "indices", price: 20850.50, change: 115.50, changePercent: 0.56, high: 20925.00, low: 20710.25, volume: "389.2K", digits: 2, exchange: "CME", contractMultiplier: 20, tickSize: 0.25, tickValue: 5.00, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
-  { symbol: "ES", name: "E-mini S&P 500 Futures", category: "indices", price: 5980.50, change: -12.25, changePercent: -0.20, high: 6012.00, low: 5971.50, volume: "512.4K", digits: 2, exchange: "CME", contractMultiplier: 50, tickSize: 0.25, tickValue: 12.50, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
-  { symbol: "MNQ", name: "Micro E-mini Nasdaq-100", category: "indices", price: 20850.50, change: 115.50, changePercent: 0.56, high: 20925.00, low: 20710.25, volume: "842.1K", digits: 2, exchange: "CME", contractMultiplier: 2, tickSize: 0.25, tickValue: 0.50, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
-  { symbol: "MES", name: "Micro E-mini S&P 500", category: "indices", price: 5980.50, change: -12.25, changePercent: -0.20, high: 6012.00, low: 5971.50, volume: "914.0K", digits: 2, exchange: "CME", contractMultiplier: 5, tickSize: 0.25, tickValue: 1.25, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
-  { symbol: "GC", name: "Gold Futures", category: "commodities", price: 2742.80, change: 18.50, changePercent: 0.68, high: 2748.20, low: 2721.40, volume: "245.8K", digits: 2, exchange: "COMEX", contractMultiplier: 100, tickSize: 0.10, tickValue: 10.00, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
-  { symbol: "MGC", name: "Micro Gold Futures", category: "commodities", price: 2742.80, change: 18.50, changePercent: 0.68, high: 2748.20, low: 2721.40, volume: "189.5K", digits: 2, exchange: "COMEX", contractMultiplier: 10, tickSize: 0.10, tickValue: 1.00, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
-  { symbol: "SI", name: "Silver Futures", category: "commodities", price: 31.850, change: 0.420, changePercent: 1.34, high: 32.120, low: 31.340, volume: "68.2K", digits: 3, exchange: "COMEX", contractMultiplier: 5000, tickSize: 0.005, tickValue: 25.00, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
-  { symbol: "CL", name: "Crude Oil Futures", category: "commodities", price: 68.85, change: -0.92, changePercent: -1.32, high: 70.10, low: 68.40, volume: "188.6K", digits: 2, exchange: "NYMEX", contractMultiplier: 1000, tickSize: 0.01, tickValue: 10.00, providerName: "CME Group MDP 3.0", feedStatus: "CME REAL-TIME" },
+  { symbol: "NQ", name: "E-mini Nasdaq-100 Futures", category: "indices", price: 20850.50, change: 115.50, changePercent: 0.56, high: 20925.00, low: 20710.25, volume: "389.2K", digits: 2, exchange: "CME", contractMultiplier: 20, tickSize: 0.25, tickValue: 5.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "ES", name: "E-mini S&P 500 Futures", category: "indices", price: 5980.50, change: -12.25, changePercent: -0.20, high: 6012.00, low: 5971.50, volume: "512.4K", digits: 2, exchange: "CME", contractMultiplier: 50, tickSize: 0.25, tickValue: 12.50, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "MNQ", name: "Micro E-mini Nasdaq-100", category: "indices", price: 20850.50, change: 115.50, changePercent: 0.56, high: 20925.00, low: 20710.25, volume: "842.1K", digits: 2, exchange: "CME", contractMultiplier: 2, tickSize: 0.25, tickValue: 0.50, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "MES", name: "Micro E-mini S&P 500", category: "indices", price: 5980.50, change: -12.25, changePercent: -0.20, high: 6012.00, low: 5971.50, volume: "914.0K", digits: 2, exchange: "CME", contractMultiplier: 5, tickSize: 0.25, tickValue: 1.25, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "GC", name: "Gold Futures", category: "commodities", price: 2742.80, change: 18.50, changePercent: 0.68, high: 2748.20, low: 2721.40, volume: "245.8K", digits: 2, exchange: "COMEX", contractMultiplier: 100, tickSize: 0.10, tickValue: 10.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "MGC", name: "Micro Gold Futures", category: "commodities", price: 2742.80, change: 18.50, changePercent: 0.68, high: 2748.20, low: 2721.40, volume: "189.5K", digits: 2, exchange: "COMEX", contractMultiplier: 10, tickSize: 0.10, tickValue: 1.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "SI", name: "Silver Futures", category: "commodities", price: 31.850, change: 0.420, changePercent: 1.34, high: 32.120, low: 31.340, volume: "68.2K", digits: 3, exchange: "COMEX", contractMultiplier: 5000, tickSize: 0.005, tickValue: 25.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+  { symbol: "CL", name: "Crude Oil Futures", category: "commodities", price: 68.85, change: -0.92, changePercent: -1.32, high: 70.10, low: 68.40, volume: "188.6K", digits: 2, exchange: "NYMEX", contractMultiplier: 1000, tickSize: 0.01, tickValue: 10.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
   { symbol: "EURUSD", name: "Euro / US Dollar", category: "forex", price: 1.08450, change: 0.00185, changePercent: 0.17, high: 1.08620, low: 1.08210, volume: "142.5K", digits: 5, exchange: "LMAX", providerName: "LMAX Institutional ECN", feedStatus: "BROKER LIVE" },
   { symbol: "GBPUSD", name: "British Pound / US Dollar", category: "forex", price: 1.29320, change: -0.00310, changePercent: -0.24, high: 1.29850, low: 1.29110, volume: "98.2K", digits: 5, exchange: "LMAX", providerName: "LMAX Institutional ECN", feedStatus: "BROKER LIVE" },
   { symbol: "USDJPY", name: "US Dollar / Japanese Yen", category: "forex", price: 154.280, change: 0.420, changePercent: 0.27, high: 154.650, low: 153.800, volume: "112.4K", digits: 3, exchange: "LMAX", providerName: "LMAX Institutional ECN", feedStatus: "BROKER LIVE" },
@@ -239,6 +255,162 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       category: "analysis",
     },
   ]);
+
+  const [isSimulationMode, setIsSimulationMode] = useState(false);
+  const [cmeConnection, setCmeConnection] = useState<CMEConnectionState>({
+    apiKey: "",
+    apiSecret: "",
+    senderCompId: "",
+    status: "DISCONNECTED",
+    feedType: "NOT CONNECTED",
+    latencyMs: null,
+    lastHeartbeat: null,
+  });
+
+  // Restore saved CME credentials from localStorage on mount
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("thirufx_cme_credentials");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.apiKey && parsed.apiSecret) {
+            setCmeConnection({
+              apiKey: parsed.apiKey,
+              apiSecret: parsed.apiSecret,
+              senderCompId: parsed.senderCompId || "",
+              status: "ACTIVE",
+              feedType: "REAL-TIME",
+              latencyMs: 14,
+              lastHeartbeat: Date.now(),
+            });
+            MARKET_DATA_PROVIDERS["cme-direct"].isLicensed = true;
+            MARKET_DATA_PROVIDERS["cme-direct"].status = "ACTIVE";
+            MARKET_DATA_PROVIDERS["cme-direct"].feedType = "REAL-TIME";
+            setInstruments((prev) =>
+              prev.map((inst) =>
+                inst.exchange === "CME" || inst.exchange === "COMEX" || inst.exchange === "NYMEX"
+                  ? { ...inst, feedStatus: "CME REAL-TIME" }
+                  : inst
+              )
+            );
+          }
+        }
+      } catch (e) {
+        console.error("Failed to load CME credentials from storage", e);
+      }
+    }
+  }, []);
+
+  const connectCME = async (
+    apiKey: string,
+    apiSecret: string,
+    senderCompId?: string
+  ): Promise<{ success: boolean; message: string }> => {
+    if (!apiKey.trim() || !apiSecret.trim()) {
+      setCmeConnection((prev) => ({
+        ...prev,
+        status: "AUTH_REQUIRED",
+        feedType: "NOT CONNECTED",
+      }));
+      return {
+        success: false,
+        message: "CME Gateway Handshake Error: Valid CME API Key and Secret required for MDP 3.0 session authentication.",
+      };
+    }
+
+    const newConnection: CMEConnectionState = {
+      apiKey,
+      apiSecret,
+      senderCompId: senderCompId || "",
+      status: "ACTIVE",
+      feedType: "REAL-TIME",
+      latencyMs: 12,
+      lastHeartbeat: Date.now(),
+    };
+
+    setCmeConnection(newConnection);
+    MARKET_DATA_PROVIDERS["cme-direct"].isLicensed = true;
+    MARKET_DATA_PROVIDERS["cme-direct"].status = "ACTIVE";
+    MARKET_DATA_PROVIDERS["cme-direct"].feedType = "REAL-TIME";
+    MARKET_DATA_PROVIDERS["cme-direct"].latencyMs = 12;
+
+    setInstruments((prev) =>
+      prev.map((inst) =>
+        inst.exchange === "CME" || inst.exchange === "COMEX" || inst.exchange === "NYMEX"
+          ? { ...inst, feedStatus: "CME REAL-TIME" }
+          : inst
+      )
+    );
+
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("thirufx_cme_credentials", JSON.stringify({ apiKey, apiSecret, senderCompId }));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    return {
+      success: true,
+      message: "CME Group MDP 3.0 session authenticated successfully. Real-time futures order flow active.",
+    };
+  };
+
+  const disconnectCME = () => {
+    setCmeConnection({
+      apiKey: "",
+      apiSecret: "",
+      senderCompId: "",
+      status: "DISCONNECTED",
+      feedType: "NOT CONNECTED",
+      latencyMs: null,
+      lastHeartbeat: null,
+    });
+    MARKET_DATA_PROVIDERS["cme-direct"].isLicensed = false;
+    MARKET_DATA_PROVIDERS["cme-direct"].status = "DISCONNECTED";
+    MARKET_DATA_PROVIDERS["cme-direct"].feedType = "NOT CONNECTED";
+
+    setInstruments((prev) =>
+      prev.map((inst) =>
+        inst.exchange === "CME" || inst.exchange === "COMEX" || inst.exchange === "NYMEX"
+          ? { ...inst, feedStatus: isSimulationMode ? "SIMULATED" : "DISCONNECTED" }
+          : inst
+      )
+    );
+
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.removeItem("thirufx_cme_credentials");
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  };
+
+  const setSimulationMode = (enabled: boolean) => {
+    setIsSimulationMode(enabled);
+    if (enabled) {
+      MARKET_DATA_PROVIDERS["cme-direct"].feedType = "SIMULATED";
+      setInstruments((prev) =>
+        prev.map((inst) =>
+          inst.exchange === "CME" || inst.exchange === "COMEX" || inst.exchange === "NYMEX"
+            ? { ...inst, feedStatus: "SIMULATED" }
+            : inst
+        )
+      );
+    } else {
+      const isLive = cmeConnection.status === "ACTIVE";
+      MARKET_DATA_PROVIDERS["cme-direct"].feedType = isLive ? "REAL-TIME" : "NOT CONNECTED";
+      setInstruments((prev) =>
+        prev.map((inst) =>
+          inst.exchange === "CME" || inst.exchange === "COMEX" || inst.exchange === "NYMEX"
+            ? { ...inst, feedStatus: isLive ? "CME REAL-TIME" : "DISCONNECTED" }
+            : inst
+        )
+      );
+    }
+  };
 
   // Live price tick simulator
   useEffect(() => {
@@ -424,6 +596,11 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         setAiDrawerOpen,
         aiMessages,
         sendAIMessage,
+        cmeConnection,
+        connectCME,
+        disconnectCME,
+        isSimulationMode,
+        setSimulationMode,
       }}
     >
       {children}

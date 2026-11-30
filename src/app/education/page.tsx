@@ -43,7 +43,7 @@ export default function EducationPublicPage() {
 
       <main className="flex-1 py-12 px-4 sm:px-6 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-4">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-sky-400">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">
             Academy LMS
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-white font-mono uppercase">
@@ -55,7 +55,7 @@ export default function EducationPublicPage() {
           <div className="flex justify-center gap-3">
             <Link
               href="/dashboard/education"
-              className="px-6 py-2.5 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs font-mono shadow-md flex items-center gap-2"
+              className="px-6 py-2.5 rounded btn-primary hover:btn-primary text-slate-950 font-bold text-xs font-mono flex items-center gap-2"
             >
               <span>Explore Student Academy</span>
               <ArrowRight className="w-4 h-4" />
@@ -68,11 +68,11 @@ export default function EducationPublicPage() {
           {courses.map((c, i) => (
             <div
               key={i}
-              className="flex flex-col justify-between rounded-xl bg-[#10141D] border border-line p-6 space-y-5"
+              className="flex flex-col justify-between rounded bg-[#10141D] border border-line p-6 space-y-5"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#151A24] text-accent border border-[#242B38]">
                     {c.level}
                   </span>
                   <div className="flex items-center gap-1 text-[11px] text-slate-400 font-mono">
@@ -87,7 +87,7 @@ export default function EducationPublicPage() {
                   <span className="text-[10px] font-mono text-slate-400 uppercase">Core Syllabus:</span>
                   {c.lessons.map((lesson, idx) => (
                     <div key={idx} className="flex items-center gap-2 text-[11px] text-slate-300">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                      <CheckCircle2 className="w-3.5 h-3.5 text-trade-up shrink-0" />
                       <span>{lesson}</span>
                     </div>
                   ))}
@@ -97,7 +97,7 @@ export default function EducationPublicPage() {
               <div className="pt-4 border-t border-line">
                 <Link
                   href="/dashboard/education"
-                  className="w-full block text-center py-2 rounded bg-slate-800 hover:bg-sky-600 hover:text-white text-slate-200 text-xs font-mono font-semibold transition-colors"
+                  className="w-full block text-center py-2 rounded bg-slate-800 hover:btn-primary hover:text-white text-slate-200 text-xs font-mono font-semibold transition-colors"
                 >
                   Start Course
                 </Link>

@@ -30,7 +30,7 @@ export default function CalendarPage() {
             onClick={() => setFilterImpact(filterImpact === "all" ? "high" : "all")}
             className={`px-3 py-1.5 rounded border text-xs ${
               filterImpact === "high"
-                ? "bg-rose-950 text-rose-300 border-rose-800"
+                ? "bg-trade-down/10 text-trade-down border-trade-down/30"
                 : "bg-slate-800 text-slate-300 border-line"
             }`}
           >
@@ -39,7 +39,7 @@ export default function CalendarPage() {
         </div>
       </div>
 
-      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
+      <div className="rounded bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
           <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
@@ -61,7 +61,7 @@ export default function CalendarPage() {
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                       item.impact === "HIGH"
-                        ? "bg-rose-950 text-rose-400 border border-rose-800"
+                        ? "bg-trade-down/10 text-trade-down border border-trade-down/30"
                         : "bg-amber-950 text-amber-400 border border-amber-800"
                     }`}
                   >
@@ -71,7 +71,7 @@ export default function CalendarPage() {
                 <td className="p-3 text-white font-medium">{item.event}</td>
                 <td className="p-3 text-slate-400">{item.forecast}</td>
                 <td className="p-3 text-slate-400">{item.previous}</td>
-                <td className="p-3 text-sky-400 font-bold">{item.actual}</td>
+                <td className="p-3 text-accent font-bold">{item.actual}</td>
               </tr>
             ))}
           </tbody>

@@ -25,7 +25,7 @@ export default function CoursesCatalogPage() {
 
       <main className="flex-1 py-12 px-4 sm:px-6 max-w-7xl mx-auto space-y-10">
         <div className="text-center max-w-3xl mx-auto space-y-4">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-sky-400">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">
             Curriculum
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-white font-mono uppercase">
@@ -38,10 +38,10 @@ export default function CoursesCatalogPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {allCourses.map((c) => (
-            <div key={c.id} className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4 flex flex-col justify-between">
+            <div key={c.id} className="p-6 rounded bg-[#10141D] border border-line space-y-4 flex flex-col justify-between">
               <div className="space-y-3">
                 <div className="flex items-center justify-between text-[11px] font-mono text-slate-400">
-                  <span className="px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800">{c.level}</span>
+                  <span className="px-2 py-0.5 rounded bg-[#151A24] text-accent border border-[#242B38]">{c.level}</span>
                   <span>{c.duration}</span>
                 </div>
                 <h3 className="font-mono font-bold text-white text-base">{c.title}</h3>
@@ -53,7 +53,7 @@ export default function CoursesCatalogPage() {
               </div>
               <Link
                 href="/dashboard/education"
-                className="w-full text-center py-2 rounded bg-slate-800 hover:bg-sky-600 text-white text-xs font-mono font-semibold transition-colors"
+                className="w-full text-center py-2 rounded bg-slate-800 hover:btn-primary text-white text-xs font-mono font-semibold transition-colors"
               >
                 Enroll Now (Included in Pro)
               </Link>

@@ -164,7 +164,7 @@ export default function OpenPositionsTable() {
       {/* Close Position Confirmation Modal */}
       {pendingClosePos && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm bg-[#10141D] border border-[#242B38] rounded p-5 space-y-4 shadow-2xl relative font-mono text-xs">
+          <div className="w-full max-w-sm bg-[#10141D] border border-[#242B38] rounded p-5 space-y-4 relative font-mono text-xs">
             <div className="flex items-center justify-between border-b border-[#242B38] pb-2.5">
               <div className="flex items-center gap-2 text-[#E8EDF5] font-bold">
                 <AlertCircle className="w-4 h-4 text-accent" />

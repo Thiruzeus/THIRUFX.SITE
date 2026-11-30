@@ -19,50 +19,66 @@ import {
   Sliders,
 } from "lucide-react";
 import { MARKET_DATA_PROVIDERS, MarketDataProviderId, MarketDataProviderInfo } from "@/server/cme/providers";
+import { usePlatform } from "@/context/PlatformContext";
 
 export default function MarketDataConnectionsPage() {
-  const [providers, setProviders] = useState<Record<MarketDataProviderId, MarketDataProviderInfo>>(MARKET_DATA_PROVIDERS);
+  const { cmeConnection, connectCME, disconnectCME, isSimulationMode, setSimulationMode } = usePlatform();
+  const [providers, setProviders] = useState<Record<MarketDataProviderId, MarketDataProviderInfo>>(() => {
+    const copy = { ...MARKET_DATA_PROVIDERS };
+    if (cmeConnection.status === "ACTIVE") {
+      copy["cme-direct"] = {
+        ...copy["cme-direct"],
+        status: "ACTIVE",
+        feedType: "REAL-TIME",
+        isLicensed: true,
+        latencyMs: cmeConnection.latencyMs || 14,
+        lastHeartbeat: cmeConnection.lastHeartbeat || Date.now(),
+      };
+    }
+    return copy;
+  });
   const [activeModal, setActiveModal] = useState<MarketDataProviderId | null>(null);
-  const [cmeApiKey, setCmeApiKey] = useState("");
-  const [cmeApiSecret, setCmeApiSecret] = useState("");
-  const [cmeSenderCompId, setCmeSenderCompId] = useState("");
+  const [cmeApiKey, setCmeApiKey] = useState(cmeConnection.apiKey || "");
+  const [cmeApiSecret, setCmeApiSecret] = useState(cmeConnection.apiSecret || "");
+  const [cmeSenderCompId, setCmeSenderCompId] = useState(cmeConnection.senderCompId || "");
   const [isTesting, setIsTesting] = useState(false);
   const [authNotification, setAuthNotification] = useState<string | null>(null);
 
-  const handleTestAndConnect = (id: MarketDataProviderId) => {
+  const handleTestAndConnect = async (id: MarketDataProviderId) => {
     setIsTesting(true);
     setAuthNotification(null);
 
-    setTimeout(() => {
+    if (id === "cme-direct" || id === "cme-distributor") {
+      const result = await connectCME(cmeApiKey, cmeApiSecret, cmeSenderCompId);
       setIsTesting(false);
-      if (id === "cme-direct" || id === "cme-distributor") {
-        if (!cmeApiKey.trim() || !cmeApiSecret.trim()) {
-          setAuthNotification("CME Gateway rejected handshake: Missing API Key or Secret. Authentic CME licensing credentials required.");
-          setProviders((prev) => ({
-            ...prev,
-            [id]: {
-              ...prev[id],
-              status: "AUTH_REQUIRED",
-              feedType: "NOT CONNECTED",
-              isLicensed: false,
-              latencyMs: null,
-            },
-          }));
-        } else {
-          setAuthNotification("Authentication successful. Validated CME Group MDP 3.0 session.");
-          setProviders((prev) => ({
-            ...prev,
-            [id]: {
-              ...prev[id],
-              status: "ACTIVE",
-              feedType: "REAL-TIME",
-              isLicensed: true,
-              latencyMs: 14,
-              lastHeartbeat: Date.now(),
-            },
-          }));
-        }
+      setAuthNotification(result.message);
+      if (result.success) {
+        setProviders((prev) => ({
+          ...prev,
+          [id]: {
+            ...prev[id],
+            status: "ACTIVE",
+            feedType: "REAL-TIME",
+            isLicensed: true,
+            latencyMs: 14,
+            lastHeartbeat: Date.now(),
+          },
+        }));
       } else {
+        setProviders((prev) => ({
+          ...prev,
+          [id]: {
+            ...prev[id],
+            status: "AUTH_REQUIRED",
+            feedType: "NOT CONNECTED",
+            isLicensed: false,
+            latencyMs: null,
+          },
+        }));
+      }
+    } else {
+      setTimeout(() => {
+        setIsTesting(false);
         setProviders((prev) => ({
           ...prev,
           [id]: {
@@ -72,8 +88,27 @@ export default function MarketDataConnectionsPage() {
             lastHeartbeat: Date.now(),
           },
         }));
-      }
-    }, 1200);
+      }, 600);
+    }
+  };
+
+  const handleDisconnect = (id: MarketDataProviderId) => {
+    if (id === "cme-direct" || id === "cme-distributor") {
+      disconnectCME();
+      setCmeApiKey("");
+      setCmeApiSecret("");
+      setProviders((prev) => ({
+        ...prev,
+        [id]: {
+          ...prev[id],
+          status: "DISCONNECTED",
+          feedType: "NOT CONNECTED",
+          isLicensed: false,
+          latencyMs: null,
+        },
+      }));
+      setAuthNotification("CME Group connection terminated. Feeds reverted to DISCONNECTED.");
+    }
   };
 
   return (
@@ -227,6 +262,15 @@ export default function MarketDataConnectionsPage() {
                 </span>
 
                 <div className="flex gap-2">
+                  {isCME && prov.status === "ACTIVE" && (
+                    <button
+                      onClick={() => handleDisconnect(prov.id)}
+                      className="btn-danger px-3 py-1.5 text-[11px] flex items-center gap-1.5"
+                    >
+                      <WifiOff className="w-3 h-3" />
+                      <span>Disconnect</span>
+                    </button>
+                  )}
                   {isCME && (
                     <button
                       onClick={() => setActiveModal(prov.id)}

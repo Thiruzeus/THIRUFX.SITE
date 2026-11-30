@@ -150,7 +150,7 @@ export default function JournalPage() {
           </button>
           <button
             onClick={() => setModalOpen(true)}
-            className="btn-primary flex items-center gap-1.5 px-4 py-2 text-xs font-bold shadow-md"
+            className="btn-primary flex items-center gap-1.5 px-4 py-2 text-xs font-bold "
           >
             <Plus className="w-4 h-4" />
             <span>Log Trade</span>
@@ -274,7 +274,7 @@ export default function JournalPage() {
       {/* Manual Trade Entry Modal */}
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-lg bg-surface-1 border border-line-strong rounded-sm p-6 space-y-4 shadow-2xl">
+          <div className="w-full max-w-lg bg-surface-1 border border-line-strong rounded-sm p-6 space-y-4 ">
             <div className="flex items-center justify-between border-b border-line pb-3">
               <h2 className="font-display text-xl uppercase tracking-tight text-text">
                 Log Executed Trade
@@ -407,7 +407,7 @@ export default function JournalPage() {
       {/* Delete Confirmation Modal */}
       {pendingDeleteTrade && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-sm bg-surface-1 border border-line rounded-sm p-5 space-y-4 shadow-2xl">
+          <div className="w-full max-w-sm bg-surface-1 border border-line rounded-sm p-5 space-y-4 ">
             <div className="flex items-center justify-between border-b border-line pb-2.5">
               <span className="font-bold text-text text-sm flex items-center gap-2">
                 <Trash2 className="w-4 h-4 text-trade-down" />
@@ -449,7 +449,7 @@ export default function JournalPage() {
                   deleteJournalTrade(pendingDeleteTrade.id);
                   setPendingDeleteTrade(null);
                 }}
-                className="px-4 py-1.5 rounded-sm bg-trade-down hover:brightness-110 text-white font-bold text-xs shadow-md"
+                className="px-4 py-1.5 rounded-sm bg-trade-down hover:brightness-110 text-white font-bold text-xs "
               >
                 Delete Entry
               </button>

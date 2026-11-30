@@ -116,7 +116,7 @@ export default function PricingPublicPage() {
               key={i}
               className={`p-6 rounded-sm bg-surface-1 border flex flex-col justify-between space-y-6 transition-all ${
                 p.popular
-                  ? "border-accent bg-surface-2/80 shadow-2xl relative"
+                  ? "border-accent bg-surface-2/80 relative"
                   : "border-line hover:border-line-strong"
               }`}
             >
@@ -155,7 +155,7 @@ export default function PricingPublicPage() {
                 href={p.href}
                 className={`w-full py-3 text-center text-xs font-bold rounded-sm flex items-center justify-center gap-2 transition-all ${
                   p.popular
-                    ? "btn-primary shadow-lg"
+                    ? "btn-primary"
                     : "btn-secondary"
                 }`}
               >

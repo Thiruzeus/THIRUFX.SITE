@@ -77,7 +77,7 @@ export default function DashboardCommunityPage() {
       </div>
 
       {/* Share Idea Form */}
-      <form onSubmit={handlePost} className="p-4 rounded-xl bg-[#10141D] border border-line space-y-3">
+      <form onSubmit={handlePost} className="p-4 rounded bg-[#10141D] border border-line space-y-3">
         <div className="flex gap-3">
           <select
             value={newPair}
@@ -105,13 +105,13 @@ export default function DashboardCommunityPage() {
           value={newPostText}
           onChange={(e) => setNewPostText(e.target.value)}
           placeholder="Share your technical thesis, liquidity sweep observations, or trade plan..."
-          className="w-full bg-[#151A24] border border-line rounded p-3 text-white focus:outline-none focus:border-sky-500 resize-none"
+          className="w-full bg-[#151A24] border border-line rounded p-3 text-white focus:outline-none focus:border-[#242B38] resize-none"
         ></textarea>
 
         <div className="flex justify-end">
           <button
             type="submit"
-            className="px-4 py-2 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold"
+            className="px-4 py-2 rounded btn-primary hover:btn-primary text-slate-950 font-bold"
           >
             Publish Trade Idea
           </button>
@@ -121,7 +121,7 @@ export default function DashboardCommunityPage() {
       {/* Posts Stream */}
       <div className="space-y-4">
         {posts.map((post) => (
-          <div key={post.id} className="p-5 rounded-xl bg-[#10141D] border border-line space-y-3">
+          <div key={post.id} className="p-5 rounded bg-[#10141D] border border-line space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <span className="font-bold text-white text-sm">{post.author}</span>
@@ -132,8 +132,8 @@ export default function DashboardCommunityPage() {
                 <span
                   className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                     post.bias === "BULLISH"
-                      ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
-                      : "bg-rose-950 text-rose-400 border border-rose-800"
+                      ? "bg-trade-up/10 text-trade-up border border-trade-up/30"
+                      : "bg-trade-down/10 text-trade-down border border-trade-down/30"
                   }`}
                 >
                   {post.bias}
@@ -147,7 +147,7 @@ export default function DashboardCommunityPage() {
               <button
                 onClick={() => toggleLike(post.id)}
                 className={`flex items-center gap-1.5 transition-colors ${
-                  post.liked ? "text-rose-400" : "hover:text-white"
+                  post.liked ? "text-trade-down" : "hover:text-white"
                 }`}
               >
                 <Heart className={`w-4 h-4 ${post.liked ? "fill-rose-400" : ""}`} />

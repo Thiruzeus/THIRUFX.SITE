@@ -26,7 +26,7 @@ export default function DocsPublicPage() {
 
       <main className="flex-1 py-12 px-4 sm:px-6 max-w-7xl mx-auto space-y-8">
         <div>
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-sky-400">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">
             Developer & Trader Reference
           </span>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-white font-mono uppercase mt-1">
@@ -36,7 +36,7 @@ export default function DocsPublicPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Docs Sidebar */}
-          <div className="space-y-1 bg-[#10141D] p-3 rounded-xl border border-line h-fit">
+          <div className="space-y-1 bg-[#10141D] p-3 rounded border border-line h-fit">
             {sections.map((s) => {
               const Icon = s.icon;
               return (
@@ -45,7 +45,7 @@ export default function DocsPublicPage() {
                   onClick={() => setActiveTab(s.id)}
                   className={`w-full flex items-center gap-2.5 px-3 py-2 rounded text-left text-xs font-mono transition-colors ${
                     activeTab === s.id
-                      ? "bg-sky-600 text-white font-bold"
+                      ? "btn-primary text-white font-bold"
                       : "text-slate-400 hover:text-white hover:bg-slate-800"
                   }`}
                 >
@@ -57,14 +57,14 @@ export default function DocsPublicPage() {
           </div>
 
           {/* Docs Content Body */}
-          <div className="md:col-span-3 p-6 sm:p-8 rounded-xl bg-[#10141D] border border-line space-y-6 text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
+          <div className="md:col-span-3 p-6 sm:p-8 rounded bg-[#10141D] border border-line space-y-6 text-xs sm:text-sm text-slate-300 leading-relaxed font-sans">
             {activeTab === "intro" && (
               <div className="space-y-4">
                 <h2 className="text-xl font-bold font-mono text-white">System Architecture & Overview</h2>
                 <p>
                   The THIRUFX platform is structured into three unified operational layers: the <strong>Presentation Engine</strong> (HTML5 Canvas + SVG with 60 FPS hardware acceleration), the <strong>Analytics Core</strong> (Expectancy, Monte Carlo risk engines, and session heatmaps), and the <strong>Simulated Execution Gateway</strong>.
                 </p>
-                <div className="p-4 bg-[#080A0F] rounded border border-line/60 font-mono text-xs text-sky-300">
+                <div className="p-4 bg-[#080A0F] rounded border border-line/60 font-mono text-xs text-[#E8EDF5]">
                   Client → Unified State Provider → Canvas Rendering Loop → Execution Ticket Simulator
                 </div>
               </div>

@@ -103,8 +103,33 @@ export default function OrderBookDepth() {
       </div>
 
       <div className="flex-1 p-2 text-[11px] overflow-y-auto tabular-nums">
-        {mode === "book" ? (
+        {attribution.badgeLabel === "DISCONNECTED" ? (
+          <div className="h-full flex flex-col items-center justify-center p-4 text-center space-y-3 font-sans">
+            <div className="w-8 h-8 rounded bg-[#151A24] border border-[#242B38] flex items-center justify-center text-accent">
+              !
+            </div>
+            <div className="space-y-1">
+              <h4 className="font-bold text-[#E8EDF5] text-xs uppercase font-mono">
+                Level 2 Market Depth Not Connected
+              </h4>
+              <p className="text-[11px] text-[#8B95A7] leading-relaxed max-w-[220px]">
+                CME Group MDP 3.0 or distributor entitlement is required to stream real-time order book ladders.
+              </p>
+            </div>
+            <a
+              href="/dashboard/connections"
+              className="btn-secondary px-3 py-1.5 text-[10px] font-semibold font-mono"
+            >
+              Market Data Connections →
+            </a>
+          </div>
+        ) : mode === "book" ? (
           <div className="space-y-1">
+            {attribution.badgeLabel === "SIMULATED" && (
+              <div className="px-1.5 py-0.5 rounded bg-[#151A24] border border-[#242B38] text-[9px] text-trade-warn text-center font-mono">
+                SIMULATED ORDER BOOK DEPTH
+              </div>
+            )}
             <div className="flex justify-between text-[10px] text-[#8B95A7] pb-1 border-b border-[#242B38]">
               <span>Price</span>
               <span>Size</span>

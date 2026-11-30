@@ -23,12 +23,12 @@ export default function BillingPage() {
       </div>
 
       {/* Current Plan Summary */}
-      <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line pb-4">
+      <div className="p-6 rounded bg-[#10141D] border border-[#242B38] space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#242B38] pb-4">
           <div>
-            <span className="text-[10px] text-slate-400 uppercase">ACTIVE MEMBERSHIP</span>
-            <h3 className="text-lg font-bold text-white">{user.plan}</h3>
-            <p className="text-slate-400 text-[11px] mt-0.5">
+            <span className="text-[10px] text-[#8B95A7] uppercase font-bold">ACTIVE MEMBERSHIP</span>
+            <h3 className="text-lg font-bold text-[#E8EDF5]">{user.plan}</h3>
+            <p className="text-[#8B95A7] text-[11px] mt-0.5">
               {isCancelled
                 ? "Auto-renew disabled. Plan expires on Dec 01, 2026"
                 : "Renews automatically on Dec 01, 2026 at $39.00/mo"}
@@ -37,8 +37,8 @@ export default function BillingPage() {
           <span
             className={`px-3 py-1 rounded text-xs font-bold w-fit ${
               isCancelled
-                ? "bg-amber-950 text-amber-400 border border-amber-800"
-                : "bg-emerald-950 text-emerald-400 border border-emerald-800"
+                ? "bg-[#151A24] text-trade-warn border border-[#242B38]"
+                : "bg-trade-up/10 text-trade-up border border-trade-up/30"
             }`}
           >
             {isCancelled ? "Expiring Soon" : "Active Subscription"}
@@ -50,14 +50,14 @@ export default function BillingPage() {
             onClick={() => {
               if (isCancelled) setIsCancelled(false);
             }}
-            className="px-4 py-2 rounded bg-sky-600 hover:bg-sky-500 text-white font-semibold transition-colors"
+            className="btn-primary px-4 py-2 text-xs font-semibold"
           >
             {isCancelled ? "Reactivate Subscription" : "Manage Billing Details"}
           </button>
           {!isCancelled && (
             <button
               onClick={() => setShowCancelModal(true)}
-              className="px-4 py-2 rounded bg-slate-800 hover:bg-rose-950/60 hover:text-rose-300 hover:border-rose-800 border border-transparent text-slate-300 transition-colors"
+              className="btn-secondary px-4 py-2 text-xs font-semibold hover:border-trade-down hover:text-trade-down"
             >
               Cancel Auto-Renew
             </button>
@@ -66,18 +66,18 @@ export default function BillingPage() {
       </div>
 
       {/* Invoice Ledger */}
-      <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4">
-        <h3 className="font-bold text-white text-sm">Payment & Invoice History</h3>
-        <div className="divide-y divide-line/40">
+      <div className="p-6 rounded bg-[#10141D] border border-[#242B38] space-y-4">
+        <h3 className="font-bold text-[#E8EDF5] text-sm">Payment & Invoice History</h3>
+        <div className="divide-y divide-[#242B38]/60">
           {invoices.map((inv) => (
             <div key={inv.id} className="py-3 flex items-center justify-between">
               <div>
-                <span className="font-bold text-white">{inv.id}</span>
+                <span className="font-bold text-[#E8EDF5]">{inv.id}</span>
                 <div className="text-[10px] text-slate-500">{inv.plan} • {inv.date}</div>
               </div>
               <div className="flex items-center gap-4">
                 <span className="font-bold text-white">{inv.amount}</span>
-                <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 text-[10px] font-bold">
+                <span className="px-2 py-0.5 rounded bg-trade-up/10 text-trade-up border border-trade-up/30 text-[10px] font-bold">
                   {inv.status}
                 </span>
                 <button
@@ -95,26 +95,26 @@ export default function BillingPage() {
 
       {/* Cancel Auto-Renew Modal */}
       {showCancelModal && (
-        <div className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#10141D] border border-amber-800/80 rounded-xl p-6 space-y-4 shadow-2xl relative">
-            <div className="flex items-center justify-between border-b border-line pb-3">
-              <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
+        <div className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#10141D] border border-[#242B38] rounded p-6 space-y-4 relative">
+            <div className="flex items-center justify-between border-b border-[#242B38] pb-3">
+              <div className="flex items-center gap-2 text-trade-warn font-bold text-sm">
                 <AlertTriangle className="w-4 h-4" />
                 <span>Cancel Subscription Auto-Renewal</span>
               </div>
               <button
                 onClick={() => setShowCancelModal(false)}
-                className="text-slate-400 hover:text-white p-1"
+                className="text-[#8B95A7] hover:text-[#E8EDF5] p-1"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <p className="text-slate-300 text-xs leading-relaxed">
-              Are you sure you want to cancel auto-renewal for <strong className="text-white">{user.plan}</strong>?
+            <p className="text-[#8B95A7] text-xs leading-relaxed">
+              Are you sure you want to cancel auto-renewal for <strong className="text-[#E8EDF5]">{user.plan}</strong>?
             </p>
 
-            <div className="p-3 bg-amber-950/30 border border-amber-800/40 rounded text-[11px] text-amber-300 space-y-1">
+            <div className="p-3 bg-trade-warn/10 border border-trade-warn/30 rounded text-[11px] text-trade-warn space-y-1">
               <div>• You will retain full Pro access until <strong>December 01, 2026</strong>.</div>
               <div>• After this date, advanced indicators and multi-charting will revert to Free Explorer limits.</div>
               <div>• No further billing charges will occur.</div>
@@ -123,7 +123,7 @@ export default function BillingPage() {
             <div className="flex items-center justify-end gap-3 pt-2">
               <button
                 onClick={() => setShowCancelModal(false)}
-                className="px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold"
+                className="btn-secondary px-4 py-2 text-xs font-semibold"
               >
                 Keep Subscription
               </button>
@@ -132,7 +132,7 @@ export default function BillingPage() {
                   setIsCancelled(true);
                   setShowCancelModal(false);
                 }}
-                className="px-4 py-2 rounded bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors shadow-md"
+                className="btn-danger px-4 py-2 text-xs font-bold"
               >
                 Confirm Cancellation
               </button>

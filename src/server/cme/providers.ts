@@ -161,13 +161,21 @@ export function getInstrumentProviderAttribution(symbol: string): {
         badgeLabel: "CME DELAYED",
         isRealFeed: true,
       };
+    } else if (cmeDirect.feedType === "SIMULATED") {
+      return {
+        providerId: "simulated-engine",
+        providerName: "THIRUFX Paper Simulation Engine",
+        sourceType: "Simulated Engine",
+        badgeLabel: "SIMULATED",
+        isRealFeed: false,
+      };
     } else {
-      // Unlicensed or credentials not provided
+      // Unlicensed or credentials not provided — strictly adhere to NOT CONNECTED mandate
       return {
         providerId: "cme-direct",
-        providerName: "CME Group Direct (Unconnected - Paper Simulation Active)",
+        providerName: "CME Group Direct (Not Connected — Licensing Credentials Required)",
         sourceType: "Direct Exchange",
-        badgeLabel: "SIMULATED",
+        badgeLabel: "DISCONNECTED",
         isRealFeed: false,
       };
     }

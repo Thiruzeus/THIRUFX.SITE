@@ -25,13 +25,13 @@ export default function WatchlistPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex bg-[#10141D] p-1 rounded border border-line text-xs font-mono">
+          <div className="flex bg-[#10141D] p-1 rounded border border-[#242B38] text-xs font-mono">
             {["all", "forex", "crypto", "commodities", "indices"].map((cat) => (
               <button
                 key={cat}
                 onClick={() => setFilter(cat)}
-                className={`px-3 py-1 rounded uppercase ${
-                  filter === cat ? "bg-sky-600 text-white font-bold" : "text-slate-400 hover:text-white"
+                className={`px-3 py-1 rounded uppercase transition-colors ${
+                  filter === cat ? "bg-accent text-white font-bold" : "text-[#8B95A7] hover:text-[#E8EDF5]"
                 }`}
               >
                 {cat}
@@ -42,9 +42,9 @@ export default function WatchlistPage() {
       </div>
 
       {/* Instruments Table */}
-      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden font-mono text-xs">
+      <div className="rounded bg-[#10141D] border border-[#242B38] overflow-hidden font-mono text-xs">
         <table className="w-full text-left">
-          <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
+          <thead className="bg-[#0B0E14] text-[#8B95A7] text-[10px] uppercase border-b border-[#242B38]">
             <tr>
               <th className="p-3">Symbol</th>
               <th className="p-3">Asset Name</th>
@@ -57,33 +57,33 @@ export default function WatchlistPage() {
               <th className="p-3 text-right">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-line/40 text-[11px]">
+          <tbody className="divide-y divide-[#242B38]/60 text-[11px]">
             {filtered.map((inst) => {
               const isPos = inst.change >= 0;
               return (
                 <tr key={inst.symbol} className="hover:bg-[#151A24] transition-colors">
-                  <td className="p-3 font-bold text-white">{inst.symbol}</td>
-                  <td className="p-3 text-slate-300">{inst.name}</td>
+                  <td className="p-3 font-bold text-[#E8EDF5]">{inst.symbol}</td>
+                  <td className="p-3 text-[#E8EDF5]">{inst.name}</td>
                   <td className="p-3">
-                    <span className="px-2 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700 text-[10px] uppercase">
+                    <span className="px-2 py-0.5 rounded bg-[#151A24] text-[#8B95A7] border border-[#242B38] text-[10px] uppercase">
                       {inst.category}
                     </span>
                   </td>
-                  <td className="p-3 font-bold text-white">{inst.price.toFixed(inst.digits)}</td>
-                  <td className={`p-3 font-semibold ${isPos ? "text-emerald-400" : "text-rose-400"}`}>
+                  <td className="p-3 font-bold text-[#E8EDF5]">{inst.price.toFixed(inst.digits)}</td>
+                  <td className={`p-3 font-semibold ${isPos ? "text-trade-up" : "text-trade-down"}`}>
                     <div className="flex items-center gap-0.5">
                       {isPos ? <ArrowUpRight className="w-3.5 h-3.5" /> : <ArrowDownRight className="w-3.5 h-3.5" />}
                       <span>{isPos ? "+" : ""}{inst.changePercent}%</span>
                     </div>
                   </td>
-                  <td className="p-3 text-slate-400">{inst.high.toFixed(inst.digits)}</td>
-                  <td className="p-3 text-slate-400">{inst.low.toFixed(inst.digits)}</td>
-                  <td className="p-3 text-slate-400">{inst.volume}</td>
+                  <td className="p-3 text-[#8B95A7]">{inst.high.toFixed(inst.digits)}</td>
+                  <td className="p-3 text-[#8B95A7]">{inst.low.toFixed(inst.digits)}</td>
+                  <td className="p-3 text-[#8B95A7]">{inst.volume}</td>
                   <td className="p-3 text-right">
                     <Link
                       href="/dashboard/terminal"
                       onClick={() => setActiveSymbol(inst.symbol)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-sky-950 hover:bg-sky-900 border border-sky-800 text-sky-300 text-[10px] font-semibold transition-colors"
+                      className="btn-secondary px-2.5 py-1 text-[10px] inline-flex items-center gap-1 font-semibold"
                     >
                       <Terminal className="w-3 h-3" />
                       <span>Chart</span>

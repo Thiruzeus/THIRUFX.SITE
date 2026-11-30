@@ -24,7 +24,7 @@ export default function AdminIndicatorsPage() {
         </button>
       </div>
 
-      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
+      <div className="rounded bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
           <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
@@ -41,9 +41,9 @@ export default function AdminIndicatorsPage() {
                 <td className="p-3 font-bold text-white">{ind.name}</td>
                 <td className="p-3 text-slate-300">{ind.version}</td>
                 <td className="p-3 text-slate-400">{ind.language}</td>
-                <td className="p-3 text-sky-400 font-semibold">{ind.access}</td>
+                <td className="p-3 text-accent font-semibold">{ind.access}</td>
                 <td className="p-3 text-right">
-                  <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded bg-trade-up/10 text-trade-up border border-trade-up/30 text-[10px] font-bold">
                     {ind.status}
                   </span>
                 </td>

@@ -67,7 +67,7 @@ bgcolor(!na(londonTime) ? color.new(color.green, 90) : na)`,
 
       <main className="flex-1 py-12 px-4 sm:px-6 max-w-7xl mx-auto space-y-10">
         <div className="text-center max-w-3xl mx-auto space-y-4">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-sky-400">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">
             Algorithmic Indicators
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-white font-mono uppercase">
@@ -82,11 +82,11 @@ bgcolor(!na(londonTime) ? color.new(color.green, 90) : na)`,
           {indicators.map((ind) => (
             <div
               key={ind.id}
-              className="flex flex-col rounded-xl bg-[#10141D] border border-line p-5 space-y-4 justify-between"
+              className="flex flex-col rounded bg-[#10141D] border border-line p-5 space-y-4 justify-between"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800">
+                  <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-[#151A24] text-accent border border-[#242B38]">
                     {ind.badge}
                   </span>
                   <span className="text-[11px] text-slate-400 font-mono">{ind.category}</span>
@@ -105,7 +105,7 @@ bgcolor(!na(londonTime) ? color.new(color.green, 90) : na)`,
                 >
                   {copiedId === ind.id ? (
                     <>
-                      <Check className="w-3.5 h-3.5 text-emerald-400" />
+                      <Check className="w-3.5 h-3.5 text-trade-up" />
                       <span>Copied!</span>
                     </>
                   ) : (
@@ -117,7 +117,7 @@ bgcolor(!na(londonTime) ? color.new(color.green, 90) : na)`,
                 </button>
                 <Link
                   href="/dashboard/indicators"
-                  className="text-xs text-sky-400 hover:text-sky-300 font-mono font-semibold"
+                  className="text-xs text-accent hover:text-[#E8EDF5] font-mono font-semibold"
                 >
                   View Details →
                 </Link>

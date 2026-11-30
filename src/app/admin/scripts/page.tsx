@@ -23,7 +23,7 @@ export default function AdminScriptsPage() {
         <p className="text-slate-400">Security audit submissions before listing in the public marketplace.</p>
       </div>
 
-      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
+      <div className="rounded bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
           <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
@@ -46,7 +46,7 @@ export default function AdminScriptsPage() {
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                       s.status === "Approved"
-                        ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
+                        ? "bg-trade-up/10 text-trade-up border border-trade-up/30"
                         : "bg-amber-950 text-amber-400 border border-amber-800"
                     }`}
                   >
@@ -57,7 +57,7 @@ export default function AdminScriptsPage() {
                   {s.status === "Pending" ? (
                     <button
                       onClick={() => handleApprove(s.id)}
-                      className="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
+                      className="px-2.5 py-1 rounded bg-trade-up hover:bg-trade-up text-white font-bold"
                     >
                       Approve & Publish
                     </button>

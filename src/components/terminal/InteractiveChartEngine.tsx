@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef } from "react";
 import { usePlatform } from "@/context/PlatformContext";
 import { getInstrumentProviderAttribution } from "@/server/cme/providers";
 import { resolveCMEContract } from "@/server/cme/contracts";
+import { generateHistoricalBars } from "@/server/cme/historical-feed";
+import { TimeframePeriod } from "@/server/cme/ohlc-aggregator";
 import {
   TrendingUp,
   TrendingDown,
@@ -121,41 +123,10 @@ export default function InteractiveChartEngine({
   // Quick order execution lots
   const [orderLots, setOrderLots] = useState(1.0);
 
-  // Generate realistic historical series tailored to instrument volatility
+  // Load session-aware, deterministic historical series aligned to contract specifications
   useEffect(() => {
-    const basePrice = currentInst.price || 1.085;
-    const initialCandles: Candle[] = [];
-    const count = 52;
-
-    // Volatility coefficient: ~0.08% of base price
-    const volScale = basePrice * 0.0008;
-    let lastClose = basePrice - volScale * 2;
-    const now = Date.now();
-
-    for (let i = count; i >= 0; i--) {
-      const timeMs = now - i * 15 * 60 * 1000;
-      const date = new Date(timeMs);
-      const timeStr = `${date.getHours().toString().padStart(2, "0")}:${date.getMinutes().toString().padStart(2, "0")}`;
-
-      const drift = (Math.sin(i * 0.35) + (Math.random() - 0.49) * 2.2) * volScale;
-      const open = lastClose;
-      const close = Number((open + drift).toFixed(digits));
-      const high = Number((Math.max(open, close) + Math.random() * volScale * 0.7).toFixed(digits));
-      const low = Number((Math.min(open, close) - Math.random() * volScale * 0.7).toFixed(digits));
-      const volume = Math.floor(150 + Math.random() * 850);
-
-      initialCandles.push({
-        time: timeStr,
-        timestamp: timeMs,
-        open,
-        high,
-        low,
-        close,
-        volume,
-      });
-      lastClose = close;
-    }
-    setCandles(initialCandles);
+    const historical = generateHistoricalBars(symbol, timeframe as TimeframePeriod, 60, currentInst.price);
+    setCandles(historical);
   }, [symbol, timeframe]);
 
   // Stream live ticks into latest candle
@@ -275,7 +246,7 @@ export default function InteractiveChartEngine({
           price2: price,
           time1: time,
           time2: time,
-          color: "#ffd27a",
+          color: "#F59E0B",
         };
         setDrawings((prev) => [...prev, newEl]);
         setActiveDrawing("none");
@@ -296,7 +267,7 @@ export default function InteractiveChartEngine({
         price2: price,
         time1: drawingStart.time,
         time2: time,
-        color: activeDrawing === "rr" ? "#16C784" : activeDrawing === "fibo" ? "#ffd27a" : "#E53935",
+        color: activeDrawing === "rr" ? "#16C784" : activeDrawing === "fibo" ? "#F59E0B" : "#E53935",
       };
       setDrawings((prev) => [...prev, newEl]);
       setDrawingStart(null);
@@ -358,9 +329,13 @@ export default function InteractiveChartEngine({
               className={`hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold tracking-wider uppercase ${
                 attribution.badgeLabel === "CME REAL-TIME" || attribution.badgeLabel === "BROKER LIVE"
                   ? "bg-trade-up/15 text-trade-up border border-trade-up/30"
-                  : attribution.badgeLabel === "CME DELAYED" || attribution.badgeLabel === "SIMULATED"
-                  ? "bg-trade-warn/15 text-trade-warn border border-trade-warn/30"
-                  : "bg-[#151A24] text-[#8B95A7] border border-[#242B38]"
+                  : attribution.badgeLabel === "CME DELAYED"
+                  ? "bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30"
+                  : attribution.badgeLabel === "SIMULATED"
+                  ? "bg-[#3B82F6]/15 text-[#3B82F6] border border-[#3B82F6]/30"
+                  : attribution.badgeLabel === "HISTORICAL REPLAY"
+                  ? "bg-[#A855F7]/15 text-[#A855F7] border border-[#A855F7]/30"
+                  : "bg-trade-down/15 text-trade-down border border-trade-down/30"
               }`}
             >
               <Radio className="w-2.5 h-2.5" />
@@ -368,9 +343,9 @@ export default function InteractiveChartEngine({
             </span>
           </div>
 
-          {/* Timeframe Switcher (includes 5s, 15s, 1m, 5m, 15m, 1h, 4h, 1D) */}
-          <div className="flex items-center bg-[#151A24] p-0.5 rounded border border-[#242B38]">
-            {["5s", "15s", "1m", "5m", "15m", "1h", "4h", "1D"].map((tf) => (
+          {/* Timeframe Switcher (Sub-minute: 1s, 5s, 15s, 30s | Standard: 1m, 3m, 5m, 15m, 30m, 1h, 4h, 1D) */}
+          <div className="flex items-center bg-[#151A24] p-0.5 rounded border border-[#242B38] overflow-x-auto">
+            {["1s", "5s", "15s", "30s", "1m", "3m", "5m", "15m", "30m", "1h", "4h", "1D"].map((tf) => (
               <button
                 key={tf}
                 onClick={() => setTimeframe(tf)}
@@ -533,7 +508,7 @@ export default function InteractiveChartEngine({
             </>
           )}
           {drawingStart && (
-            <span className="text-accent text-[10px] animate-pulse">
+            <span className="text-accent text-[10px] font-semibold">
               Click second point to finish {activeDrawing}...
             </span>
           )}
@@ -713,7 +688,7 @@ export default function InteractiveChartEngine({
                 .map((val, i) => `${getX(i) + candleWidth / 2},${getY(val)}`)
                 .join(" ")}
               fill="none"
-              stroke="#6aa8ff"
+              stroke="#3B82F6"
               strokeWidth="1.5"
             />
           )}
@@ -725,7 +700,7 @@ export default function InteractiveChartEngine({
                 .map((val, i) => `${getX(i) + candleWidth / 2},${getY(val)}`)
                 .join(" ")}
               fill="none"
-              stroke="#ffd27a"
+              stroke="#F59E0B"
               strokeWidth="1.5"
             />
           )}
@@ -756,7 +731,7 @@ export default function InteractiveChartEngine({
                     y1={d.y1}
                     x2={totalChartWidth - rightAxisWidth}
                     y2={d.y1}
-                    stroke={d.color || "#ffd27a"}
+                    stroke={d.color || "#F59E0B"}
                     strokeWidth="1.5"
                     strokeDasharray="4 2"
                   />
@@ -765,15 +740,15 @@ export default function InteractiveChartEngine({
                     y={d.y1 - 10}
                     width="80"
                     height="18"
-                    fill="#1b1b22"
-                    stroke="#ffd27a"
+                    fill="#10141D"
+                    stroke="#F59E0B"
                     strokeWidth="1"
                     rx="2"
                   />
                   <text
                     x={26}
                     y={d.y1 + 3}
-                    fill="#ffd27a"
+                    fill="#F59E0B"
                     fontSize="10"
                     fontWeight="bold"
                   >
@@ -787,13 +762,13 @@ export default function InteractiveChartEngine({
               const botY = Math.max(d.y1, d.y2);
               const h = botY - topY;
               const fiboLevels = [
-                { lvl: "0.0", ratio: 0, color: "#9a998f" },
-                { lvl: "0.236", ratio: 0.236, color: "#6aa8ff" },
-                { lvl: "0.382", ratio: 0.382, color: "#ffd27a" },
+                { lvl: "0.0", ratio: 0, color: "#8B95A7" },
+                { lvl: "0.236", ratio: 0.236, color: "#3B82F6" },
+                { lvl: "0.382", ratio: 0.382, color: "#F59E0B" },
                 { lvl: "0.500", ratio: 0.5, color: "#E53935" },
                 { lvl: "0.618", ratio: 0.618, color: "#E53935" },
-                { lvl: "0.786", ratio: 0.786, color: "#c084fc" },
-                { lvl: "1.000", ratio: 1.0, color: "#9a998f" },
+                { lvl: "0.786", ratio: 0.786, color: "#A855F7" },
+                { lvl: "1.000", ratio: 1.0, color: "#8B95A7" },
               ];
               return (
                 <g key={d.id}>
@@ -860,7 +835,7 @@ export default function InteractiveChartEngine({
                   <text
                     x={left + 8}
                     y={entryY - 4}
-                    fill="#f3f1ea"
+                    fill="#E8EDF5"
                     fontSize="10"
                     fontWeight="bold"
                   >
@@ -881,7 +856,7 @@ export default function InteractiveChartEngine({
                     y={y}
                     width={w}
                     height={h}
-                    fill="rgba(255, 59, 29, 0.15)"
+                    fill="rgba(229, 57, 53, 0.15)"
                     stroke="#E53935"
                     strokeWidth="1"
                     strokeDasharray="4 2"
@@ -917,8 +892,8 @@ export default function InteractiveChartEngine({
               y="0"
               width={rightAxisWidth}
               height={mainChartHeight}
-              fill="#0b0b0f"
-              stroke="rgba(243, 241, 234, 0.12)"
+              fill="#0B0E14"
+              stroke="#242B38"
               strokeWidth="1"
             />
             {[0.15, 0.35, 0.55, 0.75, 0.95].map((ratio, i) => {
@@ -929,7 +904,7 @@ export default function InteractiveChartEngine({
                   key={`axis-${i}`}
                   x="8"
                   y={y + 3}
-                  fill="#9a998f"
+                  fill="#8B95A7"
                   fontSize="10"
                   fontFamily="monospace"
                 >
@@ -967,7 +942,7 @@ export default function InteractiveChartEngine({
                 y1={crosshairCoord.y}
                 x2={`calc(100% - ${rightAxisWidth}px)`}
                 y2={crosshairCoord.y}
-                stroke="#9a998f"
+                stroke="#8B95A7"
                 strokeWidth="0.8"
                 strokeDasharray="3 3"
               />
@@ -976,7 +951,7 @@ export default function InteractiveChartEngine({
                 y1="0"
                 x2={crosshairCoord.x}
                 y2={mainChartHeight}
-                stroke="#9a998f"
+                stroke="#8B95A7"
                 strokeWidth="0.8"
                 strokeDasharray="3 3"
               />
@@ -991,9 +966,9 @@ export default function InteractiveChartEngine({
                 y1="0"
                 x2={`calc(100% - ${rightAxisWidth}px)`}
                 y2="0"
-                stroke="rgba(243,241,234,0.12)"
+                stroke="#242B38"
               />
-              <text x="12" y="14" fill="#c084fc" fontSize="10" fontWeight="bold">
+              <text x="12" y="14" fill="#A855F7" fontSize="10" fontWeight="bold">
                 RSI (14) — {rsi.length > 0 ? rsi[rsi.length - 1].toFixed(1) : 50}
               </text>
               {/* Overbought 70 (y = 34) & Oversold 30 (y = 66) */}
@@ -1002,7 +977,7 @@ export default function InteractiveChartEngine({
                 y1="34"
                 x2={`calc(100% - ${rightAxisWidth}px)`}
                 y2="34"
-                stroke="rgba(243,241,234,0.08)"
+                stroke="#242B38"
                 strokeDasharray="3 3"
               />
               <line
@@ -1010,13 +985,13 @@ export default function InteractiveChartEngine({
                 y1="66"
                 x2={`calc(100% - ${rightAxisWidth}px)`}
                 y2="66"
-                stroke="rgba(243,241,234,0.08)"
+                stroke="#242B38"
                 strokeDasharray="3 3"
               />
-              <text x="12" y="36" fill="#9a998f" fontSize="8">
+              <text x="12" y="36" fill="#8B95A7" fontSize="8">
                 70
               </text>
-              <text x="12" y="68" fill="#9a998f" fontSize="8">
+              <text x="12" y="68" fill="#8B95A7" fontSize="8">
                 30
               </text>
               {/* RSI Polyline */}
@@ -1030,7 +1005,7 @@ export default function InteractiveChartEngine({
                     })
                     .join(" ")}
                   fill="none"
-                  stroke="#c084fc"
+                  stroke="#A855F7"
                   strokeWidth="1.5"
                 />
               )}
@@ -1041,7 +1016,7 @@ export default function InteractiveChartEngine({
         {/* Floating Crosshair Readout Badge */}
         {crosshairCoord && (
           <div
-            className="absolute pointer-events-none bg-[#14141a] border border-line-strong text-text px-2 py-1 rounded-sm text-[10px] font-mono shadow-2xl tabular-nums"
+            className="absolute pointer-events-none bg-[#10141D] border border-[#242B38] text-[#E8EDF5] px-2 py-1 rounded text-[10px] font-mono tabular-nums"
             style={{ left: `${Math.min(crosshairCoord.x + 12, totalChartWidth - 180)}px`, top: `${Math.max(10, crosshairCoord.y - 28)}px` }}
           >
             Price: {crosshairCoord.price} | Time: {crosshairCoord.time}

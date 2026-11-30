@@ -43,7 +43,7 @@ export default function BlogPublicPage() {
 
       <main className="flex-1 py-12 px-4 sm:px-6 max-w-5xl mx-auto space-y-10">
         <div className="text-center space-y-4">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-sky-400">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">
             Market Intelligence
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-white font-mono uppercase">
@@ -58,10 +58,10 @@ export default function BlogPublicPage() {
           {posts.map((post, i) => (
             <article
               key={i}
-              className="p-6 rounded-xl bg-[#10141D] border border-line hover:border-sky-500/50 transition-all space-y-3"
+              className="p-6 rounded bg-[#10141D] border border-line hover:border-[#242B38]/50 transition-all space-y-3"
             >
               <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-400">
-                <span className="px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800">
+                <span className="px-2 py-0.5 rounded bg-[#151A24] text-accent border border-[#242B38]">
                   {post.category}
                 </span>
                 <span>•</span>
@@ -72,7 +72,7 @@ export default function BlogPublicPage() {
                 <span>{post.readTime}</span>
               </div>
 
-              <h2 className="text-lg sm:text-xl font-bold font-mono text-white hover:text-sky-300 transition-colors cursor-pointer">
+              <h2 className="text-lg sm:text-xl font-bold font-mono text-white hover:text-[#E8EDF5] transition-colors cursor-pointer">
                 {post.title}
               </h2>
 
@@ -82,7 +82,7 @@ export default function BlogPublicPage() {
 
               <div className="pt-2 flex items-center justify-between text-xs font-mono">
                 <span className="text-slate-500">Author: {post.author}</span>
-                <span className="text-sky-400 hover:text-sky-300 font-semibold flex items-center gap-1 cursor-pointer">
+                <span className="text-accent hover:text-[#E8EDF5] font-semibold flex items-center gap-1 cursor-pointer">
                   Read Full Analysis <ArrowRight className="w-3.5 h-3.5" />
                 </span>
               </div>

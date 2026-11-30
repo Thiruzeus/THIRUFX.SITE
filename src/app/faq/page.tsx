@@ -44,7 +44,7 @@ export default function FaqPublicPage() {
 
       <main className="flex-1 py-12 px-4 sm:px-6 max-w-3xl mx-auto space-y-10">
         <div className="text-center space-y-4">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-sky-400">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">
             Support Knowledgebase
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-white font-mono uppercase">
@@ -65,12 +65,12 @@ export default function FaqPublicPage() {
               >
                 <button
                   onClick={() => setOpenIdx(isOpen ? null : i)}
-                  className="w-full flex items-center justify-between p-4 text-left font-mono font-semibold text-xs sm:text-sm text-white hover:text-sky-300 transition-colors"
+                  className="w-full flex items-center justify-between p-4 text-left font-mono font-semibold text-xs sm:text-sm text-white hover:text-[#E8EDF5] transition-colors"
                 >
                   <span>{f.q}</span>
                   <ChevronDown
                     className={`w-4 h-4 text-slate-400 transition-transform ${
-                      isOpen ? "rotate-180 text-sky-400" : ""
+                      isOpen ? "rotate-180 text-accent" : ""
                     }`}
                   />
                 </button>

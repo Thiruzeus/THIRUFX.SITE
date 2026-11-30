@@ -25,7 +25,7 @@ export default function AIAssistantDrawer() {
   ];
 
   return (
-    <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[440px] bg-[#10141D] border-l border-[#242B38] shadow-xl flex flex-col font-mono text-xs">
+    <div className="fixed inset-y-0 right-0 z-50 w-full sm:w-[440px] bg-[#10141D] border-l border-[#242B38] flex flex-col font-mono text-xs">
       {/* Header */}
       <div className="p-4 border-b border-[#242B38] flex items-center justify-between bg-[#0B0E14]">
         <div className="flex items-center gap-2.5">

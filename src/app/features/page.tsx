@@ -88,7 +88,7 @@ export default function FeaturesPage() {
 
       <main className="flex-1 py-12 px-4 sm:px-6 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-4">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-sky-400">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">
             Platform Capabilities
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-white font-mono uppercase">
@@ -98,16 +98,16 @@ export default function FeaturesPage() {
             Explore the complete feature stack engineered to eliminate friction from your trading process.
           </p>
 
-          {/* Filter Pills */}
+          {/* Filter Tabs */}
           <div className="flex flex-wrap justify-center gap-2 pt-4">
             {categories.map((c) => (
               <button
                 key={c.id}
                 onClick={() => setActiveCategory(c.id)}
-                className={`px-3 py-1.5 rounded-full text-xs font-mono transition-colors ${
+                className={`px-3 py-1.5 rounded text-xs font-mono transition-colors ${
                   activeCategory === c.id
-                    ? "bg-sky-500 text-slate-950 font-bold"
-                    : "bg-[#151A24] text-slate-400 hover:text-white border border-line"
+                    ? "bg-accent text-white font-bold"
+                    : "bg-[#151A24] text-[#8B95A7] hover:text-[#E8EDF5] border border-[#242B38]"
                 }`}
               >
                 {c.label}
@@ -121,17 +121,17 @@ export default function FeaturesPage() {
           {filtered.map((item, idx) => (
             <div
               key={idx}
-              className="p-6 rounded-xl bg-[#10141D] border border-line hover:border-sky-500/50 transition-all space-y-4"
+              className="p-6 rounded bg-[#10141D] border border-[#242B38] space-y-4"
             >
-              <div className="w-10 h-10 rounded-lg bg-sky-950/70 border border-sky-800/60 flex items-center justify-center text-sky-400">
+              <div className="w-10 h-10 rounded bg-[#151A24] border border-[#242B38] flex items-center justify-center text-accent">
                 <CheckCircle2 className="w-5 h-5" />
               </div>
-              <h3 className="font-mono font-bold text-white text-base">{item.title}</h3>
-              <p className="text-slate-400 text-xs leading-relaxed">{item.desc}</p>
-              <div className="pt-2 border-t border-line/50 space-y-1.5">
+              <h3 className="font-mono font-bold text-[#E8EDF5] text-base">{item.title}</h3>
+              <p className="text-[#8B95A7] text-xs leading-relaxed">{item.desc}</p>
+              <div className="pt-2 border-t border-[#242B38] space-y-1.5">
                 {item.highlights.map((h, i) => (
-                  <div key={i} className="flex items-center gap-2 text-[11px] text-slate-300 font-mono">
-                    <span className="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                  <div key={i} className="flex items-center gap-2 text-[11px] text-[#E8EDF5] font-mono">
+                    <span className="w-1.5 h-1.5 rounded-full bg-accent"></span>
                     <span>{h}</span>
                   </div>
                 ))}
@@ -141,15 +141,15 @@ export default function FeaturesPage() {
         </div>
 
         {/* CTA */}
-        <div className="p-8 rounded-xl bg-gradient-to-r from-sky-950/40 to-[#10141D] border border-sky-800/40 text-center space-y-4">
-          <h2 className="text-2xl font-bold font-mono text-white">Experience All Features Live</h2>
-          <p className="text-slate-400 text-xs max-w-lg mx-auto">
+        <div className="p-8 rounded bg-[#10141D] border border-[#242B38] text-center space-y-4">
+          <h2 className="text-2xl font-bold font-mono text-[#E8EDF5]">Experience All Features Live</h2>
+          <p className="text-[#8B95A7] text-xs max-w-lg mx-auto">
             Test the entire platform in full paper trading simulation mode. Zero account deposits required.
           </p>
           <div className="flex justify-center gap-3">
             <Link
               href="/dashboard"
-              className="px-6 py-2.5 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs font-mono shadow-md transition-all"
+              className="btn-primary px-6 py-2.5 text-xs font-bold"
             >
               Enter Trader Dashboard
             </Link>

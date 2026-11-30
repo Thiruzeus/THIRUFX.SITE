@@ -24,7 +24,7 @@ export default function AdminRewardsPage() {
         </button>
       </div>
 
-      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
+      <div className="rounded bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
           <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
@@ -41,7 +41,7 @@ export default function AdminRewardsPage() {
                 <td className="p-3 text-slate-300">{q.cadence}</td>
                 <td className="p-3 font-bold text-amber-400">{q.xp}</td>
                 <td className="p-3 text-right">
-                  <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px] font-bold">
+                  <span className="px-2 py-0.5 rounded bg-trade-up/10 text-trade-up border border-trade-up/30 text-[10px] font-bold">
                     {q.status}
                   </span>
                 </td>

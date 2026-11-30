@@ -15,7 +15,7 @@ export default function AdminSettingsPage() {
       </div>
 
       <div className="space-y-4">
-        <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4">
+        <div className="p-6 rounded bg-[#10141D] border border-line space-y-4">
           <h3 className="font-bold text-white text-sm">Engine & Access Controls</h3>
           <div className="space-y-4">
             <div className="flex items-center justify-between">
@@ -45,7 +45,7 @@ export default function AdminSettingsPage() {
               <button
                 onClick={() => setAllowRegistrations(!allowRegistrations)}
                 className={`w-11 h-6 rounded-full transition-colors relative ${
-                  allowRegistrations ? "bg-emerald-600" : "bg-slate-700"
+                  allowRegistrations ? "bg-trade-up" : "bg-slate-700"
                 }`}
               >
                 <span
@@ -59,7 +59,7 @@ export default function AdminSettingsPage() {
         </div>
 
         {/* Audit Log */}
-        <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
+        <div className="p-6 rounded bg-[#10141D] border border-line space-y-3">
           <h3 className="font-bold text-white text-sm">Security Audit Trail</h3>
           <div className="space-y-2 text-[11px]">
             <div className="p-2.5 rounded bg-[#080A0F] border border-line flex justify-between">

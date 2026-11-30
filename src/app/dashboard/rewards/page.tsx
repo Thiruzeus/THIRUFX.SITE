@@ -24,7 +24,7 @@ export default function RewardsPage() {
     <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto font-mono text-xs">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
-          <Gift className="w-6 h-6 text-sky-400" />
+          <Gift className="w-6 h-6 text-accent" />
           <span>Rewards & Quests Center</span>
         </h1>
         <p className="text-slate-400">Complete discipline missions, gain trader XP, and redeem perks.</p>
@@ -32,21 +32,21 @@ export default function RewardsPage() {
 
       {/* Status Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-1">
+        <div className="p-5 rounded bg-[#10141D] border border-line space-y-1">
           <span className="text-[10px] text-slate-400 uppercase">Current Trader XP</span>
           <div className="text-2xl font-bold text-amber-400">{user.xp} XP</div>
           <div className="text-[10px] text-slate-500">1,160 XP to Level {user.level + 1}</div>
         </div>
 
-        <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-1">
+        <div className="p-5 rounded bg-[#10141D] border border-line space-y-1">
           <span className="text-[10px] text-slate-400 uppercase">Trader Discipline Level</span>
-          <div className="text-2xl font-bold text-sky-400">Level {user.level}</div>
+          <div className="text-2xl font-bold text-accent">Level {user.level}</div>
           <div className="text-[10px] text-slate-500">Title: Systematic Specialist</div>
         </div>
 
-        <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-1">
+        <div className="p-5 rounded bg-[#10141D] border border-line space-y-1">
           <span className="text-[10px] text-slate-400 uppercase">Active Daily Streak</span>
-          <div className="text-2xl font-bold text-rose-400 flex items-center gap-1.5">
+          <div className="text-2xl font-bold text-trade-down flex items-center gap-1.5">
             <Flame className="w-5 h-5 fill-rose-500" />
             <span>14 Days</span>
           </div>
@@ -55,7 +55,7 @@ export default function RewardsPage() {
       </div>
 
       {/* Quests & Missions */}
-      <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-4">
+      <div className="p-5 rounded bg-[#10141D] border border-line space-y-4">
         <h3 className="font-bold text-white text-sm">Active Weekly Quests</h3>
         <div className="space-y-2">
           {quests.map((q, i) => (
@@ -65,7 +65,7 @@ export default function RewardsPage() {
             >
               <div className="flex items-center gap-2.5">
                 {q.completed ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-trade-up shrink-0" />
                 ) : (
                   <Star className="w-4 h-4 text-amber-400 shrink-0" />
                 )}
@@ -83,7 +83,7 @@ export default function RewardsPage() {
       </div>
 
       {/* Redeemable Perks */}
-      <div className="p-5 rounded-xl bg-[#10141D] border border-line space-y-4">
+      <div className="p-5 rounded bg-[#10141D] border border-line space-y-4">
         <h3 className="font-bold text-white text-sm">Redeem Rewards</h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {redeemable.map((r, i) => (
@@ -95,7 +95,7 @@ export default function RewardsPage() {
               <button
                 disabled={!r.available}
                 onClick={() => alert(`Redeeming: ${r.title}`)}
-                className="w-full py-2 rounded bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white font-bold transition-colors"
+                className="w-full py-2 rounded btn-primary hover:btn-primary disabled:opacity-40 text-white font-bold transition-colors"
               >
                 {r.available ? "Redeem Reward" : "Locked (Insufficient XP)"}
               </button>

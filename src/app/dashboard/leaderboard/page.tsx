@@ -76,7 +76,7 @@ export default function LeaderboardPage() {
               key={p}
               onClick={() => setPeriod(p)}
               className={`px-3 py-1 rounded capitalize transition-colors ${
-                period === p ? "bg-sky-600 text-white font-bold" : "text-slate-400 hover:text-white"
+                period === p ? "btn-primary text-white font-bold" : "text-slate-400 hover:text-white"
               }`}
             >
               {p === "allTime" ? "All Time" : `${p}`}
@@ -85,14 +85,14 @@ export default function LeaderboardPage() {
         </div>
       </div>
 
-      <div className="p-3 rounded-lg bg-emerald-950/30 border border-emerald-800/40 text-emerald-300 flex items-center gap-2 text-[11px]">
-        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+      <div className="p-3 rounded-lg bg-trade-up/10/30 border border-trade-up/30/40 text-trade-up flex items-center gap-2 text-[11px]">
+        <CheckCircle2 className="w-4 h-4 text-trade-up shrink-0" />
         <span>
           Your rankings update dynamically in real time as you log trades or close terminal paper positions.
         </span>
       </div>
 
-      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
+      <div className="rounded bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
           <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
@@ -112,7 +112,7 @@ export default function LeaderboardPage() {
                   key={lead.name}
                   className={`transition-colors ${
                     lead.isUser
-                      ? "bg-sky-950/40 border-l-2 border-sky-400 font-bold"
+                      ? "bg-[#151A24]/40 border-l-2 border-[#242B38] font-bold"
                       : "hover:bg-[#151A24]"
                   }`}
                 >
@@ -135,13 +135,13 @@ export default function LeaderboardPage() {
                     <span>{lead.name}</span>
                     {lead.rank <= 3 && <Award className="w-3.5 h-3.5 text-amber-400" />}
                     {lead.isUser && (
-                      <span className="px-1.5 py-0.2 rounded text-[9px] bg-sky-950 text-sky-400 border border-sky-800">
+                      <span className="px-1.5 py-0.2 rounded text-[9px] bg-[#151A24] text-accent border border-[#242B38]">
                         AUDITED
                       </span>
                     )}
                   </td>
-                  <td className="p-3 text-emerald-400 font-bold">{lead.returnRate}</td>
-                  <td className="p-3 text-sky-400">{lead.winRate}</td>
+                  <td className="p-3 text-trade-up font-bold">{lead.returnRate}</td>
+                  <td className="p-3 text-accent">{lead.winRate}</td>
                   <td className="p-3 text-slate-300">{lead.sharpe}</td>
                   <td className="p-3 text-slate-400">{lead.trades}</td>
                   <td className="p-3 text-right text-amber-300 font-semibold">{lead.xp}</td>

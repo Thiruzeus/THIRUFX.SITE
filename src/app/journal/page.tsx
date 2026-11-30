@@ -16,7 +16,7 @@ export default function JournalPublicPage() {
 
       <main className="flex-1 py-12 px-4 sm:px-6 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-4">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-sky-400">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-accent">
             Trader Analytics
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold text-white font-mono uppercase">
@@ -28,7 +28,7 @@ export default function JournalPublicPage() {
           <div className="flex justify-center gap-3">
             <Link
               href="/dashboard/journal"
-              className="px-6 py-2.5 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs font-mono shadow-md flex items-center gap-2"
+              className="px-6 py-2.5 rounded btn-primary hover:btn-primary text-slate-950 font-bold text-xs font-mono flex items-center gap-2"
             >
               <span>Open Trading Journal</span>
               <ArrowRight className="w-4 h-4" />
@@ -38,8 +38,8 @@ export default function JournalPublicPage() {
 
         {/* Feature Highlights */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
-            <div className="w-10 h-10 rounded-lg bg-sky-950/70 border border-sky-800/60 flex items-center justify-center text-sky-400">
+          <div className="p-6 rounded bg-[#10141D] border border-line space-y-3">
+            <div className="w-10 h-10 rounded-lg bg-[#151A24]/70 border border-[#242B38]/60 flex items-center justify-center text-accent">
               <BookMarked className="w-5 h-5" />
             </div>
             <h3 className="font-mono font-bold text-white text-base">Comprehensive Execution Logging</h3>
@@ -48,8 +48,8 @@ export default function JournalPublicPage() {
             </p>
           </div>
 
-          <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
-            <div className="w-10 h-10 rounded-lg bg-sky-950/70 border border-sky-800/60 flex items-center justify-center text-sky-400">
+          <div className="p-6 rounded bg-[#10141D] border border-line space-y-3">
+            <div className="w-10 h-10 rounded-lg bg-[#151A24]/70 border border-[#242B38]/60 flex items-center justify-center text-accent">
               <LineChart className="w-5 h-5" />
             </div>
             <h3 className="font-mono font-bold text-white text-base">Institutional Expectancy Metrics</h3>
@@ -58,8 +58,8 @@ export default function JournalPublicPage() {
             </p>
           </div>
 
-          <div className="p-6 rounded-xl bg-[#10141D] border border-line space-y-3">
-            <div className="w-10 h-10 rounded-lg bg-sky-950/70 border border-sky-800/60 flex items-center justify-center text-sky-400">
+          <div className="p-6 rounded bg-[#10141D] border border-line space-y-3">
+            <div className="w-10 h-10 rounded-lg bg-[#151A24]/70 border border-[#242B38]/60 flex items-center justify-center text-accent">
               <Calendar className="w-5 h-5" />
             </div>
             <h3 className="font-mono font-bold text-white text-base">Session & Day Heatmap</h3>

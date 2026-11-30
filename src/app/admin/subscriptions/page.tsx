@@ -18,7 +18,7 @@ export default function AdminSubscriptionsPage() {
         <p className="text-slate-400">Track active billing cycles, subscription statuses, and churn rates.</p>
       </div>
 
-      <div className="rounded-xl bg-[#10141D] border border-line overflow-hidden">
+      <div className="rounded bg-[#10141D] border border-line overflow-hidden">
         <table className="w-full text-left">
           <thead className="bg-[#10141D] text-slate-400 text-[10px] uppercase border-b border-line">
             <tr>
@@ -37,12 +37,12 @@ export default function AdminSubscriptionsPage() {
                 <td className="p-3 font-bold text-white">{s.user}</td>
                 <td className="p-3 text-slate-300">{s.plan}</td>
                 <td className="p-3 text-slate-400">{s.renews}</td>
-                <td className="p-3 font-semibold text-emerald-400">{s.amount}</td>
+                <td className="p-3 font-semibold text-trade-up">{s.amount}</td>
                 <td className="p-3 text-right">
                   <span
                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                       s.status === "Active"
-                        ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
+                        ? "bg-trade-up/10 text-trade-up border border-trade-up/30"
                         : "bg-slate-900 text-slate-400"
                     }`}
                   >

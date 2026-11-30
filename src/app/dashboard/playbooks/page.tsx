@@ -52,7 +52,7 @@ export default function PlaybooksPage() {
           <p className="text-slate-400">Systematized execution rules, entry checklists, and invalidation criteria.</p>
         </div>
 
-        <button className="flex items-center gap-1.5 px-3 py-2 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold shadow-md transition-colors w-fit">
+        <button className="flex items-center gap-1.5 px-3 py-2 rounded btn-primary hover:btn-primary text-slate-950 font-bold transition-colors w-fit">
           <Plus className="w-4 h-4" />
           <span>New Playbook</span>
         </button>
@@ -60,11 +60,11 @@ export default function PlaybooksPage() {
 
       <div className="space-y-6">
         {playbooks.map((pb) => (
-          <div key={pb.id} className="p-6 rounded-xl bg-[#10141D] border border-line space-y-4">
+          <div key={pb.id} className="p-6 rounded bg-[#10141D] border border-line space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-line pb-3">
               <div>
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-sky-400" />
+                  <BookOpen className="w-4 h-4 text-accent" />
                   <span>{pb.title}</span>
                 </h2>
                 <div className="text-[11px] text-slate-400 mt-0.5">
@@ -72,10 +72,10 @@ export default function PlaybooksPage() {
                 </div>
               </div>
               <div className="flex gap-2">
-                <span className="px-2 py-0.5 rounded bg-emerald-950 text-emerald-400 border border-emerald-800 text-[10px]">
+                <span className="px-2 py-0.5 rounded bg-trade-up/10 text-trade-up border border-trade-up/30 text-[10px]">
                   Historical Win Rate: {pb.winRate}
                 </span>
-                <span className="px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800 text-[10px]">
+                <span className="px-2 py-0.5 rounded bg-[#151A24] text-accent border border-[#242B38] text-[10px]">
                   Avg Target: {pb.targetRR}
                 </span>
               </div>
@@ -89,7 +89,7 @@ export default function PlaybooksPage() {
               <div className="space-y-1.5">
                 {pb.rules.map((rule, idx) => (
                   <div key={idx} className="flex items-start gap-2 text-slate-300">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-trade-up shrink-0 mt-0.5" />
                     <span>{rule}</span>
                   </div>
                 ))}

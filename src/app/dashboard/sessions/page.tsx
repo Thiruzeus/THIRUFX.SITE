@@ -152,7 +152,7 @@ export default function MarketSessionsPage() {
         </div>
 
         <div className="p-3 bg-[#10141D] border border-line rounded-lg flex items-center gap-2.5">
-          <Clock className="w-4 h-4 text-sky-400 animate-spin-slow" />
+          <Clock className="w-4 h-4 text-accent animate-spin-slow" />
           <div>
             <div className="text-[10px] text-slate-500 uppercase">Synchronized Global Time</div>
             <div className="text-white font-bold text-sm tabular-nums">{utcTimeStr || "12:00:00 UTC"}</div>
@@ -161,15 +161,15 @@ export default function MarketSessionsPage() {
       </div>
 
       {/* DST Engine Status Notification */}
-      <div className="p-4 rounded-xl bg-[#10141D] border border-line flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
+      <div className="p-4 rounded bg-[#10141D] border border-[#242B38] flex flex-col md:flex-row md:items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-3">
-          <div className="w-8 h-8 rounded bg-sky-950 border border-sky-800 flex items-center justify-center text-sky-400">
+          <div className="w-8 h-8 rounded bg-[#151A24] border border-[#242B38] flex items-center justify-center text-accent">
             <Globe className="w-4 h-4" />
           </div>
           <div>
             <div className="font-bold text-white flex items-center gap-2">
               <span>Dynamic DST Engine: {isUkDst || isUsDst ? "Summer Mode" : "Winter Standard Time (EST / GMT)"}</span>
-              <span className="px-2 py-0.5 rounded text-[10px] bg-sky-950 text-sky-400 border border-sky-800">
+              <span className="px-2 py-0.5 rounded text-[10px] bg-[#151A24] text-accent border border-[#242B38]">
                 Auto-Compensating
               </span>
             </div>
@@ -181,41 +181,41 @@ export default function MarketSessionsPage() {
         </div>
 
         <div className="text-right text-[11px] text-slate-400 shrink-0">
-          <div>UK DST: <strong className={isUkDst ? "text-emerald-400" : "text-amber-400"}>{isUkDst ? "Active" : "Inactive (GMT)"}</strong></div>
-          <div>US DST: <strong className={isUsDst ? "text-emerald-400" : "text-amber-400"}>{isUsDst ? "Active" : "Inactive (EST)"}</strong></div>
+          <div>UK DST: <strong className={isUkDst ? "text-trade-up" : "text-amber-400"}>{isUkDst ? "Active" : "Inactive (GMT)"}</strong></div>
+          <div>US DST: <strong className={isUsDst ? "text-trade-up" : "text-amber-400"}>{isUsDst ? "Active" : "Inactive (EST)"}</strong></div>
         </div>
       </div>
 
       {/* Overlap Status Banner */}
       <div
-        className={`p-5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all ${
+        className={`p-5 rounded border flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
           isOverlapActive
-            ? "bg-gradient-to-r from-emerald-950/60 to-[#10141D] border-emerald-700/60 shadow-lg shadow-emerald-950/20"
-            : "bg-gradient-to-r from-[#10141D] to-[#080A0F] border-line"
+            ? "bg-[#10141D] border-trade-up/60"
+            : "bg-[#10141D] border-[#242B38]"
         }`}
       >
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span
               className={`w-2 h-2 rounded-full ${
-                isOverlapActive ? "bg-emerald-400 animate-ping" : "bg-slate-500"
+                isOverlapActive ? "bg-trade-up" : "bg-[#8B95A7]"
               }`}
             />
             <span
               className={`font-bold text-[10px] uppercase tracking-wide ${
-                isOverlapActive ? "text-emerald-400" : "text-slate-400"
+                isOverlapActive ? "text-trade-up" : "text-[#8B95A7]"
               }`}
             >
               {isOverlapActive ? "Peak Volatility Window Currently Active" : "Peak Volatility Window (Standby)"}
             </span>
           </div>
-          <h3 className="text-white font-bold text-base">
+          <h3 className="text-[#E8EDF5] font-bold text-base">
             London & New York Overlap ({overlapOpenHour}:00 – {overlapCloseHour}:00 UTC)
           </h3>
-          <p className="text-slate-400 text-[11px] max-w-2xl">
+          <p className="text-[#8B95A7] text-[11px] max-w-2xl">
             The London–New York interbank overlap concentrates roughly 70% of total daily global forex volume.
             Due to standard Daylight Saving Time offsets, this window runs from{" "}
-            <strong className="text-white">{overlapOpenHour}:00 to {overlapCloseHour}:00 UTC</strong> during winter.
+            <strong className="text-[#E8EDF5]">{overlapOpenHour}:00 to {overlapCloseHour}:00 UTC</strong> during winter.
           </p>
         </div>
 
@@ -223,8 +223,8 @@ export default function MarketSessionsPage() {
           <span
             className={`px-3 py-1.5 rounded text-xs font-bold ${
               isOverlapActive
-                ? "bg-emerald-950 text-emerald-400 border border-emerald-800 animate-pulse"
-                : "bg-slate-900 text-slate-400 border border-line"
+                ? "bg-trade-up/15 text-trade-up border border-trade-up/30"
+                : "bg-[#151A24] text-[#8B95A7] border border-[#242B38]"
             }`}
           >
             {isOverlapActive ? "OVERLAP OPEN" : `OPENS AT ${overlapOpenHour}:00 UTC`}
@@ -237,10 +237,10 @@ export default function MarketSessionsPage() {
         {sessions.map((s, i) => (
           <div
             key={i}
-            className={`p-5 rounded-xl border space-y-3 transition-all ${
+            className={`p-5 rounded border space-y-3 ${
               s.active
-                ? "bg-[#10141D] border-sky-500/60 shadow-lg shadow-sky-500/10"
-                : "bg-[#10141D] border-line opacity-75"
+                ? "bg-[#10141D] border-trade-up/60"
+                : "bg-[#10141D] border-[#242B38] opacity-75"
             }`}
           >
             <div className="flex items-center justify-between border-b border-line pb-2.5">
@@ -251,7 +251,7 @@ export default function MarketSessionsPage() {
               <span
                 className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                   s.active
-                    ? "bg-emerald-950 text-emerald-400 border border-emerald-800"
+                    ? "bg-trade-up/10 text-trade-up border border-trade-up/30"
                     : "bg-slate-900 text-slate-500 border border-line"
                 }`}
               >
@@ -270,7 +270,7 @@ export default function MarketSessionsPage() {
               </div>
               <div>
                 <span className="text-slate-500">High Volume:</span>{" "}
-                <strong className="text-sky-300">{s.pairs}</strong>
+                <strong className="text-[#E8EDF5]">{s.pairs}</strong>
               </div>
             </div>
           </div>
