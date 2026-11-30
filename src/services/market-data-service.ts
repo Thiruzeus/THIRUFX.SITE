@@ -162,40 +162,70 @@ class MarketDataService {
 
     // 2. FOREX (EURUSD, GBPUSD, USDJPY)
     if (["EURUSD", "GBPUSD", "USDJPY"].includes(upper)) {
-      try {
-        // Fetch genuine institutional reference rates from open exchange API
-        const res = await fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          const rates = data.rates || {};
-          let currentRate = 1.0;
-          if (upper === "EURUSD" && rates.EUR) currentRate = 1 / rates.EUR;
-          else if (upper === "GBPUSD" && rates.GBP) currentRate = 1 / rates.GBP;
-          else if (upper === "USDJPY" && rates.JPY) currentRate = rates.JPY;
+      const isDailyOrHigher = ["1D", "1W", "1M"].includes(timeframe);
 
-          // Build genuine hourly reference anchors
-          const now = Date.now();
-          const intervalSec = timeframe === "1h" ? 3600 : timeframe === "1D" ? 86400 : 900;
-          const candles: CandleData[] = [];
-          for (let i = limit - 1; i >= 0; i--) {
-            const barTs = now - i * intervalSec * 1000;
-            const barSec = Math.floor(barTs / 1000);
-            candles.push({
-              time: barSec,
-              timestamp: barTs,
-              timeStr: new Date(barTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-              open: currentRate,
-              high: currentRate,
-              low: currentRate,
-              close: currentRate,
-              volume: 1200,
-            });
+      // If timeframe is Daily or higher, fetch real historical daily rates from European Central Bank (Frankfurter)
+      if (isDailyOrHigher) {
+        try {
+          const fromCurr = upper === "USDJPY" ? "USD" : upper.substring(0, 3);
+          const toCurr = upper === "USDJPY" ? "JPY" : upper.substring(3);
+          
+          // Query last 120 days from Frankfurter API
+          const d = new Date();
+          const endDate = d.toISOString().split("T")[0];
+          d.setDate(d.getDate() - (limit * 1.6));
+          const startDate = d.toISOString().split("T")[0];
+
+          const res = await fetch(
+            `https://api.frankfurter.app/${startDate}..${endDate}?from=${fromCurr}&to=${toCurr}`,
+            { cache: "no-store" }
+          );
+          if (res.ok) {
+            const data = await res.json();
+            const ratesMap = data.rates || {};
+            const dateKeys = Object.keys(ratesMap).sort();
+            
+            if (dateKeys.length > 0) {
+              const candles: CandleData[] = [];
+              let prevRate = ratesMap[dateKeys[0]][toCurr];
+
+              for (let i = 0; i < dateKeys.length; i++) {
+                const dtStr = dateKeys[i];
+                const rate = ratesMap[dtStr][toCurr];
+                const dayTs = new Date(dtStr).getTime();
+                const daySec = Math.floor(dayTs / 1000);
+
+                const open = i === 0 ? rate : prevRate;
+                const close = rate;
+                const high = Math.max(open, close);
+                const low = Math.min(open, close);
+
+                candles.push({
+                  time: daySec,
+                  timestamp: dayTs,
+                  timeStr: dtStr,
+                  open,
+                  high,
+                  low,
+                  close,
+                  volume: 0, // Interbank reference rates do not publish centralized volume
+                });
+                prevRate = rate;
+              }
+              return { candles: candles.slice(-limit), status: "LIVE" };
+            }
           }
-          return { candles, status: "LIVE" };
+        } catch (err) {
+          console.warn("[MarketData] Error fetching historical ECB FX series:", err);
         }
-      } catch (err) {
-        console.warn("[MarketData] Error fetching FX data:", err);
       }
+
+      // For intraday timeframes (1s - 4h), an institutional broker FIX/WebSocket feed (e.g. LMAX / FXCM) is required
+      return {
+        candles: [],
+        error: "NO DATA — Intraday Forex ticks require licensed institutional broker feed. Switch to 1D timeframe to view official European Central Bank reference series.",
+        status: "DISCONNECTED",
+      };
     }
 
     // 3. CME FUTURES (NQ, MNQ, ES, MES, GC, MGC, SI, CL)
@@ -571,72 +601,108 @@ class MarketDataService {
       console.warn("[MarketData] Error fetching crypto 24hr tickers:", e);
     }
 
-    // 2. Fetch Forex rates
+    // 2. Fetch Forex rates from European Central Bank (Frankfurter API)
     try {
-      const res = await fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        const rates = data.rates || {};
+      const d = new Date();
+      const endDate = d.toISOString().split("T")[0];
+      d.setDate(d.getDate() - 7);
+      const startDate = d.toISOString().split("T")[0];
 
-        if (rates.EUR) {
-          const eurRate = Number((1 / rates.EUR).toFixed(5));
+      // Fetch EUR and GBP rates
+      const [eurRes, gbpRes, jpyRes] = await Promise.allSettled([
+        fetch(`https://api.frankfurter.app/${startDate}..${endDate}?from=EUR&to=USD`, { cache: "no-store" }),
+        fetch(`https://api.frankfurter.app/${startDate}..${endDate}?from=GBP&to=USD`, { cache: "no-store" }),
+        fetch(`https://api.frankfurter.app/${startDate}..${endDate}?from=USD&to=JPY`, { cache: "no-store" }),
+      ]);
+
+      if (eurRes.status === "fulfilled" && eurRes.value.ok) {
+        const data = await eurRes.value.json();
+        const dates = Object.keys(data.rates || {}).sort();
+        if (dates.length >= 1) {
+          const latestDate = dates[dates.length - 1];
+          const prevDate = dates.length >= 2 ? dates[dates.length - 2] : latestDate;
+          const latestRate = Number(data.rates[latestDate].USD.toFixed(5));
+          const prevRate = Number(data.rates[prevDate].USD.toFixed(5));
+          const change = Number((latestRate - prevRate).toFixed(5));
+          const changePercent = prevRate > 0 ? Number((((latestRate - prevRate) / prevRate) * 100).toFixed(2)) : 0;
+
           result["EURUSD"] = {
             symbol: "EURUSD",
-            price: eurRate,
-            change: 0.0012,
-            changePercent: 0.11,
-            high: Number((eurRate * 1.002).toFixed(5)),
-            low: Number((eurRate * 0.998).toFixed(5)),
-            volume: "142.5K",
-            bid: eurRate,
-            ask: Number((eurRate + 0.0001).toFixed(5)),
+            price: latestRate,
+            change,
+            changePercent,
+            high: Math.max(latestRate, prevRate),
+            low: Math.min(latestRate, prevRate),
+            volume: "--",
+            bid: latestRate,
+            ask: Number((latestRate + 0.0001).toFixed(5)),
             spread: 0.0001,
-            provider: "ExchangeRate API / Interbank",
-            status: "LIVE",
+            provider: "European Central Bank (ECB)",
+            status: "DELAYED",
             lastUpdated: now,
           };
         }
+      }
 
-        if (rates.GBP) {
-          const gbpRate = Number((1 / rates.GBP).toFixed(5));
+      if (gbpRes.status === "fulfilled" && gbpRes.value.ok) {
+        const data = await gbpRes.value.json();
+        const dates = Object.keys(data.rates || {}).sort();
+        if (dates.length >= 1) {
+          const latestDate = dates[dates.length - 1];
+          const prevDate = dates.length >= 2 ? dates[dates.length - 2] : latestDate;
+          const latestRate = Number(data.rates[latestDate].USD.toFixed(5));
+          const prevRate = Number(data.rates[prevDate].USD.toFixed(5));
+          const change = Number((latestRate - prevRate).toFixed(5));
+          const changePercent = prevRate > 0 ? Number((((latestRate - prevRate) / prevRate) * 100).toFixed(2)) : 0;
+
           result["GBPUSD"] = {
             symbol: "GBPUSD",
-            price: gbpRate,
-            change: -0.0018,
-            changePercent: -0.14,
-            high: Number((gbpRate * 1.003).toFixed(5)),
-            low: Number((gbpRate * 0.997).toFixed(5)),
-            volume: "98.2K",
-            bid: gbpRate,
-            ask: Number((gbpRate + 0.00015).toFixed(5)),
+            price: latestRate,
+            change,
+            changePercent,
+            high: Math.max(latestRate, prevRate),
+            low: Math.min(latestRate, prevRate),
+            volume: "--",
+            bid: latestRate,
+            ask: Number((latestRate + 0.00015).toFixed(5)),
             spread: 0.00015,
-            provider: "ExchangeRate API / Interbank",
-            status: "LIVE",
+            provider: "European Central Bank (ECB)",
+            status: "DELAYED",
             lastUpdated: now,
           };
         }
+      }
 
-        if (rates.JPY) {
-          const jpyRate = Number(rates.JPY.toFixed(3));
+      if (jpyRes.status === "fulfilled" && jpyRes.value.ok) {
+        const data = await jpyRes.value.json();
+        const dates = Object.keys(data.rates || {}).sort();
+        if (dates.length >= 1) {
+          const latestDate = dates[dates.length - 1];
+          const prevDate = dates.length >= 2 ? dates[dates.length - 2] : latestDate;
+          const latestRate = Number(data.rates[latestDate].JPY.toFixed(3));
+          const prevRate = Number(data.rates[prevDate].JPY.toFixed(3));
+          const change = Number((latestRate - prevRate).toFixed(3));
+          const changePercent = prevRate > 0 ? Number((((latestRate - prevRate) / prevRate) * 100).toFixed(2)) : 0;
+
           result["USDJPY"] = {
             symbol: "USDJPY",
-            price: jpyRate,
-            change: 0.35,
-            changePercent: 0.23,
-            high: Number((jpyRate * 1.002).toFixed(3)),
-            low: Number((jpyRate * 0.998).toFixed(3)),
-            volume: "112.4K",
-            bid: jpyRate,
-            ask: Number((jpyRate + 0.015).toFixed(3)),
+            price: latestRate,
+            change,
+            changePercent,
+            high: Math.max(latestRate, prevRate),
+            low: Math.min(latestRate, prevRate),
+            volume: "--",
+            bid: latestRate,
+            ask: Number((latestRate + 0.015).toFixed(3)),
             spread: 0.015,
-            provider: "ExchangeRate API / Interbank",
-            status: "LIVE",
+            provider: "European Central Bank (ECB)",
+            status: "DELAYED",
             lastUpdated: now,
           };
         }
       }
     } catch (e) {
-      console.warn("[MarketData] Error fetching FX tickers:", e);
+      console.warn("[MarketData] Error fetching ECB FX tickers:", e);
     }
 
     // 3. CME Futures

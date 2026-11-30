@@ -13,7 +13,16 @@ export async function POST(req: Request) {
     }
 
     const orderId = `ORD-${Date.now().toString().slice(-6)}`;
-    const executionPrice = symbol === "EURUSD" ? 1.0845 : symbol === "XAUUSD" ? 2742.8 : 91450.0;
+    const executionPrice = typeof body.price === "number" && body.price > 0 
+      ? body.price 
+      : null;
+
+    if (!executionPrice) {
+      return NextResponse.json(
+        { error: "Cannot execute order: no verified market price provided by client order ticket." },
+        { status: 400 }
+      );
+    }
 
     return NextResponse.json({
       success: true,

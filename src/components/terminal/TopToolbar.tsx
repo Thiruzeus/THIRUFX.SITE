@@ -607,7 +607,21 @@ export default function TopToolbar({
               </button>
               <button
                 onClick={() => {
-                  alert(`Alert set for ${symbol} ${alertType} ${alertPrice}`);
+                  if (alertPrice) {
+                    if (typeof window !== "undefined") {
+                      try {
+                        const existing = JSON.parse(localStorage.getItem("thirufx_price_alerts") || "[]");
+                        existing.push({
+                          id: `alt-${Date.now()}`,
+                          symbol,
+                          type: alertType,
+                          price: parseFloat(alertPrice),
+                          createdAt: new Date().toISOString(),
+                        });
+                        localStorage.setItem("thirufx_price_alerts", JSON.stringify(existing));
+                      } catch {}
+                    }
+                  }
                   setShowAlertModal(false);
                 }}
                 className="btn-primary px-4 py-1.5 text-xs font-bold"

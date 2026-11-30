@@ -118,9 +118,9 @@ const defaultInstruments: WatchlistInstrument[] = [
   { symbol: "BTCUSD", name: "Bitcoin / US Dollar", category: "crypto", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "BINANCE", providerName: "Binance Public Feed", feedStatus: "BROKER LIVE" },
   { symbol: "ETHUSD", name: "Ethereum / US Dollar", category: "crypto", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "BINANCE", providerName: "Binance Public Feed", feedStatus: "BROKER LIVE" },
   { symbol: "SOLUSD", name: "Solana / US Dollar", category: "crypto", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "BINANCE", providerName: "Binance Public Feed", feedStatus: "BROKER LIVE" },
-  { symbol: "EURUSD", name: "Euro / US Dollar", category: "forex", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "LMAX", providerName: "Interbank ECN Feed", feedStatus: "BROKER LIVE" },
-  { symbol: "GBPUSD", name: "British Pound / US Dollar", category: "forex", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "LMAX", providerName: "Interbank ECN Feed", feedStatus: "BROKER LIVE" },
-  { symbol: "USDJPY", name: "US Dollar / Japanese Yen", category: "forex", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 3, exchange: "LMAX", providerName: "Interbank ECN Feed", feedStatus: "BROKER LIVE" },
+  { symbol: "EURUSD", name: "Euro / US Dollar", category: "forex", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "LMAX", providerName: "European Central Bank (ECB)", feedStatus: "BROKER LIVE" },
+  { symbol: "GBPUSD", name: "British Pound / US Dollar", category: "forex", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "LMAX", providerName: "European Central Bank (ECB)", feedStatus: "BROKER LIVE" },
+  { symbol: "USDJPY", name: "US Dollar / Japanese Yen", category: "forex", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 3, exchange: "LMAX", providerName: "European Central Bank (ECB)", feedStatus: "BROKER LIVE" },
   { symbol: "NQ", name: "E-mini Nasdaq-100 Futures", category: "indices", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CME", contractMultiplier: 20, tickSize: 0.25, tickValue: 5.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
   { symbol: "ES", name: "E-mini S&P 500 Futures", category: "indices", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CME", contractMultiplier: 50, tickSize: 0.25, tickValue: 12.50, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
   { symbol: "MNQ", name: "Micro E-mini Nasdaq-100", category: "indices", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CME", contractMultiplier: 2, tickSize: 0.25, tickValue: 0.50, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
@@ -223,32 +223,28 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
 
   const [instruments, setInstruments] = useState<WatchlistInstrument[]>(defaultInstruments);
   const [activeSymbol, setActiveSymbol] = useState<string>("EURUSD");
-  const [positions, setPositions] = useState<Position[]>([
-    {
-      id: "POS-881",
-      symbol: "EURUSD",
-      type: "BUY",
-      lots: 2.0,
-      openPrice: 1.08320,
-      currentPrice: 1.08450,
-      sl: 1.08150,
-      tp: 1.08900,
-      pnl: 260.00,
-      openTime: "10:15:32 UTC",
-    },
-    {
-      id: "POS-882",
-      symbol: "XAUUSD",
-      type: "BUY",
-      lots: 1.0,
-      openPrice: 2738.20,
-      currentPrice: 2742.80,
-      sl: 2728.00,
-      tp: 2760.00,
-      pnl: 460.00,
-      openTime: "11:42:19 UTC",
-    },
-  ]);
+  const [positions, setPositions] = useState<Position[]>([]);
+
+  // Load saved paper trading positions on mount
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const saved = localStorage.getItem("thirufx_paper_positions");
+        if (saved) {
+          setPositions(JSON.parse(saved));
+        }
+      } catch {}
+    }
+  }, []);
+
+  // Save paper trading positions to localStorage
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("thirufx_paper_positions", JSON.stringify(positions));
+      } catch {}
+    }
+  }, [positions]);
 
   const [journalTrades, setJournalTrades] = useState<JournalTrade[]>(defaultTrades);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);

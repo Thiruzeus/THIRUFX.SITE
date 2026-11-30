@@ -311,7 +311,7 @@ export default function TerminalWorkspacePage() {
 
           {/* Right: DOM Depth & Order Execution Ticket */}
           {showRightPanels && (
-            <div className="hidden xl:flex flex-col w-72 h-full gap-1.5 shrink-0">
+            <div className="flex flex-col w-60 sm:w-64 lg:w-72 h-full gap-1.5 shrink-0">
               <div className="h-1/2 min-h-0">
                 <OrderBookDepth />
               </div>

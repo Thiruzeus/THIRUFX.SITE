@@ -420,6 +420,15 @@ export default function InteractiveChartEngine({
           });
           s?.setData(smaData.map((d) => ({ time: d.time as UTCTimestamp, value: d.value })));
           if (s) indicatorSeriesRef.current.set(ind.id, s);
+        } else if (ind.id.startsWith("wma")) {
+          const wmaData = calculateWMA(displayCandles, ind.period || 20);
+          const s = chartRef.current?.addSeries(LineSeries, {
+            color: ind.color || "#8B5CF6",
+            lineWidth: 1,
+            title: `WMA ${ind.period || 20}`,
+          });
+          s?.setData(wmaData.map((d) => ({ time: d.time as UTCTimestamp, value: d.value })));
+          if (s) indicatorSeriesRef.current.set(ind.id, s);
         } else if (ind.id === "vwap") {
           const vwapData = calculateVWAP(displayCandles);
           const s = chartRef.current?.addSeries(LineSeries, {
@@ -463,6 +472,84 @@ export default function InteractiveChartEngine({
           });
           stS?.setData(stData.map((d) => ({ time: d.time as UTCTimestamp, value: d.value })));
           if (stS) indicatorSeriesRef.current.set("supertrend", stS);
+        } else if (ind.id === "rsi") {
+          const rsiData = calculateRSI(displayCandles, ind.period || 14);
+          const rsiSeries = chartRef.current?.addSeries(LineSeries, {
+            color: ind.color || "#A855F7",
+            lineWidth: 2,
+            priceScaleId: "rsi_scale",
+            title: `RSI ${ind.period || 14}`,
+          });
+          chartRef.current?.priceScale("rsi_scale").applyOptions({
+            scaleMargins: { top: 0.75, bottom: 0.02 },
+          });
+          rsiSeries?.setData(rsiData.map((d) => ({ time: d.time as UTCTimestamp, value: d.value })));
+          if (rsiSeries) indicatorSeriesRef.current.set("rsi", rsiSeries);
+        } else if (ind.id === "macd") {
+          const macdData = calculateMACD(displayCandles, ind.period || 12, ind.period2 || 26, 9);
+          const histSeries = chartRef.current?.addSeries(HistogramSeries, {
+            priceScaleId: "macd_scale",
+            title: "MACD Hist",
+          });
+          const macdLineSeries = chartRef.current?.addSeries(LineSeries, {
+            color: "#3B82F6",
+            lineWidth: 1,
+            priceScaleId: "macd_scale",
+            title: "MACD",
+          });
+          const signalLineSeries = chartRef.current?.addSeries(LineSeries, {
+            color: "#EF4444",
+            lineWidth: 1,
+            priceScaleId: "macd_scale",
+            title: "Signal",
+          });
+          chartRef.current?.priceScale("macd_scale").applyOptions({
+            scaleMargins: { top: 0.75, bottom: 0.02 },
+          });
+          histSeries?.setData(macdData.map((d) => ({
+            time: d.time as UTCTimestamp,
+            value: d.histogram,
+            color: d.histogram >= 0 ? "rgba(16, 185, 129, 0.6)" : "rgba(239, 68, 68, 0.6)",
+          })));
+          macdLineSeries?.setData(macdData.map((d) => ({ time: d.time as UTCTimestamp, value: d.macd })));
+          signalLineSeries?.setData(macdData.map((d) => ({ time: d.time as UTCTimestamp, value: d.signal })));
+          if (histSeries) indicatorSeriesRef.current.set("macd_hist", histSeries);
+          if (macdLineSeries) indicatorSeriesRef.current.set("macd_line", macdLineSeries);
+          if (signalLineSeries) indicatorSeriesRef.current.set("macd_signal", signalLineSeries);
+        } else if (ind.id === "atr") {
+          const atrData = calculateATR(displayCandles, ind.period || 14);
+          const atrSeries = chartRef.current?.addSeries(LineSeries, {
+            color: ind.color || "#F59E0B",
+            lineWidth: 2,
+            priceScaleId: "atr_scale",
+            title: `ATR ${ind.period || 14}`,
+          });
+          chartRef.current?.priceScale("atr_scale").applyOptions({
+            scaleMargins: { top: 0.75, bottom: 0.02 },
+          });
+          atrSeries?.setData(atrData.map((d) => ({ time: d.time as UTCTimestamp, value: d.value })));
+          if (atrSeries) indicatorSeriesRef.current.set("atr", atrSeries);
+        } else if (ind.id === "stoch") {
+          const stochData = calculateStochastic(displayCandles, ind.period || 14, 3);
+          const kSeries = chartRef.current?.addSeries(LineSeries, {
+            color: "#3B82F6",
+            lineWidth: 1,
+            priceScaleId: "stoch_scale",
+            title: "%K",
+          });
+          const dSeries = chartRef.current?.addSeries(LineSeries, {
+            color: "#F59E0B",
+            lineWidth: 1,
+            priceScaleId: "stoch_scale",
+            title: "%D",
+          });
+          chartRef.current?.priceScale("stoch_scale").applyOptions({
+            scaleMargins: { top: 0.75, bottom: 0.02 },
+          });
+          kSeries?.setData(stochData.map((d) => ({ time: d.time as UTCTimestamp, value: d.k })));
+          dSeries?.setData(stochData.map((d) => ({ time: d.time as UTCTimestamp, value: d.d })));
+          if (kSeries) indicatorSeriesRef.current.set("stoch_k", kSeries);
+          if (dSeries) indicatorSeriesRef.current.set("stoch_d", dSeries);
         }
       });
     }
@@ -500,9 +587,60 @@ export default function InteractiveChartEngine({
     [magnetMode, displayCandles]
   );
 
+  // Freehand brush and cursor tracking state
+  const [isBrushing, setIsBrushing] = useState(false);
+  const [activeBrushPoints, setActiveBrushPoints] = useState<DrawingPoint[]>([]);
+  const [hoverCoord, setHoverCoord] = useState<{ x: number; y: number } | null>(null);
+
   // Drawing event handlers on SVG overlay
+  const handleOverlayMouseDown = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (drawingsLocked || !chartRef.current || !mainSeriesRef.current || !chartContainerRef.current) return;
+    if (activeTool === "brush") {
+      const rect = chartContainerRef.current.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const timeCoord = chartRef.current.timeScale().coordinateToTime(x);
+      const priceCoord = mainSeriesRef.current.coordinateToPrice(y);
+      if (timeCoord !== null && priceCoord !== null) {
+        setIsBrushing(true);
+        setActiveBrushPoints([{ time: Number(timeCoord), price: priceCoord }]);
+      }
+    }
+  };
+
+  const handleOverlayMouseMove = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!chartContainerRef.current) return;
+    const rect = chartContainerRef.current.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    setHoverCoord({ x, y });
+
+    if (isBrushing && activeTool === "brush" && chartRef.current && mainSeriesRef.current) {
+      const timeCoord = chartRef.current.timeScale().coordinateToTime(x);
+      const priceCoord = mainSeriesRef.current.coordinateToPrice(y);
+      if (timeCoord !== null && priceCoord !== null) {
+        setActiveBrushPoints((prev) => [...prev, { time: Number(timeCoord), price: priceCoord }]);
+      }
+    }
+  };
+
+  const handleOverlayMouseUp = () => {
+    if (isBrushing && activeBrushPoints.length > 1) {
+      const newDrawing: DrawingObject = {
+        id: `draw-${Date.now()}`,
+        type: "brush",
+        points: activeBrushPoints,
+        color: "#F59E0B",
+        lineWidth: 2,
+      };
+      setDrawings((prev) => [...prev, newDrawing]);
+    }
+    setIsBrushing(false);
+    setActiveBrushPoints([]);
+  };
+
   const handleOverlayClick = (e: React.MouseEvent<SVGSVGElement>) => {
-    if (activeTool === "cursor" || activeTool === "crosshair" || drawingsLocked) return;
+    if (activeTool === "cursor" || activeTool === "crosshair" || activeTool === "brush" || drawingsLocked) return;
     if (!chartRef.current || !mainSeriesRef.current || !chartContainerRef.current) return;
 
     const rect = chartContainerRef.current.getBoundingClientRect();
@@ -557,7 +695,7 @@ export default function InteractiveChartEngine({
       return;
     }
 
-    // Two-point tools: Trendline, Ray, Extended Line, Rectangle, Circle, Arrow, Long/Short, Measure, Fibo
+    // Two-point tools: Trendline, Ray, Extended Line, Parallel Channel, Fibo, Rectangle, Circle, Arrow, Position, Measures
     if (drawingPoints.length === 0) {
       setDrawingPoints([newPt]);
     } else {
@@ -568,7 +706,14 @@ export default function InteractiveChartEngine({
         id: `draw-${Date.now()}`,
         type: activeTool,
         points: [pt1, pt2],
-        color: activeTool === "long_position" ? "#10B981" : activeTool === "short_position" ? "#EF4444" : "#F59E0B",
+        color:
+          activeTool === "long_position"
+            ? "#10B981"
+            : activeTool === "short_position"
+            ? "#EF4444"
+            : activeTool === "measure" || activeTool === "price_range" || activeTool === "date_range"
+            ? "#3B82F6"
+            : "#F59E0B",
         lineWidth: 2,
       };
 
@@ -615,18 +760,68 @@ export default function InteractiveChartEngine({
   const candleChange = latestCandle ? latestCandle.close - latestCandle.open : 0;
   const candleChangePct = latestCandle && latestCandle.open > 0 ? (candleChange / latestCandle.open) * 100 : 0;
 
+  // Compute live readings for active indicators
+  const indicatorReadings = React.useMemo(() => {
+    if (displayCandles.length === 0) return [];
+    const readings: { name: string; value: string; color: string }[] = [];
+
+    indicators.forEach((ind) => {
+      if (!ind.enabled) return;
+      if (ind.id === "rsi") {
+        const rsiData = calculateRSI(displayCandles, ind.period || 14);
+        if (rsiData.length > 0) {
+          readings.push({
+            name: `RSI(${ind.period || 14})`,
+            value: rsiData[rsiData.length - 1].value.toFixed(1),
+            color: ind.color || "#A855F7",
+          });
+        }
+      } else if (ind.id.startsWith("ema")) {
+        const emaData = calculateEMA(displayCandles, ind.period || 9);
+        if (emaData.length > 0) {
+          readings.push({
+            name: `EMA(${ind.period || 9})`,
+            value: emaData[emaData.length - 1].value.toFixed(2),
+            color: ind.color || "#3B82F6",
+          });
+        }
+      } else if (ind.id === "vwap") {
+        const vwapData = calculateVWAP(displayCandles);
+        if (vwapData.length > 0) {
+          readings.push({
+            name: "VWAP",
+            value: vwapData[vwapData.length - 1].value.toFixed(2),
+            color: ind.color || "#EC4899",
+          });
+        }
+      } else if (ind.id === "macd") {
+        const macdData = calculateMACD(displayCandles, ind.period || 12, ind.period2 || 26, 9);
+        if (macdData.length > 0) {
+          const last = macdData[macdData.length - 1];
+          readings.push({
+            name: "MACD",
+            value: `${last.macd.toFixed(2)} / ${last.signal.toFixed(2)}`,
+            color: "#3B82F6",
+          });
+        }
+      }
+    });
+
+    return readings;
+  }, [displayCandles, indicators]);
+
   return (
     <div className="relative w-full h-full flex flex-col bg-[#0B0E14] border border-[#242B38] rounded overflow-hidden select-none">
       {/* Top OHLC & Watermark Bar */}
       <div className="h-7 bg-[#10141D] border-b border-[#242B38] flex items-center justify-between px-3 text-[11px] font-mono z-10 shrink-0">
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-3 overflow-x-auto no-scrollbar">
           <div className="flex items-center gap-1.5 font-bold text-[#E8EDF5]">
             <span className="text-accent">{symbol}</span>
             <span className="text-[10px] text-[#8B95A7] font-normal">{timeframe}</span>
           </div>
 
           {latestCandle && (
-            <div className="flex items-center gap-2.5 text-[10px] tabular-nums">
+            <div className="flex items-center gap-2 text-[10px] tabular-nums whitespace-nowrap">
               <span className="text-[#8B95A7]">
                 O: <span className="text-[#E8EDF5]">{latestCandle.open.toFixed(2)}</span>
               </span>
@@ -645,10 +840,18 @@ export default function InteractiveChartEngine({
               </span>
             </div>
           )}
+
+          {/* Real-time Indicator Readings */}
+          {indicatorReadings.map((ir, idx) => (
+            <div key={idx} className="hidden lg:flex items-center gap-1 text-[10px] tabular-nums pl-1 border-l border-[#242B38]">
+              <span className="text-[#8B95A7]">{ir.name}:</span>
+              <span style={{ color: ir.color }} className="font-semibold">{ir.value}</span>
+            </div>
+          ))}
         </div>
 
         {/* Status Badge */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           {feedStatus === "LIVE" ? (
             <span className="flex items-center gap-1 text-[9px] font-bold text-trade-up px-1.5 py-0.5 rounded bg-trade-up/10 border border-trade-up/30">
               <span className="w-1.5 h-1.5 rounded-full bg-trade-up animate-pulse" />
@@ -672,6 +875,9 @@ export default function InteractiveChartEngine({
         <svg
           ref={overlaySvgRef}
           onClick={handleOverlayClick}
+          onMouseDown={handleOverlayMouseDown}
+          onMouseMove={handleOverlayMouseMove}
+          onMouseUp={handleOverlayMouseUp}
           className={`absolute inset-0 w-full h-full ${
             activeTool === "cursor" || activeTool === "crosshair"
               ? "pointer-events-none"
@@ -679,8 +885,41 @@ export default function InteractiveChartEngine({
           } ${drawingsHidden ? "hidden" : "block"}`}
           style={{ zIndex: 15 }}
         >
+          {/* SVG Marker Definitions for Arrows */}
+          <defs>
+            <marker
+              id="arrowhead"
+              markerWidth="8"
+              markerHeight="6"
+              refX="7"
+              refY="3"
+              orient="auto"
+            >
+              <polygon points="0 0, 8 3, 0 6" fill="#F59E0B" />
+            </marker>
+          </defs>
+
+          {/* Render In-Progress Brush Stroke */}
+          {isBrushing && activeBrushPoints.length > 1 && (
+            <polyline
+              points={activeBrushPoints
+                .map((p) => {
+                  const c = getCoordinates(p);
+                  return c ? `${c.x},${c.y}` : "";
+                })
+                .filter(Boolean)
+                .join(" ")}
+              fill="none"
+              stroke="#F59E0B"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+
           {/* Render Persistent Drawings */}
           {drawings.map((draw) => {
+            // 1. Horizontal Line
             if (draw.type === "horizontal" && draw.points.length > 0) {
               const coords = getCoordinates(draw.points[0]);
               if (!coords) return null;
@@ -719,6 +958,7 @@ export default function InteractiveChartEngine({
               );
             }
 
+            // 2. Vertical Line
             if (draw.type === "vertical" && draw.points.length > 0) {
               const coords = getCoordinates(draw.points[0]);
               if (!coords) return null;
@@ -737,6 +977,7 @@ export default function InteractiveChartEngine({
               );
             }
 
+            // 3. Trend Line
             if (draw.type === "trendline" && draw.points.length >= 2) {
               const pt1 = getCoordinates(draw.points[0]);
               const pt2 = getCoordinates(draw.points[1]);
@@ -754,6 +995,83 @@ export default function InteractiveChartEngine({
               );
             }
 
+            // 4. Ray (Vector extending to canvas edge)
+            if (draw.type === "ray" && draw.points.length >= 2) {
+              const pt1 = getCoordinates(draw.points[0]);
+              const pt2 = getCoordinates(draw.points[1]);
+              if (!pt1 || !pt2) return null;
+              const dx = pt2.x - pt1.x;
+              const dy = pt2.y - pt1.y;
+              const len = Math.hypot(dx, dy) || 1;
+              const rayX = pt1.x + (dx / len) * 3000;
+              const rayY = pt1.y + (dy / len) * 3000;
+              return (
+                <line
+                  key={draw.id}
+                  x1={pt1.x}
+                  y1={pt1.y}
+                  x2={rayX}
+                  y2={rayY}
+                  stroke={draw.color}
+                  strokeWidth={draw.lineWidth || 2}
+                />
+              );
+            }
+
+            // 5. Extended Line (Extends infinitely in both directions)
+            if (draw.type === "extended_line" && draw.points.length >= 2) {
+              const pt1 = getCoordinates(draw.points[0]);
+              const pt2 = getCoordinates(draw.points[1]);
+              if (!pt1 || !pt2) return null;
+              const dx = pt2.x - pt1.x;
+              const dy = pt2.y - pt1.y;
+              const len = Math.hypot(dx, dy) || 1;
+              const startX = pt1.x - (dx / len) * 3000;
+              const startY = pt1.y - (dy / len) * 3000;
+              const endX = pt2.x + (dx / len) * 3000;
+              const endY = pt2.y + (dy / len) * 3000;
+              return (
+                <line
+                  key={draw.id}
+                  x1={startX}
+                  y1={startY}
+                  x2={endX}
+                  y2={endY}
+                  stroke={draw.color}
+                  strokeWidth={draw.lineWidth || 2}
+                  strokeDasharray="6 3"
+                />
+              );
+            }
+
+            // 6. Parallel Channel
+            if (draw.type === "parallel_channel" && draw.points.length >= 2) {
+              const pt1 = getCoordinates(draw.points[0]);
+              const pt2 = getCoordinates(draw.points[1]);
+              if (!pt1 || !pt2) return null;
+              const offset = 30; // standard channel width in px
+              return (
+                <g key={draw.id}>
+                  <polygon
+                    points={`${pt1.x},${pt1.y} ${pt2.x},${pt2.y} ${pt2.x},${pt2.y + offset} ${pt1.x},${pt1.y + offset}`}
+                    fill={`${draw.color}18`}
+                  />
+                  <line x1={pt1.x} y1={pt1.y} x2={pt2.x} y2={pt2.y} stroke={draw.color} strokeWidth={2} />
+                  <line x1={pt1.x} y1={pt1.y + offset} x2={pt2.x} y2={pt2.y + offset} stroke={draw.color} strokeWidth={2} />
+                  <line
+                    x1={pt1.x}
+                    y1={pt1.y + offset / 2}
+                    x2={pt2.x}
+                    y2={pt2.y + offset / 2}
+                    stroke={draw.color}
+                    strokeWidth={1}
+                    strokeDasharray="4 4"
+                  />
+                </g>
+              );
+            }
+
+            // 7. Rectangle (ICT Zone)
             if (draw.type === "rectangle" && draw.points.length >= 2) {
               const pt1 = getCoordinates(draw.points[0]);
               const pt2 = getCoordinates(draw.points[1]);
@@ -780,6 +1098,71 @@ export default function InteractiveChartEngine({
               );
             }
 
+            // 8. Circle / Ellipse
+            if (draw.type === "circle" && draw.points.length >= 2) {
+              const pt1 = getCoordinates(draw.points[0]);
+              const pt2 = getCoordinates(draw.points[1]);
+              if (!pt1 || !pt2) return null;
+              const cx = (pt1.x + pt2.x) / 2;
+              const cy = (pt1.y + pt2.y) / 2;
+              const rx = Math.abs(pt2.x - pt1.x) / 2 || 10;
+              const ry = Math.abs(pt2.y - pt1.y) / 2 || 10;
+              return (
+                <ellipse
+                  key={draw.id}
+                  cx={cx}
+                  cy={cy}
+                  rx={rx}
+                  ry={ry}
+                  fill={`${draw.color}22`}
+                  stroke={draw.color}
+                  strokeWidth={2}
+                />
+              );
+            }
+
+            // 9. Arrow
+            if (draw.type === "arrow" && draw.points.length >= 2) {
+              const pt1 = getCoordinates(draw.points[0]);
+              const pt2 = getCoordinates(draw.points[1]);
+              if (!pt1 || !pt2) return null;
+              return (
+                <line
+                  key={draw.id}
+                  x1={pt1.x}
+                  y1={pt1.y}
+                  x2={pt2.x}
+                  y2={pt2.y}
+                  stroke={draw.color}
+                  strokeWidth={2.5}
+                  markerEnd="url(#arrowhead)"
+                />
+              );
+            }
+
+            // 10. Freehand Brush
+            if (draw.type === "brush" && draw.points.length > 1) {
+              const polyPoints = draw.points
+                .map((p) => {
+                  const c = getCoordinates(p);
+                  return c ? `${c.x},${c.y}` : "";
+                })
+                .filter(Boolean)
+                .join(" ");
+              return (
+                <polyline
+                  key={draw.id}
+                  points={polyPoints}
+                  fill="none"
+                  stroke={draw.color}
+                  strokeWidth={draw.lineWidth || 2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              );
+            }
+
+            // 11. Fibonacci Retracement
             if (draw.type === "fib_retracement" && draw.points.length >= 2) {
               const pt1 = getCoordinates(draw.points[0]);
               const pt2 = getCoordinates(draw.points[1]);
@@ -831,6 +1214,162 @@ export default function InteractiveChartEngine({
               );
             }
 
+            // 12. Fibonacci Extension
+            if (draw.type === "fib_extension" && draw.points.length >= 2) {
+              const pt1 = getCoordinates(draw.points[0]);
+              const pt2 = getCoordinates(draw.points[1]);
+              if (!pt1 || !pt2) return null;
+              const p1 = draw.points[0].price;
+              const p2 = draw.points[1].price;
+              const diff = Math.abs(p2 - p1);
+
+              const extLevels = [
+                { ratio: 1.0, label: "100.0%" },
+                { ratio: 1.618, label: "161.8% (Target 1)" },
+                { ratio: 2.618, label: "261.8% (Target 2)" },
+                { ratio: 4.236, label: "423.6% (Target 3)" },
+              ];
+
+              return (
+                <g key={draw.id}>
+                  {extLevels.map((lvl) => {
+                    const price = p2 > p1 ? p2 + diff * (lvl.ratio - 1) : p2 - diff * (lvl.ratio - 1);
+                    const y = mainSeriesRef.current.priceToCoordinate(price);
+                    if (y === null) return null;
+                    return (
+                      <g key={lvl.ratio}>
+                        <line
+                          x1={Math.min(pt1.x, pt2.x)}
+                          y1={y}
+                          x2="100%"
+                          y2={y}
+                          stroke="#10B981"
+                          strokeWidth={1}
+                          strokeDasharray="3 3"
+                        />
+                        <text
+                          x={Math.min(pt1.x, pt2.x) + 4}
+                          y={y - 3}
+                          fill="#10B981"
+                          fontSize={9}
+                          fontFamily="monospace"
+                        >
+                          Fib Ext {lvl.label}: {price.toFixed(2)}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </g>
+              );
+            }
+
+            // 13. Price Range Measurement
+            if (draw.type === "price_range" && draw.points.length >= 2) {
+              const pt1 = getCoordinates(draw.points[0]);
+              const pt2 = getCoordinates(draw.points[1]);
+              if (!pt1 || !pt2) return null;
+              const priceDelta = draw.points[1].price - draw.points[0].price;
+              const pctDelta = draw.points[0].price > 0 ? (priceDelta / draw.points[0].price) * 100 : 0;
+              const minY = Math.min(pt1.y, pt2.y);
+              const height = Math.abs(pt2.y - pt1.y);
+              return (
+                <g key={draw.id}>
+                  <rect
+                    x={pt1.x - 30}
+                    y={minY}
+                    width={60}
+                    height={height}
+                    fill="rgba(59, 130, 246, 0.15)"
+                    stroke="#3B82F6"
+                    strokeWidth={1}
+                  />
+                  <line x1={pt1.x - 40} y1={pt1.y} x2={pt1.x + 40} y2={pt1.y} stroke="#3B82F6" strokeWidth={1.5} />
+                  <line x1={pt1.x - 40} y1={pt2.y} x2={pt1.x + 40} y2={pt2.y} stroke="#3B82F6" strokeWidth={1.5} />
+                  <text
+                    x={pt1.x + 45}
+                    y={(pt1.y + pt2.y) / 2}
+                    fill="#3B82F6"
+                    fontSize={10}
+                    fontFamily="monospace"
+                    fontWeight="bold"
+                  >
+                    {priceDelta >= 0 ? "+" : ""}{priceDelta.toFixed(2)} ({pctDelta.toFixed(2)}%)
+                  </text>
+                </g>
+              );
+            }
+
+            // 14. Date Range Measurement
+            if (draw.type === "date_range" && draw.points.length >= 2) {
+              const pt1 = getCoordinates(draw.points[0]);
+              const pt2 = getCoordinates(draw.points[1]);
+              if (!pt1 || !pt2) return null;
+              const minX = Math.min(pt1.x, pt2.x);
+              const width = Math.abs(pt2.x - pt1.x);
+              const secDelta = Math.abs(draw.points[1].time - draw.points[0].time);
+              const barsCount = Math.round(secDelta / 900); // 15m default
+              return (
+                <g key={draw.id}>
+                  <rect
+                    x={minX}
+                    y={0}
+                    width={width}
+                    height="100%"
+                    fill="rgba(59, 130, 246, 0.08)"
+                    stroke="#3B82F6"
+                    strokeWidth={1}
+                    strokeDasharray="4 2"
+                  />
+                  <text
+                    x={minX + width / 2 - 40}
+                    y={30}
+                    fill="#3B82F6"
+                    fontSize={10}
+                    fontFamily="monospace"
+                    fontWeight="bold"
+                  >
+                    {barsCount} Bars ({Math.round(secDelta / 60)}m)
+                  </text>
+                </g>
+              );
+            }
+
+            // 15. Measure Tool (Combined Price + Time)
+            if (draw.type === "measure" && draw.points.length >= 2) {
+              const pt1 = getCoordinates(draw.points[0]);
+              const pt2 = getCoordinates(draw.points[1]);
+              if (!pt1 || !pt2) return null;
+              const x = Math.min(pt1.x, pt2.x);
+              const y = Math.min(pt1.y, pt2.y);
+              const w = Math.abs(pt2.x - pt1.x);
+              const h = Math.abs(pt2.y - pt1.y);
+              const priceDelta = draw.points[1].price - draw.points[0].price;
+              const pctDelta = draw.points[0].price > 0 ? (priceDelta / draw.points[0].price) * 100 : 0;
+              const secDelta = Math.abs(draw.points[1].time - draw.points[0].time);
+              const barsCount = Math.max(1, Math.round(secDelta / 900));
+
+              return (
+                <g key={draw.id}>
+                  <rect
+                    x={x}
+                    y={y}
+                    width={w}
+                    height={h}
+                    fill="rgba(59, 130, 246, 0.15)"
+                    stroke="#3B82F6"
+                    strokeWidth={1.5}
+                  />
+                  <text x={x + 6} y={y + 14} fill="#E8EDF5" fontSize={9} fontFamily="monospace" fontWeight="bold">
+                    {priceDelta >= 0 ? "+" : ""}{priceDelta.toFixed(2)} ({pctDelta.toFixed(2)}%)
+                  </text>
+                  <text x={x + 6} y={y + 26} fill="#8B95A7" fontSize={9} fontFamily="monospace">
+                    {barsCount} Bars | {Math.round(secDelta / 60)}m
+                  </text>
+                </g>
+              );
+            }
+
+            // 16. Long Position
             if (draw.type === "long_position" && draw.points.length >= 2) {
               const entry = getCoordinates(draw.points[0]);
               const stop = getCoordinates(draw.points[1]);
@@ -845,7 +1384,6 @@ export default function InteractiveChartEngine({
 
               return (
                 <g key={draw.id}>
-                  {/* Profit Box (Green) */}
                   <rect
                     x={entry.x}
                     y={Math.min(entry.y, tpY)}
@@ -855,7 +1393,6 @@ export default function InteractiveChartEngine({
                     stroke="#10B981"
                     strokeWidth={1}
                   />
-                  {/* Loss Box (Red) */}
                   <rect
                     x={entry.x}
                     y={Math.min(entry.y, stop.y)}
@@ -872,6 +1409,7 @@ export default function InteractiveChartEngine({
               );
             }
 
+            // 17. Short Position
             if (draw.type === "short_position" && draw.points.length >= 2) {
               const entry = getCoordinates(draw.points[0]);
               const stop = getCoordinates(draw.points[1]);
@@ -886,7 +1424,6 @@ export default function InteractiveChartEngine({
 
               return (
                 <g key={draw.id}>
-                  {/* Loss Box (Red) */}
                   <rect
                     x={entry.x}
                     y={Math.min(entry.y, stop.y)}
@@ -896,7 +1433,6 @@ export default function InteractiveChartEngine({
                     stroke="#EF4444"
                     strokeWidth={1}
                   />
-                  {/* Profit Box (Green) */}
                   <rect
                     x={entry.x}
                     y={Math.min(entry.y, tpY)}
@@ -913,6 +1449,7 @@ export default function InteractiveChartEngine({
               );
             }
 
+            // 18. Text Annotation
             if (draw.type === "text" && draw.points.length > 0) {
               const coords = getCoordinates(draw.points[0]);
               if (!coords) return null;

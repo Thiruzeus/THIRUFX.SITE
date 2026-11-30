@@ -31,13 +31,17 @@ export default function WatchlistSidebar() {
   const [liveTickers, setLiveTickers] = useState<Record<string, SymbolTickerInfo>>({});
   const [showAddModal, setShowAddModal] = useState(false);
   const [newSymbolInput, setNewSymbolInput] = useState("");
+  const [isDetailedView, setIsDetailedView] = useState(false);
+  const [customSymbols, setCustomSymbols] = useState<string[]>([]);
 
-  // Load saved favorites
+  // Load saved favorites & custom symbols
   useEffect(() => {
     if (typeof window !== "undefined") {
       try {
         const savedFavs = localStorage.getItem("thirufx_watchlist_favs");
         if (savedFavs) setFavorites(JSON.parse(savedFavs));
+        const savedCustom = localStorage.getItem("thirufx_custom_symbols");
+        if (savedCustom) setCustomSymbols(JSON.parse(savedCustom));
       } catch {}
     }
   }, []);
@@ -121,13 +125,26 @@ export default function WatchlistSidebar() {
             {sorted.length}
           </span>
         </span>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="p-1 rounded text-[#8B95A7] hover:text-[#E8EDF5] hover:bg-[#151A24] transition-colors"
-          title="Add Instrument"
-        >
-          <Plus className="w-3.5 h-3.5" />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            onClick={() => setIsDetailedView(!isDetailedView)}
+            className={`px-1.5 py-0.5 rounded text-[9px] font-bold border transition-colors ${
+              isDetailedView
+                ? "bg-accent text-white border-accent"
+                : "bg-[#151A24] text-[#8B95A7] border-[#242B38] hover:text-[#E8EDF5]"
+            }`}
+            title="Toggle Detailed Columns"
+          >
+            {isDetailedView ? "Compact" : "Details"}
+          </button>
+          <button
+            onClick={() => setShowAddModal(true)}
+            className="p-1 rounded text-[#8B95A7] hover:text-[#E8EDF5] hover:bg-[#151A24] transition-colors"
+            title="Add Instrument"
+          >
+            <Plus className="w-3.5 h-3.5" />
+          </button>
+        </div>
       </div>
 
       {/* Category Tabs */}
@@ -266,9 +283,45 @@ export default function WatchlistSidebar() {
                   {inst.providerName || "Market Feed"}
                 </span>
                 <span>
-                  Sprd: {inst.spread ? inst.spread : inst.tickSize || "0.2"}
+                  Sprd: {inst.spread !== undefined ? inst.spread : inst.tickSize || "0.2"}
                 </span>
               </div>
+
+              {/* Detailed View Expanded Columns (Bid, Ask, Spread, Volume, Feed State) */}
+              {isDetailedView && (
+                <div className="grid grid-cols-4 gap-1 text-[8px] text-[#8B95A7] mt-1 pt-1 border-t border-[#242B38]/40 pl-4">
+                  <div>
+                    <span className="block text-[#8B95A7]/70">BID</span>
+                    <span className="text-[#E8EDF5] font-semibold">
+                      {isDisconnected ? "--" : inst.bid?.toFixed(inst.digits) || "--"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[#8B95A7]/70">ASK</span>
+                    <span className="text-[#E8EDF5] font-semibold">
+                      {isDisconnected ? "--" : inst.ask?.toFixed(inst.digits) || "--"}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="block text-[#8B95A7]/70">VOL</span>
+                    <span className="text-[#E8EDF5] font-semibold">{inst.volume || "--"}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[#8B95A7]/70">FEED</span>
+                    <span
+                      className={`font-bold ${
+                        isDisconnected
+                          ? "text-trade-warn"
+                          : inst.feedStatus === "BROKER LIVE" || inst.feedStatus === "CME REAL-TIME"
+                          ? "text-trade-up"
+                          : "text-accent"
+                      }`}
+                    >
+                      {inst.feedStatus || (isDisconnected ? "OFF" : "LIVE")}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
           );
         })}
