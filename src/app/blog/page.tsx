@@ -1,0 +1,98 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import PublicNavbar from "@/components/navigation/PublicNavbar";
+import PublicFooter from "@/components/navigation/PublicFooter";
+import RoleSwitcherBar from "@/components/navigation/RoleSwitcherBar";
+import AIAssistantDrawer from "@/components/ai/AIAssistantDrawer";
+import { Calendar, User, ArrowRight, Tag } from "lucide-react";
+
+export default function BlogPublicPage() {
+  const posts = [
+    {
+      title: "Deconstructing Institutional Liquidity: The Mechanics Behind Asian High Runs",
+      date: "Nov 28, 2026",
+      author: "Thirumalai FX",
+      category: "Order Flow Analysis",
+      readTime: "7 min read",
+      summary: "Why retail stop losses clustered above the Asian session range are the primary target for European interbank algorithm repricing.",
+    },
+    {
+      title: "Mathematical Risk of Ruin: Why Fixed Lot Sizing Destroys 90% of Prop Traders",
+      date: "Nov 24, 2026",
+      author: "Quantitative Research",
+      category: "Risk Engineering",
+      readTime: "9 min read",
+      summary: "Simulating 10,000 Monte Carlo equity runs to demonstrate how percentage-risk normalization protects prop firm capital buffers.",
+    },
+    {
+      title: "Optimizing Fair Value Gap Mitigations with Volume Weighted Average Price (VWAP)",
+      date: "Nov 19, 2026",
+      author: "Engineering Team",
+      category: "Indicators & Scripts",
+      readTime: "6 min read",
+      summary: "Combining session anchored VWAP standard deviation bands with institutional imbalance bars for 3:1+ RR execution models.",
+    },
+  ];
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#07090e] text-slate-100">
+      <RoleSwitcherBar />
+      <PublicNavbar />
+
+      <main className="flex-1 py-12 px-4 sm:px-6 max-w-5xl mx-auto space-y-10">
+        <div className="text-center space-y-4">
+          <span className="text-xs font-mono font-bold uppercase tracking-widest text-sky-400">
+            Market Intelligence
+          </span>
+          <h1 className="text-3xl sm:text-5xl font-extrabold text-white font-mono uppercase">
+            The THIRUFX Trading Journal & Blog
+          </h1>
+          <p className="text-slate-400 text-sm leading-relaxed max-w-2xl mx-auto">
+            Deep dive articles on auction market theory, systematic risk frameworks, and trading technology.
+          </p>
+        </div>
+
+        <div className="space-y-6">
+          {posts.map((post, i) => (
+            <article
+              key={i}
+              className="p-6 rounded-xl bg-[#0b0f19] border border-line hover:border-sky-500/50 transition-all space-y-3"
+            >
+              <div className="flex flex-wrap items-center gap-3 text-xs font-mono text-slate-400">
+                <span className="px-2 py-0.5 rounded bg-sky-950 text-sky-400 border border-sky-800">
+                  {post.category}
+                </span>
+                <span>•</span>
+                <span className="flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5" /> {post.date}
+                </span>
+                <span>•</span>
+                <span>{post.readTime}</span>
+              </div>
+
+              <h2 className="text-lg sm:text-xl font-bold font-mono text-white hover:text-sky-300 transition-colors cursor-pointer">
+                {post.title}
+              </h2>
+
+              <p className="text-slate-400 text-xs sm:text-sm leading-relaxed">
+                {post.summary}
+              </p>
+
+              <div className="pt-2 flex items-center justify-between text-xs font-mono">
+                <span className="text-slate-500">Author: {post.author}</span>
+                <span className="text-sky-400 hover:text-sky-300 font-semibold flex items-center gap-1 cursor-pointer">
+                  Read Full Analysis <ArrowRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </article>
+          ))}
+        </div>
+      </main>
+
+      <AIAssistantDrawer />
+      <PublicFooter />
+    </div>
+  );
+}
