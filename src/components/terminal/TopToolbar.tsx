@@ -219,9 +219,9 @@ export default function TopToolbar({
   const [newTemplateName, setNewTemplateName] = useState("");
   const [addKind, setAddKind] = useState<IndicatorKind>("ema");
 
-  // Alerts state
-  const [alertsList, setAlertsList] = useState<MarketAlert[]>(() => alertsService.getAlerts());
-  const [alertHistory, setAlertHistory] = useState<AlertTriggerEvent[]>(() => alertsService.getHistory());
+  // Alerts state (hydrated in useEffect to avoid SSR/localStorage mismatch)
+  const [alertsList, setAlertsList] = useState<MarketAlert[]>([]);
+  const [alertHistory, setAlertHistory] = useState<AlertTriggerEvent[]>([]);
   const [alertTab, setAlertTab] = useState<"create" | "active" | "history">("create");
   const [alertType, setAlertType] = useState<AlertConditionType>("PRICE_CROSSING");
   const [alertTargetVal, setAlertTargetVal] = useState("");
@@ -229,6 +229,8 @@ export default function TopToolbar({
   const [alertRepeat, setAlertRepeat] = useState(false);
 
   useEffect(() => {
+    setAlertsList([...alertsService.getAlerts()]);
+    setAlertHistory([...alertsService.getHistory()]);
     const unsub = alertsService.subscribe(() => {
       setAlertsList([...alertsService.getAlerts()]);
       setAlertHistory([...alertsService.getHistory()]);
@@ -367,9 +369,9 @@ export default function TopToolbar({
   };
 
   return (
-    <div className="h-10 bg-[#10141D] border-b border-[#242B38] flex items-center justify-between px-2 text-xs font-mono select-none shrink-0 z-30 gap-1">
+    <div className="h-10 bg-[#10141D] border-b border-[#242B38] flex items-center justify-between px-2 text-xs font-mono select-none shrink-0 z-30 gap-1 max-w-full overflow-hidden">
       {/* Left: Brand + Symbol + Timeframes + Chart Type + Indicators + Alerts + Replay */}
-      <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar">
+      <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar min-w-0 flex-1">
         {/* Compact Brand Mark */}
         <div className="hidden lg:flex items-center gap-1 pr-2 mr-1 border-r border-[#242B38]">
           <div className="w-5 h-5 rounded-sm bg-accent flex items-center justify-center text-white">

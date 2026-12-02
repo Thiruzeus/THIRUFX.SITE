@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1200" y2="630" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#080A0F"/>
+      <stop offset="100%" stop-color="#0E131D"/>
+    </linearGradient>
+    <linearGradient id="accentGlow" x1="650" y1="120" x2="1150" y2="560" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E53935" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#3B82F6" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="areaFill" x1="0" y1="220" x2="0" y2="490" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#16C784" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#16C784" stop-opacity="0.0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#bgGrad)"/>
+
+  <!-- Subtle institutional grid -->
+  <g stroke="#151A24" stroke-width="1">
+    <line x1="0" y1="90" x2="1200" y2="90"/>
+    <line x1="0" y1="180" x2="1200" y2="180"/>
+    <line x1="0" y1="270" x2="1200" y2="270"/>
+    <line x1="0" y1="360" x2="1200" y2="360"/>
+    <line x1="0" y1="450" x2="1200" y2="450"/>
+    <line x1="0" y1="540" x2="1200" y2="540"/>
+    <line x1="150" y1="0" x2="150" y2="630"/>
+    <line x1="300" y1="0" x2="300" y2="630"/>
+    <line x1="450" y1="0" x2="450" y2="630"/>
+    <line x1="600" y1="0" x2="600" y2="630"/>
+    <line x1="750" y1="0" x2="750" y2="630"/>
+    <line x1="900" y1="0" x2="900" y2="630"/>
+    <line x1="1050" y1="0" x2="1050" y2="630"/>
+  </g>
+
+  <!-- Right-side terminal preview card -->
+  <rect x="650" y="96" width="486" height="438" rx="6" fill="#10141D" stroke="#242B38" stroke-width="1.5"/>
+  <rect x="650" y="96" width="486" height="38" rx="6" fill="#0B0E14"/>
+  <line x1="650" y1="134" x2="1136" y2="134" stroke="#242B38" stroke-width="1"/>
+  <circle cx="674" cy="115" r="5" fill="#EA3943"/>
+  <circle cx="692" cy="115" r="5" fill="#F59E0B"/>
+  <circle cx="710" cy="115" r="5" fill="#16C784"/>
+  <text x="734" y="120" fill="#8B95A7" font-family="monospace" font-size="12" font-weight="bold">ZEUS TERMINAL · EURUSD 15m</text>
+  <rect x="1036" y="105" width="84" height="20" rx="3" fill="#16C784" fill-opacity="0.14" stroke="#16C784" stroke-opacity="0.4"/>
+  <text x="1053" y="119" fill="#16C784" font-family="monospace" font-size="11" font-weight="bold">LIVE FEED</text>
+
+  <!-- Stylized candlesticks & equity curve inside terminal card -->
+  <rect x="670" y="152" width="446" height="270" rx="4" fill="#0B0E14" stroke="#242B38" stroke-width="1"/>
+  <path d="M685 370 L740 348 L795 358 L850 315 L905 326 L960 278 L1015 262 L1070 218 L1104 205 L1104 422 L685 422 Z" fill="url(#areaFill)"/>
+  <path d="M685 370 L740 348 L795 358 L850 315 L905 326 L960 278 L1015 262 L1070 218 L1104 205" stroke="#16C784" stroke-width="2.5" fill="none"/>
+
+  <!-- Candlesticks -->
+  <g stroke-width="2">
+    <line x1="712" y1="335" x2="712" y2="385" stroke="#EA3943"/><rect x="705" y="346" width="14" height="24" fill="#EA3943"/>
+    <line x1="752" y1="322" x2="752" y2="368" stroke="#16C784"/><rect x="745" y="334" width="14" height="22" fill="#16C784"/>
+    <line x1="792" y1="328" x2="792" y2="375" stroke="#EA3943"/><rect x="785" y="340" width="14" height="20" fill="#EA3943"/>
+    <line x1="832" y1="295" x2="832" y2="348" stroke="#16C784"/><rect x="825" y="306" width="14" height="28" fill="#16C784"/>
+    <line x1="872" y1="286" x2="872" y2="332" stroke="#16C784"/><rect x="865" y="294" width="14" height="24" fill="#16C784"/>
+    <line x1="912" y1="296" x2="912" y2="340" stroke="#EA3943"/><rect x="905" y="305" width="14" height="20" fill="#EA3943"/>
+    <line x1="952" y1="255" x2="952" y2="306" stroke="#16C784"/><rect x="945" y="266" width="14" height="26" fill="#16C784"/>
+    <line x1="992" y1="238" x2="992" y2="285" stroke="#16C784"/><rect x="985" y="246" width="14" height="25" fill="#16C784"/>
+    <line x1="1032" y1="215" x2="1032" y2="262" stroke="#16C784"/><rect x="1025" y="224" width="14" height="24" fill="#16C784"/>
+    <line x1="1072" y1="190" x2="1072" y2="235" stroke="#16C784"/><rect x="1065" y="198" width="14" height="22" fill="#16C784"/>
+  </g>
+
+  <!-- Sub-pane RSI bar -->
+  <rect x="670" y="432" width="446" height="82" rx="4" fill="#0B0E14" stroke="#242B38" stroke-width="1"/>
+  <text x="682" y="450" fill="#A855F7" font-family="monospace" font-size="11" font-weight="bold">RSI(14) · 64.2</text>
+  <path d="M684 492 L740 482 L795 495 L850 470 L905 478 L960 462 L1015 466 L1070 452 L1104 456" stroke="#A855F7" stroke-width="2" fill="none"/>
+
+  <!-- Left side brand & headline -->
+  <rect x="64" y="96" width="44" height="44" rx="5" fill="#E53935"/>
+  <path d="M89 106 L76 121 H86 L83 132 L96 117 H86 L89 106 Z" fill="#FFFFFF"/>
+  <text x="122" y="129" fill="#E8EDF5" font-family="sans-serif" font-size="34" font-weight="900" letter-spacing="1">THIRU<tspan fill="#E53935">FX</tspan></text>
+
+  <rect x="64" y="172" width="290" height="28" rx="4" fill="#10141D" stroke="#242B38"/>
+  <circle cx="80" cy="186" r="4" fill="#E53935"/>
+  <text x="94" y="190" fill="#8B95A7" font-family="monospace" font-size="12" font-weight="bold">ECOSYSTEM 2.0 · ZEUS TERMINAL</text>
+
+  <text x="64" y="258" fill="#E8EDF5" font-family="sans-serif" font-size="52" font-weight="900">TRADE SMARTER.</text>
+  <text x="64" y="318" fill="#E8EDF5" font-family="sans-serif" font-size="52" font-weight="900">ANALYZE DEEPER.</text>
+  <text x="64" y="378" fill="#E53935" font-family="sans-serif" font-size="52" font-weight="900">EVOLVE FASTER.</text>
+
+  <text x="64" y="426" fill="#8B95A7" font-family="sans-serif" font-size="18">Multi-timeframe charting, 20 drawing tools, live BiQuote</text>
+  <text x="64" y="452" fill="#8B95A7" font-family="sans-serif" font-size="18">market data, performance journal &amp; paper execution desk.</text>
+
+  <!-- Feature pills -->
+  <g font-family="monospace" font-size="12" font-weight="bold">
+    <rect x="64" y="492" width="142" height="32" rx="4" fill="#151A24" stroke="#242B38"/>
+    <text x="80" y="512" fill="#E8EDF5">LIGHTWEIGHT 5.3</text>
+
+    <rect x="218" y="492" width="148" height="32" rx="4" fill="#151A24" stroke="#242B38"/>
+    <text x="234" y="512" fill="#16C784">BIQUOTE SIGNALR</text>
+
+    <rect x="378" y="492" width="136" height="32" rx="4" fill="#151A24" stroke="#242B38"/>
+    <text x="394" y="512" fill="#F59E0B">CLOUD D1 SYNC</text>
+  </g>
+
+  <text x="64" y="582" fill="#8B95A7" font-family="monospace" font-size="14">https://thirufx.site</text>
+</svg>

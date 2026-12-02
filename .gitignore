@@ -1,7 +1,10 @@
 node_modules/
 .next/
 out/
+deploy_ready/
 build/
 .DS_Store
 *.log
 *.tsbuildinfo
+__pycache__/
+*.pyc

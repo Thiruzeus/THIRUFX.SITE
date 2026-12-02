@@ -1,21 +1,55 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { usePlatform } from "@/context/PlatformContext";
-import { TrendingUp, Lock, Mail, ArrowRight, ShieldCheck } from "lucide-react";
+import { apiClient } from "@/services/api-client";
+import { TrendingUp, Lock, Mail, ArrowRight, AlertTriangle, Cloud, HardDrive } from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { switchRole } = usePlatform();
+  const { setUser, syncCloudWorkspace } = usePlatform();
   const [email, setEmail] = useState("trader@thirufx.site");
-  const [password, setPassword] = useState("••••••••••••");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isCloud, setIsCloud] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  useEffect(() => {
+    setIsCloud(apiClient.isCloudConfigured());
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Simulate login and redirect to dashboard
-    switchRole("pro");
+    setSubmitting(true);
+    setErrorMsg(null);
+
+    const res = await apiClient.login({
+      email,
+      password: password || "offline-demo-pass",
+    });
+
+    if (!res.ok || !res.user) {
+      setErrorMsg(res.error || "Authentication failed.");
+      setSubmitting(false);
+      return;
+    }
+
+    setUser((prev) => ({
+      ...prev,
+      name: res.user!.name,
+      email: res.user!.email,
+      role: res.user!.role,
+      plan: res.user!.plan,
+      paperBalance: res.user!.paperBalance ?? prev.paperBalance,
+    }));
+
+    if (res.mode === "cloud") {
+      await syncCloudWorkspace();
+    }
+
+    setSubmitting(false);
     router.push("/dashboard");
   };
 
@@ -32,8 +66,17 @@ export default function LoginPage() {
             </span>
           </Link>
           <h1 className="text-xl font-bold font-mono text-[#E8EDF5]">Sign In to Trader Portal</h1>
-          <p className="text-[#8B95A7] text-xs">Enter your credentials to access your trading workspace</p>
+          <p className="text-[#8B95A7] text-xs">
+            Enter your credentials to access your trading workspace
+          </p>
         </div>
+
+        {errorMsg && (
+          <div className="p-3 rounded bg-trade-down/10 border border-trade-down/30 text-trade-down text-xs font-mono flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs font-mono">
           <div className="space-y-1">
@@ -53,15 +96,16 @@ export default function LoginPage() {
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <label className="text-[#8B95A7]">PASSWORD</label>
-              <span className="text-[10px] text-accent hover:underline cursor-pointer">
-                Forgot Password?
+              <span className="text-[10px] text-[#8B95A7]">
+                {isCloud ? "PBKDF2 Verified" : "Local Offline Mode"}
               </span>
             </div>
             <div className="flex items-center gap-2 bg-[#151A24] border border-[#242B38] rounded px-3 py-2.5">
               <Lock className="w-4 h-4 text-[#8B95A7]" />
               <input
-                required
+                required={isCloud}
                 type="password"
+                placeholder={isCloud ? "Enter your password" : "Optional in offline mode"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full bg-transparent text-[#E8EDF5] focus:outline-none"
@@ -71,19 +115,34 @@ export default function LoginPage() {
 
           <button
             type="submit"
-            className="w-full py-3 bg-accent hover:bg-accent-hover text-white font-bold rounded text-xs transition-colors flex items-center justify-center gap-2"
+            disabled={submitting}
+            className="w-full py-3 bg-accent hover:bg-accent-hover disabled:opacity-60 text-white font-bold rounded text-xs transition-colors flex items-center justify-center gap-2"
           >
-            <span>Authenticate & Enter</span>
+            <span>{submitting ? "Verifying..." : "Authenticate & Enter"}</span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
 
-        <div className="p-3 bg-[#151A24] rounded border border-[#242B38] text-[11px] text-[#8B95A7] text-center font-mono">
-          Demo Mode: Click "Authenticate & Enter" to access instantly with Pro status.
+        <div className="p-3 bg-[#151A24] rounded border border-[#242B38] text-[11px] text-[#8B95A7] font-mono flex items-center gap-2">
+          {isCloud ? (
+            <>
+              <Cloud className="w-4 h-4 text-trade-up shrink-0" />
+              <span>
+                Cloud Auth & D1 Sync active. HMAC-SHA256 session tokens verified server-side.
+              </span>
+            </>
+          ) : (
+            <>
+              <HardDrive className="w-4 h-4 text-trade-warn shrink-0" />
+              <span>
+                Offline Local Mode: Worker URL not configured. Signing in creates a local trader session.
+              </span>
+            </>
+          )}
         </div>
 
         <div className="text-center text-xs text-[#8B95A7]">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link href="/register" className="text-accent hover:underline font-semibold font-mono">
             Register Account
           </Link>

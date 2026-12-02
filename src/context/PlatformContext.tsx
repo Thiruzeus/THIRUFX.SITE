@@ -26,6 +26,7 @@ import {
   WorkingOrder,
 } from "@/services/execution/types";
 import { alertsService, AlertTriggerEvent } from "@/services/alerts-service";
+import { apiClient } from "@/services/api-client";
 
 export type UserRole = "visitor" | "free" | "pro" | "admin";
 
@@ -99,6 +100,8 @@ export interface JournalTrade {
   emotions: string;
   notes: string;
   status: "WIN" | "LOSS" | "BE";
+  beforeScreenshot?: string;
+  afterScreenshot?: string;
 }
 
 export interface AIChatMessage {
@@ -107,6 +110,7 @@ export interface AIChatMessage {
   text: string;
   timestamp: string;
   category?: "analysis" | "script" | "risk" | "education";
+  providerBadge?: string;
 }
 
 export interface CMEConnectionState {
@@ -158,7 +162,12 @@ interface PlatformContextType {
   closePosition: (id: string) => void;
   journalTrades: JournalTrade[];
   addJournalTrade: (trade: Omit<JournalTrade, "id">) => void;
+  updateJournalTrade: (id: string, updates: Partial<JournalTrade>) => void;
   deleteJournalTrade: (id: string) => void;
+  syncStatus: "offline" | "syncing" | "synced";
+  isAuthenticated: boolean;
+  syncCloudWorkspace: () => Promise<void>;
+  logoutUser: () => Promise<void>;
   aiDrawerOpen: boolean;
   setAiDrawerOpen: (open: boolean) => void;
   aiMessages: AIChatMessage[];
@@ -270,9 +279,18 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   const [instruments, setInstruments] = useState<WatchlistInstrument[]>(seedInstruments);
   const [catalogue, setCatalogue] = useState<BiQuoteSymbolMeta[]>([]);
   const [quotes, setQuotes] = useState<Record<string, NormalizedQuote>>({});
-  const [biQuoteStatus, setBiQuoteStatus] = useState<BiQuoteConnectionSnapshot>(() =>
-    biQuoteProvider.getConnectionSnapshot()
-  );
+  const [biQuoteStatus, setBiQuoteStatus] = useState<BiQuoteConnectionSnapshot>({
+    status: "DISCONNECTED",
+    subscribedSymbols: [],
+    subscribedCandleStreams: [],
+    lastTickReceivedAt: null,
+    lastTickSymbol: null,
+    lastHeartbeatAt: null,
+    reconnectCount: 0,
+    historicalStatus: "IDLE",
+    lastHistoricalAt: null,
+    errors: [],
+  });
   const [activeSymbol, setActiveSymbolState] = useState<string>("EURUSD");
 
   const [accountMode, setAccountMode] = useState<ExecutionAccountMode>("PAPER");
@@ -285,6 +303,8 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   const [latestAlertEvent, setLatestAlertEvent] = useState<AlertTriggerEvent | null>(null);
 
   const [journalTrades, setJournalTrades] = useState<JournalTrade[]>(defaultTrades);
+  const [syncStatus, setSyncStatus] = useState<"offline" | "syncing" | "synced">("offline");
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
   const [aiMessages, setAiMessages] = useState<AIChatMessage[]>([
     {
@@ -306,6 +326,93 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     latencyMs: null,
     lastHeartbeat: null,
   });
+
+  const JOURNAL_STORAGE_KEY = "thirufx_journal_v1";
+
+  const persistJournalLocally = useCallback((list: JournalTrade[]) => {
+    if (typeof window === "undefined") return;
+    try {
+      localStorage.setItem(JOURNAL_STORAGE_KEY, JSON.stringify(list));
+    } catch {}
+  }, []);
+
+  const syncCloudWorkspace = useCallback(async () => {
+    if (!apiClient.isCloudConfigured() || !apiClient.getToken()) {
+      setSyncStatus("offline");
+      return;
+    }
+    setSyncStatus("syncing");
+    try {
+      const remoteUser = await apiClient.fetchCurrentUser();
+      if (remoteUser) {
+        setIsAuthenticated(true);
+        setUser((prev) => ({
+          ...prev,
+          name: remoteUser.name,
+          email: remoteUser.email,
+          role: remoteUser.role,
+          plan: remoteUser.plan,
+          xp: remoteUser.xp ?? prev.xp,
+          level: remoteUser.level ?? prev.level,
+          paperBalance: remoteUser.paperBalance ?? prev.paperBalance,
+          initialBalance: remoteUser.initialBalance ?? prev.initialBalance,
+        }));
+      }
+
+      const [remoteTrades] = await Promise.all([
+        apiClient.listJournal<JournalTrade>(),
+        paperTradingEngine.hydrateFromCloud(),
+        alertsService.hydrateFromCloud(),
+      ]);
+
+      if (remoteTrades !== null) {
+        setJournalTrades(remoteTrades);
+        persistJournalLocally(remoteTrades);
+      }
+      setSyncStatus("synced");
+    } catch {
+      setSyncStatus("offline");
+    }
+  }, [persistJournalLocally]);
+
+  // Load saved journal + user session on mount
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const savedJournal = localStorage.getItem(JOURNAL_STORAGE_KEY);
+      if (savedJournal) {
+        const parsed = JSON.parse(savedJournal);
+        if (Array.isArray(parsed)) setJournalTrades(parsed);
+      }
+    } catch {}
+
+    if (apiClient.isCloudConfigured()) {
+      if (apiClient.getToken()) {
+        syncCloudWorkspace();
+      } else {
+        setIsAuthenticated(false);
+        setSyncStatus("offline");
+        setUser((prev) => ({
+          ...prev,
+          name: "Guest Trader",
+          email: "",
+          role: "visitor",
+          plan: "Guest Visitor",
+        }));
+      }
+    } else {
+      const localUser = apiClient.getLocalUser();
+      if (localUser) {
+        setUser((prev) => ({
+          ...prev,
+          name: localUser.name || prev.name,
+          email: localUser.email || prev.email,
+          role: localUser.role === "admin" ? "pro" : localUser.role,
+          plan: localUser.plan || prev.plan,
+        }));
+      }
+    }
+  }, [syncCloudWorkspace]);
 
   const setActiveSymbol = useCallback((sym: string) => {
     const upper = sym.toUpperCase().trim();
@@ -388,27 +495,32 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       // Process Paper Trading Engine ticks (mark-to-market, SL/TP, Limit/Stop fills)
       const { closedTrades: autoClosed } = paperTradingEngine.processMarketQuotes(quoteMap);
       if (autoClosed.length > 0) {
-        setJournalTrades((prev) => [
-          ...autoClosed.map((ct) => ({
-            id: ct.id,
-            symbol: ct.symbol,
-            type: ct.side,
-            lots: ct.volume,
-            entryPrice: ct.entryPrice,
-            exitPrice: ct.exitPrice,
-            sl: ct.sl || 0,
-            tp: ct.tp || 0,
-            pnl: ct.pnl,
-            pnlPercent: Number(((ct.pnl / (paperTradingEngine.getAccountSummary().balance || 100000)) * 100).toFixed(2)),
-            date: ct.closeTime.slice(0, 10),
-            session: "New York" as const,
-            strategy: `Paper ${ct.closeReason} Execution`,
-            emotions: "Automated SL/TP Trigger",
-            notes: `Auto-closed via Paper Engine (${ct.closeReason}) at ${ct.exitPrice}`,
-            status: (ct.pnl > 0 ? "WIN" : ct.pnl < 0 ? "LOSS" : "BE") as "WIN" | "LOSS" | "BE",
-          })),
-          ...prev,
-        ]);
+        const newEntries: JournalTrade[] = autoClosed.map((ct) => ({
+          id: ct.id,
+          symbol: ct.symbol,
+          type: ct.side,
+          lots: ct.volume,
+          entryPrice: ct.entryPrice,
+          exitPrice: ct.exitPrice,
+          sl: ct.sl || 0,
+          tp: ct.tp || 0,
+          pnl: ct.pnl,
+          pnlPercent: Number(((ct.pnl / (paperTradingEngine.getAccountSummary().balance || 100000)) * 100).toFixed(2)),
+          date: ct.closeTime.slice(0, 10),
+          session: "New York" as const,
+          strategy: `Paper ${ct.closeReason} Execution`,
+          emotions: "Automated SL/TP Trigger",
+          notes: `Auto-closed via Paper Engine (${ct.closeReason}) at ${ct.exitPrice}`,
+          status: (ct.pnl > 0 ? "WIN" : ct.pnl < 0 ? "LOSS" : "BE") as "WIN" | "LOSS" | "BE",
+        }));
+        setJournalTrades((prev) => {
+          const next = [...newEntries, ...prev];
+          persistJournalLocally(next);
+          return next;
+        });
+        newEntries.forEach((entry) => {
+          apiClient.saveJournalTrade(entry as unknown as Record<string, unknown>).catch(() => {});
+        });
       }
 
       // Update instruments list with live normalized quotes
@@ -596,27 +708,30 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       );
       if (res.ok && res.closedTrade) {
         const ct = res.closedTrade;
-        setJournalTrades((prev) => [
-          {
-            id: ct.id,
-            symbol: ct.symbol,
-            type: ct.side,
-            lots: ct.volume,
-            entryPrice: ct.entryPrice,
-            exitPrice: ct.exitPrice,
-            sl: ct.sl || 0,
-            tp: ct.tp || 0,
-            pnl: ct.pnl,
-            pnlPercent: Number(((ct.pnl / (paperSummary.balance || 100000)) * 100).toFixed(2)),
-            date: ct.closeTime.slice(0, 10),
-            session: "New York",
-            strategy: "Paper Execution Order",
-            emotions: "Closed via Paper Terminal",
-            notes: `Simulated fill closed at ${ct.exitPrice}`,
-            status: ct.pnl > 0 ? "WIN" : ct.pnl < 0 ? "LOSS" : "BE",
-          },
-          ...prev,
-        ]);
+        const entry: JournalTrade = {
+          id: ct.id,
+          symbol: ct.symbol,
+          type: ct.side,
+          lots: ct.volume,
+          entryPrice: ct.entryPrice,
+          exitPrice: ct.exitPrice,
+          sl: ct.sl || 0,
+          tp: ct.tp || 0,
+          pnl: ct.pnl,
+          pnlPercent: Number(((ct.pnl / (paperSummary.balance || 100000)) * 100).toFixed(2)),
+          date: ct.closeTime.slice(0, 10),
+          session: "New York",
+          strategy: "Paper Execution Order",
+          emotions: "Closed via Paper Terminal",
+          notes: `Simulated fill closed at ${ct.exitPrice}`,
+          status: ct.pnl > 0 ? "WIN" : ct.pnl < 0 ? "LOSS" : "BE",
+        };
+        setJournalTrades((prev) => {
+          const next = [entry, ...prev];
+          persistJournalLocally(next);
+          return next;
+        });
+        apiClient.saveJournalTrade(entry as unknown as Record<string, unknown>).catch(() => {});
       }
       return res;
     },
@@ -703,21 +818,16 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   };
 
   const switchRole = (newRole: UserRole) => {
+    // Client-side privilege elevation to "admin" is strictly prohibited.
+    // Admin access is only granted via server-verified RBAC tokens.
     if (newRole === "admin") {
-      if (
-        typeof window !== "undefined" &&
-        sessionStorage.getItem("thirufx_admin_auth") !== "authenticated"
-      ) {
-        return;
-      }
+      return;
     }
     setUser((prev) => ({
       ...prev,
       role: newRole,
       plan:
-        newRole === "admin"
-          ? "Platform Administrator"
-          : newRole === "pro"
+        newRole === "pro"
           ? "Pro Elite Trader"
           : newRole === "free"
           ? "Free Starter"
@@ -725,18 +835,57 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const addJournalTrade = (trade: Omit<JournalTrade, "id">) => {
-    setJournalTrades((prev) => [
-      { ...trade, id: `TRD-${Date.now().toString().slice(-6)}` },
+  const logoutUser = useCallback(async () => {
+    await apiClient.logout();
+    setIsAuthenticated(false);
+    setSyncStatus("offline");
+    if (apiClient.isCloudConfigured() && typeof window !== "undefined") {
+      try {
+        localStorage.removeItem(JOURNAL_STORAGE_KEY);
+      } catch {}
+      setJournalTrades([]);
+    }
+    setUser((prev) => ({
       ...prev,
-    ]);
+      name: "Guest Trader",
+      email: "",
+      role: "visitor",
+      plan: "Guest Visitor",
+    }));
+  }, []);
+
+  const addJournalTrade = (trade: Omit<JournalTrade, "id">) => {
+    const created: JournalTrade = {
+      ...trade,
+      id: `TRD-${Date.now().toString().slice(-6)}`,
+    };
+    setJournalTrades((prev) => {
+      const next = [created, ...prev];
+      persistJournalLocally(next);
+      return next;
+    });
+    apiClient.saveJournalTrade(created as unknown as Record<string, unknown>).catch(() => {});
+  };
+
+  const updateJournalTrade = (id: string, updates: Partial<JournalTrade>) => {
+    setJournalTrades((prev) => {
+      const next = prev.map((t) => (t.id === id ? { ...t, ...updates } : t));
+      persistJournalLocally(next);
+      return next;
+    });
+    apiClient.updateJournalTrade(id, updates as Record<string, unknown>).catch(() => {});
   };
 
   const deleteJournalTrade = (id: string) => {
-    setJournalTrades((prev) => prev.filter((t) => t.id !== id));
+    setJournalTrades((prev) => {
+      const next = prev.filter((t) => t.id !== id);
+      persistJournalLocally(next);
+      return next;
+    });
+    apiClient.deleteJournalTrade(id).catch(() => {});
   };
 
-  const sendAIMessage = (text: string) => {
+  const sendAIMessage = async (text: string) => {
     const userMsg: AIChatMessage = {
       id: `user-${Date.now()}`,
       sender: "user",
@@ -744,28 +893,31 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       timestamp: "Just now",
     };
     setAiMessages((prev) => [...prev, userMsg]);
-    setTimeout(() => {
-      const q = biQuoteProvider.getCachedQuote(activeSymbol);
-      let reply = `Active instrument ${activeSymbol}: ${
-        q?.mid ? `Mid ${q.mid} (Bid ${q.bid} / Ask ${q.ask}, Source: ${q.source})` : "Awaiting live tick"
-      }. Maintain disciplined risk per trade.`;
-      const lower = text.toLowerCase();
-      if (lower.includes("risk") || lower.includes("lot")) {
-        reply = `Paper Balance $${accountSummary.balance.toFixed(2)}. At 1% risk ($${(
-          accountSummary.balance * 0.01
-        ).toFixed(2)}), size your stop distance carefully using the Order Entry Risk % calculator.`;
-      }
-      setAiMessages((prev) => [
-        ...prev,
-        {
-          id: `ai-${Date.now()}`,
-          sender: "assistant",
-          text: reply,
-          timestamp: "Just now",
-          category: "analysis",
-        },
-      ]);
-    }, 300);
+
+    const q = biQuoteProvider.getCachedQuote(activeSymbol);
+    const quoteText = q?.mid
+      ? `Mid ${q.mid} (Bid ${q.bid} / Ask ${q.ask}, Source: ${q.source}, Status: ${q.dataStatus})`
+      : "Awaiting live BiQuote tick";
+
+    const res = await apiClient.askAI(text, {
+      activeSymbol,
+      paperBalance: accountSummary.balance,
+      quoteText,
+    });
+
+    const fullReply = res.notice ? `${res.reply}\n\n[Notice: ${res.notice}]` : res.reply;
+
+    setAiMessages((prev) => [
+      ...prev,
+      {
+        id: `ai-${Date.now()}`,
+        sender: "assistant",
+        text: fullReply,
+        timestamp: "Just now",
+        category: "analysis",
+        providerBadge: res.configured ? `${res.provider}:${res.model || "live"}` : "local-fallback",
+      },
+    ]);
   };
 
   // Ensure paperTick is read so context updates propagate
@@ -808,7 +960,12 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         closePosition,
         journalTrades,
         addJournalTrade,
+        updateJournalTrade,
         deleteJournalTrade,
+        syncStatus,
+        isAuthenticated,
+        syncCloudWorkspace,
+        logoutUser,
         aiDrawerOpen,
         setAiDrawerOpen,
         aiMessages,

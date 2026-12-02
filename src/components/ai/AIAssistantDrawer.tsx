@@ -86,11 +86,16 @@ export default function AIAssistantDrawer() {
             >
               {msg.text}
               <div
-                className={`text-[9px] mt-1.5 font-mono ${
+                className={`text-[9px] mt-1.5 font-mono flex items-center justify-between gap-2 ${
                   msg.sender === "user" ? "text-white/70" : "text-[#8B95A7]"
                 }`}
               >
-                {msg.timestamp}
+                <span>{msg.timestamp}</span>
+                {msg.providerBadge && (
+                  <span className="px-1.5 py-0.2 rounded bg-[#0B0E14] border border-[#242B38] text-[8px] uppercase text-accent">
+                    {msg.providerBadge}
+                  </span>
+                )}
               </div>
             </div>
           </div>

@@ -36,6 +36,8 @@ import { ChartType, ActiveIndicatorConfig, ChartSettingsState } from "./TopToolb
 import ChartDrawingLayer from "./ChartDrawingLayer";
 import { chartSyncBus } from "@/services/chart-sync-bus";
 import { usePlatform } from "@/context/PlatformContext";
+import { apiClient } from "@/services/api-client";
+import { computeChartPaneLayout } from "@/utils/chart-pane-layout";
 import { WifiOff, RefreshCw, AlertTriangle, Play } from "lucide-react";
 
 interface InteractiveChartEngineProps {
@@ -139,22 +141,65 @@ export default function InteractiveChartEngine({
   const replayBarIndexRef = useRef(replayBarIndex);
   replayBarIndexRef.current = replayBarIndex;
 
-  // Drawings with Undo/Redo
+  // Drawings with StrictMode-safe Undo/Redo + Cloud Sync
   const [drawings, setDrawings] = useState<DrawingObject[]>([]);
   const [undoStack, setUndoStack] = useState<DrawingObject[][]>([]);
   const [redoStack, setRedoStack] = useState<DrawingObject[][]>([]);
+  const drawingsRef = useRef<DrawingObject[]>([]);
+  drawingsRef.current = drawings;
+  const undoStackRef = useRef<DrawingObject[][]>([]);
+  undoStackRef.current = undoStack;
+  const redoStackRef = useRef<DrawingObject[][]>([]);
+  redoStackRef.current = redoStack;
 
-  // Load drawings per symbol
+  const persistDrawings = useCallback(
+    (next: DrawingObject[]) => {
+      const upper = symbol.toUpperCase();
+      if (typeof window !== "undefined") {
+        try {
+          localStorage.setItem(`thirufx_drawings_${upper}`, JSON.stringify(next));
+        } catch {}
+      }
+      apiClient.saveDrawings(upper, next).catch(() => {});
+    },
+    [symbol]
+  );
+
+  // Load drawings per symbol (local + cloud sync)
   useEffect(() => {
     if (typeof window === "undefined") return;
+    const upper = symbol.toUpperCase();
     try {
-      const saved = localStorage.getItem(`thirufx_drawings_${symbol.toUpperCase()}`);
-      setDrawings(saved ? JSON.parse(saved) : []);
+      const saved = localStorage.getItem(`thirufx_drawings_${upper}`);
+      const parsed = saved ? JSON.parse(saved) : [];
+      const arr = Array.isArray(parsed) ? parsed : [];
+      setDrawings(arr);
+      drawingsRef.current = arr;
       setUndoStack([]);
+      undoStackRef.current = [];
       setRedoStack([]);
+      redoStackRef.current = [];
     } catch {
       setDrawings([]);
+      drawingsRef.current = [];
     }
+
+    let active = true;
+    apiClient
+      .getDrawings<DrawingObject>(upper)
+      .then((remote) => {
+        if (!active || !remote) return;
+        setDrawings(remote);
+        drawingsRef.current = remote;
+        try {
+          localStorage.setItem(`thirufx_drawings_${upper}`, JSON.stringify(remote));
+        } catch {}
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
   }, [symbol]);
 
   useEffect(() => {
@@ -163,21 +208,17 @@ export default function InteractiveChartEngine({
 
   const commitDrawings = useCallback(
     (next: DrawingObject[]) => {
-      setDrawings((prev) => {
-        setUndoStack((u) => [...u.slice(-29), prev]);
-        setRedoStack([]);
-        if (typeof window !== "undefined") {
-          try {
-            localStorage.setItem(
-              `thirufx_drawings_${symbol.toUpperCase()}`,
-              JSON.stringify(next)
-            );
-          } catch {}
-        }
-        return next;
-      });
+      const prev = drawingsRef.current;
+      const nextUndo = [...undoStackRef.current.slice(-29), prev];
+      drawingsRef.current = next;
+      undoStackRef.current = nextUndo;
+      redoStackRef.current = [];
+      setUndoStack(nextUndo);
+      setRedoStack([]);
+      setDrawings(next);
+      persistDrawings(next);
     },
-    [symbol]
+    [persistDrawings]
   );
 
   useEffect(() => {
@@ -187,43 +228,39 @@ export default function InteractiveChartEngine({
     }
     if (onUndoRef) {
       onUndoRef.current = () => {
-        setUndoStack((u) => {
-          if (u.length === 0) return u;
-          const previous = u[u.length - 1];
-          setDrawings((cur) => {
-            setRedoStack((r) => [...r, cur]);
-            if (typeof window !== "undefined") {
-              localStorage.setItem(
-                `thirufx_drawings_${symbol.toUpperCase()}`,
-                JSON.stringify(previous)
-              );
-            }
-            return previous;
-          });
-          return u.slice(0, -1);
-        });
+        const u = undoStackRef.current;
+        if (u.length === 0) return;
+        const previous = u[u.length - 1];
+        const cur = drawingsRef.current;
+        const nextUndo = u.slice(0, -1);
+        const nextRedo = [...redoStackRef.current, cur];
+        undoStackRef.current = nextUndo;
+        redoStackRef.current = nextRedo;
+        drawingsRef.current = previous;
+        setUndoStack(nextUndo);
+        setRedoStack(nextRedo);
+        setDrawings(previous);
+        persistDrawings(previous);
       };
     }
     if (onRedoRef) {
       onRedoRef.current = () => {
-        setRedoStack((r) => {
-          if (r.length === 0) return r;
-          const next = r[r.length - 1];
-          setDrawings((cur) => {
-            setUndoStack((u) => [...u, cur]);
-            if (typeof window !== "undefined") {
-              localStorage.setItem(
-                `thirufx_drawings_${symbol.toUpperCase()}`,
-                JSON.stringify(next)
-              );
-            }
-            return next;
-          });
-          return r.slice(0, -1);
-        });
+        const r = redoStackRef.current;
+        if (r.length === 0) return;
+        const next = r[r.length - 1];
+        const cur = drawingsRef.current;
+        const nextRedo = r.slice(0, -1);
+        const nextUndo = [...undoStackRef.current, cur];
+        redoStackRef.current = nextRedo;
+        undoStackRef.current = nextUndo;
+        drawingsRef.current = next;
+        setRedoStack(nextRedo);
+        setUndoStack(nextUndo);
+        setDrawings(next);
+        persistDrawings(next);
       };
     }
-  }, [isActivePane, onClearDrawingsRef, onUndoRef, onRedoRef, commitDrawings, symbol]);
+  }, [isActivePane, onClearDrawingsRef, onUndoRef, onRedoRef, commitDrawings, persistDrawings]);
 
   // Initial historical bars load
   const loadCandles = useCallback(async () => {
@@ -802,6 +839,30 @@ export default function InteractiveChartEngine({
     chartSettings?.crosshairLabels,
   ]);
 
+  // Compute stacked non-overlapping sub-pane layout for Volume + all active oscillators
+  const paneLayout = useMemo(() => {
+    const showVol = chartSettings?.showVolume ?? true;
+    const activeOsc = indicators
+      .filter((i) => {
+        if (!i.enabled || i.visible === false) return false;
+        const kind = i.type || i.id;
+        return Boolean(
+          i.isPane ||
+            kind === "rsi" ||
+            kind === "macd" ||
+            kind === "atr" ||
+            kind === "stoch" ||
+            /^(rsi|macd|atr|stoch)/.test(i.id)
+        );
+      })
+      .map((i) => ({
+        id: i.id,
+        label: i.name || i.id.toUpperCase(),
+        color: i.color || "#A855F7",
+      }));
+    return computeChartPaneLayout(showVol, activeOsc);
+  }, [indicators, chartSettings?.showVolume]);
+
   // Sync main series, volume, and indicators data on structural changes (load, pagination, chartType, indicators, replay)
   useEffect(() => {
     if (!mainSeriesRef.current || displayCandles.length === 0) return;
@@ -844,23 +905,15 @@ export default function InteractiveChartEngine({
       );
     }
 
-    // Volume / Tick Volume histogram positioned cleanly inside main price pane above sub-panes
-    const activePanes = indicators.filter(
-      (i) => i.enabled && (i.visible ?? true) && i.isPane
-    );
-    const paneCount = activePanes.length;
-    const paneTotalHeight = Math.min(0.45, paneCount * 0.16);
-    const mainBottomMargin = paneCount > 0 ? Math.max(0.2, paneTotalHeight + 0.04) : 0.2;
-
+    // Volume / Tick Volume histogram positioned in its own non-overlapping band above oscillator panes
+    const showVol = chartSettings?.showVolume ?? true;
     if (volumeSeriesRef.current) {
-      const showVol = chartSettings?.showVolume ?? true;
       volumeSeriesRef.current.applyOptions({ visible: showVol });
-      volumeSeriesRef.current.priceScale().applyOptions({
-        scaleMargins: {
-          top: Math.max(0.45, 1 - mainBottomMargin - 0.02),
-          bottom: paneCount > 0 ? paneTotalHeight + 0.04 : 0,
-        },
-      });
+      if (paneLayout.volumeMargins) {
+        volumeSeriesRef.current.priceScale().applyOptions({
+          scaleMargins: paneLayout.volumeMargins,
+        });
+      }
       if (showVol) {
         volumeSeriesRef.current.setData(
           displayCandles.map((c) => ({
@@ -875,7 +928,7 @@ export default function InteractiveChartEngine({
       }
     }
 
-    // Indicators rendering (supports multiple instances & partitioned sub-panes)
+    // Indicators rendering (supports multiple instances & stacked non-overlapping sub-panes)
     const chart = chartRef.current;
     if (chart) {
       indicatorSeriesRef.current.forEach((s) => {
@@ -886,17 +939,10 @@ export default function InteractiveChartEngine({
       indicatorSeriesRef.current.clear();
 
       chart.priceScale("right").applyOptions({
-        scaleMargins: { top: 0.08, bottom: mainBottomMargin },
+        scaleMargins: paneLayout.mainMargins,
       });
 
-      let paneIdx = 0;
-      const getPaneMargins = () => {
-        const slotH = paneTotalHeight / Math.max(1, paneCount);
-        const top = 1 - paneTotalHeight + paneIdx * slotH;
-        const bottom = 1 - (top + slotH - 0.02);
-        paneIdx += 1;
-        return { top: Math.max(0.5, top), bottom: Math.max(0.01, bottom) };
-      };
+      const oscPaneMap = new Map(paneLayout.oscillators.map((p) => [p.id, p]));
 
       indicators.forEach((ind) => {
         if (!ind.enabled || ind.visible === false) return;
@@ -972,8 +1018,9 @@ export default function InteractiveChartEngine({
           s.setData(st.map((d) => ({ time: d.time as UTCTimestamp, value: d.value })));
           indicatorSeriesRef.current.set(ind.id, s);
         } else if (kind === "rsi" || ind.id.startsWith("rsi")) {
-          const scaleId = `scale_${ind.id}`;
-          const margins = getPaneMargins();
+          const pane = oscPaneMap.get(ind.id);
+          const scaleId = pane?.scaleId || `scale_${ind.id}`;
+          const margins = pane?.scaleMargins || { top: 0.8, bottom: 0.02 };
           const pts = calculateRSI(displayCandles, ind.period || 14);
           const s = chart.addSeries(LineSeries, {
             color: ind.color || "#A855F7",
@@ -985,8 +1032,9 @@ export default function InteractiveChartEngine({
           s.setData(pts.map((d) => ({ time: d.time as UTCTimestamp, value: d.value })));
           indicatorSeriesRef.current.set(ind.id, s);
         } else if (kind === "macd" || ind.id.startsWith("macd")) {
-          const scaleId = `scale_${ind.id}`;
-          const margins = getPaneMargins();
+          const pane = oscPaneMap.get(ind.id);
+          const scaleId = pane?.scaleId || `scale_${ind.id}`;
+          const margins = pane?.scaleMargins || { top: 0.8, bottom: 0.02 };
           const pts = calculateMACD(
             displayCandles,
             ind.period || 12,
@@ -1010,8 +1058,9 @@ export default function InteractiveChartEngine({
           indicatorSeriesRef.current.set(`${ind.id}_m`, ml);
           indicatorSeriesRef.current.set(`${ind.id}_s`, sl);
         } else if (kind === "atr" || ind.id.startsWith("atr")) {
-          const scaleId = `scale_${ind.id}`;
-          const margins = getPaneMargins();
+          const pane = oscPaneMap.get(ind.id);
+          const scaleId = pane?.scaleId || `scale_${ind.id}`;
+          const margins = pane?.scaleMargins || { top: 0.8, bottom: 0.02 };
           const pts = calculateATR(displayCandles, ind.period || 14);
           const s = chart.addSeries(LineSeries, {
             color: ind.color || "#F59E0B",
@@ -1023,8 +1072,9 @@ export default function InteractiveChartEngine({
           s.setData(pts.map((d) => ({ time: d.time as UTCTimestamp, value: d.value })));
           indicatorSeriesRef.current.set(ind.id, s);
         } else if (kind === "stoch" || ind.id.startsWith("stoch")) {
-          const scaleId = `scale_${ind.id}`;
-          const margins = getPaneMargins();
+          const pane = oscPaneMap.get(ind.id);
+          const scaleId = pane?.scaleId || `scale_${ind.id}`;
+          const margins = pane?.scaleMargins || { top: 0.8, bottom: 0.02 };
           const pts = calculateStochastic(
             displayCandles,
             ind.period || 14,
@@ -1042,7 +1092,7 @@ export default function InteractiveChartEngine({
     }
 
     setDrawTick((t) => t + 1);
-  }, [structuralEpoch, chartGeneration, chartType, indicators, replayBarIndex, chartSettings?.showVolume]);
+  }, [structuralEpoch, chartGeneration, chartType, indicators, replayBarIndex, chartSettings?.showVolume, paneLayout]);
 
   // Bid / Ask horizontal lines on the chart
   useEffect(() => {
@@ -1234,10 +1284,51 @@ export default function InteractiveChartEngine({
 
       {/* Chart Canvas + Drawing Overlay */}
       <div
-        className="relative flex-1 w-full min-h-0 overflow-hidden"
+        className={`relative flex-1 w-full min-h-0 overflow-hidden ${
+          activeTool === "crosshair" ? "cursor-crosshair" : ""
+        }`}
         onMouseDown={() => setClearSelectionTick((t) => t + 1)}
       >
         <div ref={chartContainerRef} className="w-full h-full" />
+
+        {/* Stacked Sub-Pane Dividers & Labels (non-interactive overlay matching plot area) */}
+        {(paneLayout.volumeTopPercent !== null || paneLayout.oscillators.length > 0) && (
+          <div
+            className="pointer-events-none absolute inset-x-0 top-0 bottom-[26px] z-10 overflow-hidden"
+            data-testid="chart-subpanes-overlay"
+          >
+            {paneLayout.volumeTopPercent !== null && (
+              <div
+                style={{ top: `${paneLayout.volumeTopPercent}%` }}
+                className="absolute inset-x-0 border-t border-[#242B38]/70"
+                data-pane-band="volume"
+                data-scale-top={paneLayout.volumeMargins?.top}
+                data-scale-bottom={paneLayout.volumeMargins?.bottom}
+              >
+                <span className="inline-block ml-2 mt-0.5 px-1 rounded bg-[#0B0E14]/85 text-[9px] font-mono text-[#8B95A7] uppercase">
+                  VOL
+                </span>
+              </div>
+            )}
+            {paneLayout.oscillators.map((osc) => (
+              <div
+                key={osc.id}
+                style={{ top: `${osc.topPercent}%` }}
+                className="absolute inset-x-0 border-t border-[#242B38]/85"
+                data-pane-band={osc.id}
+                data-scale-top={osc.scaleMargins.top}
+                data-scale-bottom={osc.scaleMargins.bottom}
+              >
+                <span
+                  style={{ color: osc.color }}
+                  className="inline-block ml-2 mt-0.5 px-1.5 rounded bg-[#0B0E14]/90 border border-[#242B38]/70 text-[9px] font-mono font-bold"
+                >
+                  {osc.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
 
         <ChartDrawingLayer
           chartRef={chartRef}

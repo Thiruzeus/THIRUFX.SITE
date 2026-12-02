@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { usePlatform } from "@/context/PlatformContext";
 import {
   ShieldAlert,
   Users,
@@ -25,6 +26,7 @@ import {
 
 export default function AdminSidebar() {
   const pathname = usePathname();
+  const { logoutUser } = usePlatform();
   const [collapsed, setCollapsed] = useState(false);
 
   const adminNav = [
@@ -102,9 +104,12 @@ export default function AdminSidebar() {
           <span>&larr; Return to Portal</span>
         </Link>
         <button
-          onClick={() => {
+          onClick={async () => {
             if (typeof window !== "undefined") {
               sessionStorage.removeItem("thirufx_admin_auth");
+            }
+            await logoutUser();
+            if (typeof window !== "undefined") {
               window.location.reload();
             }
           }}

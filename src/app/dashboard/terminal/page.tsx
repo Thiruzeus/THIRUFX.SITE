@@ -22,6 +22,11 @@ import {
   ChevronUp,
   Bell,
   X,
+  LineChart,
+  ListFilter,
+  ArrowUpDown,
+  Layers,
+  PenTool,
 } from "lucide-react";
 
 interface PaneConfig {
@@ -137,6 +142,10 @@ export default function TerminalWorkspacePage() {
   const [rightPanelWidth, setRightPanelWidth] = useState(288);
   const [bottomPanelHeight, setBottomPanelHeight] = useState(224);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  // Mobile ergonomic panel switcher (< md)
+  const [mobilePanel, setMobilePanel] = useState<"chart" | "watchlist" | "trade" | "desk">("chart");
+  const [mobileShowDrawings, setMobileShowDrawings] = useState(false);
 
   const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
@@ -361,7 +370,7 @@ export default function TerminalWorkspacePage() {
       : "grid-cols-4 grid-rows-3";
 
   return (
-    <div className="h-[calc(100vh-34px)] flex flex-col overflow-hidden bg-[#080A0F] text-[#E8EDF5]">
+    <div className="h-[calc(100vh-78px)] md:h-[calc(100vh-34px)] flex flex-col overflow-hidden bg-[#080A0F] text-[#E8EDF5] max-w-full">
       <TopToolbar
         symbol={activePane.symbol}
         onSelectSymbol={handleSelectSymbolForWorkspace}
@@ -441,10 +450,10 @@ export default function TerminalWorkspacePage() {
       />
 
       {/* Main Trading Workspace */}
-      <div className="flex-1 flex flex-col min-h-0 overflow-hidden p-1 gap-1">
+      <div className="flex-1 flex flex-col min-h-0 min-w-0 overflow-hidden p-1 gap-1">
         {/* Upper Workspace */}
-        <div className="flex-1 flex min-h-0 gap-1 overflow-hidden">
-          {/* Left Watchlist (Resizable & Collapsible) */}
+        <div className="flex-1 flex min-h-0 min-w-0 gap-1 overflow-hidden relative">
+          {/* Left Watchlist (Desktop Resizable & Collapsible) */}
           {showWatchlist && (
             <>
               <div
@@ -461,7 +470,7 @@ export default function TerminalWorkspacePage() {
             </>
           )}
 
-          {/* Watchlist Collapse Toggle */}
+          {/* Watchlist Collapse Toggle (Desktop) */}
           <button
             onClick={() => setShowWatchlist((v) => !v)}
             className="hidden md:flex w-3.5 hover:w-4 bg-[#10141D] hover:bg-[#151A24] border border-[#242B38] rounded items-center justify-center text-[#8B95A7] hover:text-[#E8EDF5] transition-all z-20 shrink-0 self-center h-14"
@@ -470,21 +479,35 @@ export default function TerminalWorkspacePage() {
             {showWatchlist ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
           </button>
 
-          {/* Left Drawing Toolbar */}
-          <DrawingToolbar
-            activeTool={activeTool}
-            setActiveTool={setActiveTool}
-            magnetMode={magnetMode}
-            setMagnetMode={setMagnetMode}
-            drawingsLocked={drawingsLocked}
-            setDrawingsLocked={setDrawingsLocked}
-            drawingsHidden={drawingsHidden}
-            setDrawingsHidden={setDrawingsHidden}
-            onClearDrawings={() => clearDrawingsRef.current?.()}
-          />
+          {/* Left Drawing Toolbar (always shown on md+, toggleable on mobile Chart view) */}
+          <div
+            className={`${
+              mobilePanel === "chart"
+                ? mobileShowDrawings
+                  ? "flex"
+                  : "hidden md:flex"
+                : "hidden md:flex"
+            } h-full shrink-0`}
+          >
+            <DrawingToolbar
+              activeTool={activeTool}
+              setActiveTool={setActiveTool}
+              magnetMode={magnetMode}
+              setMagnetMode={setMagnetMode}
+              drawingsLocked={drawingsLocked}
+              setDrawingsLocked={setDrawingsLocked}
+              drawingsHidden={drawingsHidden}
+              setDrawingsHidden={setDrawingsHidden}
+              onClearDrawings={() => clearDrawingsRef.current?.()}
+            />
+          </div>
 
-          {/* Center: Multi-Chart Grid */}
-          <div className={`flex-1 grid ${gridClass} gap-1 min-w-0 h-full overflow-hidden`}>
+          {/* Center: Multi-Chart Grid (hidden on mobile when another mobile sheet tab is active) */}
+          <div
+            className={`flex-1 grid ${gridClass} gap-1 min-w-0 h-full overflow-hidden ${
+              mobilePanel !== "chart" ? "hidden md:grid" : ""
+            }`}
+          >
             {visiblePanes.map((pane) => {
               const isActive = pane.id === activePaneId;
               return (
@@ -527,7 +550,34 @@ export default function TerminalWorkspacePage() {
             })}
           </div>
 
-          {/* Right Panels Collapse Toggle */}
+          {/* Mobile Active Sheet Panels (< md) */}
+          {mobilePanel === "watchlist" && (
+            <div className="md:hidden flex-1 min-w-0 h-full overflow-hidden">
+              <WatchlistSidebar
+                onSymbolSelect={(sym) => {
+                  handleSelectSymbolForWorkspace(sym);
+                  setMobilePanel("chart");
+                }}
+              />
+            </div>
+          )}
+
+          {mobilePanel === "trade" && (
+            <div className="md:hidden flex-1 min-w-0 h-full overflow-y-auto space-y-2 pr-0.5">
+              <OrderExecutionPanel />
+              <div className="h-72">
+                <OrderBookDepth />
+              </div>
+            </div>
+          )}
+
+          {mobilePanel === "desk" && (
+            <div className="md:hidden flex-1 min-w-0 h-full overflow-hidden">
+              <BottomTradingPanel />
+            </div>
+          )}
+
+          {/* Right Panels Collapse Toggle (Desktop) */}
           <button
             onClick={() => setShowRightPanels((v) => !v)}
             className="hidden md:flex w-3.5 hover:w-4 bg-[#10141D] hover:bg-[#151A24] border border-[#242B38] rounded items-center justify-center text-[#8B95A7] hover:text-[#E8EDF5] transition-all z-20 shrink-0 self-center h-14"
@@ -536,7 +586,7 @@ export default function TerminalWorkspacePage() {
             {showRightPanels ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
           </button>
 
-          {/* Right: DOM/Time&Sales/Details + Order Execution */}
+          {/* Right: DOM/Time&Sales/Details + Order Execution (Desktop) */}
           {showRightPanels && (
             <>
               <div
@@ -559,28 +609,85 @@ export default function TerminalWorkspacePage() {
           )}
         </div>
 
-        {/* Bottom Panel Resize Handle */}
+        {/* Bottom Panel Resize Handle (Desktop) */}
         {showBottomPanel && (
           <>
             <div
               onMouseDown={startResizeBottomPanel}
-              className="h-1 hover:bg-accent/60 cursor-row-resize rounded transition-colors shrink-0"
+              className="hidden md:block h-1 hover:bg-accent/60 cursor-row-resize rounded transition-colors shrink-0"
               title="Drag to resize Terminal Desk"
             />
-            <div style={{ height: bottomPanelHeight }} className="shrink-0 flex flex-col">
+            <div style={{ height: bottomPanelHeight }} className="hidden md:flex shrink-0 flex-col">
               <BottomTradingPanel />
             </div>
           </>
         )}
 
-        {/* Bottom Toggle Pill */}
-        <div className="flex justify-center z-20 shrink-0">
+        {/* Bottom Toggle Pill (Desktop) */}
+        <div className="hidden md:flex justify-center z-20 shrink-0">
           <button
             onClick={() => setShowBottomPanel((v) => !v)}
             className="px-3 py-0.5 rounded bg-[#10141D] hover:bg-[#151A24] border border-[#242B38] text-[#8B95A7] hover:text-[#E8EDF5] text-[10px] flex items-center gap-1 transition-colors"
           >
             {showBottomPanel ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
             <span>{showBottomPanel ? "Hide Terminal Desk" : "Show Terminal Desk"}</span>
+          </button>
+        </div>
+
+        {/* Mobile Terminal Ergonomic Dock (< md) */}
+        <div
+          data-testid="mobile-terminal-dock"
+          className="md:hidden shrink-0 bg-[#10141D] border border-[#242B38] rounded p-1 grid grid-cols-5 gap-1 font-mono text-[10px]"
+        >
+          <button
+            onClick={() => setMobilePanel("chart")}
+            className={`py-1.5 rounded flex flex-col items-center justify-center gap-0.5 font-bold ${
+              mobilePanel === "chart" ? "bg-accent text-white" : "text-[#8B95A7]"
+            }`}
+          >
+            <LineChart className="w-3.5 h-3.5" />
+            <span>Chart</span>
+          </button>
+          <button
+            onClick={() => {
+              setMobilePanel("chart");
+              setMobileShowDrawings((v) => !v);
+            }}
+            className={`py-1.5 rounded flex flex-col items-center justify-center gap-0.5 font-bold ${
+              mobileShowDrawings && mobilePanel === "chart"
+                ? "bg-[#151A24] text-accent border border-accent/40"
+                : "text-[#8B95A7]"
+            }`}
+          >
+            <PenTool className="w-3.5 h-3.5" />
+            <span>Tools</span>
+          </button>
+          <button
+            onClick={() => setMobilePanel("watchlist")}
+            className={`py-1.5 rounded flex flex-col items-center justify-center gap-0.5 font-bold ${
+              mobilePanel === "watchlist" ? "bg-accent text-white" : "text-[#8B95A7]"
+            }`}
+          >
+            <ListFilter className="w-3.5 h-3.5" />
+            <span>Watch</span>
+          </button>
+          <button
+            onClick={() => setMobilePanel("trade")}
+            className={`py-1.5 rounded flex flex-col items-center justify-center gap-0.5 font-bold ${
+              mobilePanel === "trade" ? "bg-accent text-white" : "text-[#8B95A7]"
+            }`}
+          >
+            <ArrowUpDown className="w-3.5 h-3.5" />
+            <span>Order</span>
+          </button>
+          <button
+            onClick={() => setMobilePanel("desk")}
+            className={`py-1.5 rounded flex flex-col items-center justify-center gap-0.5 font-bold ${
+              mobilePanel === "desk" ? "bg-accent text-white" : "text-[#8B95A7]"
+            }`}
+          >
+            <Layers className="w-3.5 h-3.5" />
+            <span>Desk</span>
           </button>
         </div>
       </div>

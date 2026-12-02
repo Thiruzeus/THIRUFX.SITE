@@ -1,0 +1,29 @@
+name = "thirufx-api"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://thirufx.site,https://www.thirufx.site,http://localhost:3000"
+OPENAI_MODEL = "gpt-4o-mini"
+GEMINI_MODEL = "gemini-2.5-flash"
+
+# Bind your Cloudflare D1 database:
+# 1. Run: wrangler d1 create thirufx-db
+# 2. Paste the database_id below
+# 3. Apply schema: wrangler d1 execute thirufx-db --remote --file=./schema.sql
+[[d1_databases]]
+binding = "DB"
+database_name = "thirufx-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+# Optional Cloudflare R2 bucket for trade screenshot uploads:
+# wrangler r2 bucket create thirufx-media
+# [[r2_buckets]]
+# binding = "MEDIA_BUCKET"
+# bucket_name = "thirufx-media"
+
+# Required & optional Worker Secrets (configure via `wrangler secret put <NAME>`):
+#   SESSION_SECRET      : Random 32+ char secret for HMAC-SHA256 session tokens
+#   ADMIN_BOOTSTRAP_KEY : Secret key for server-verified admin elevation
+#   OPENAI_API_KEY      : Optional OpenAI key for /api/ai proxy
+#   GEMINI_API_KEY      : Optional Google Gemini key for /api/ai proxy

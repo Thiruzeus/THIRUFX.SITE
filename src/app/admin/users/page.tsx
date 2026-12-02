@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { apiClient } from "@/services/api-client";
 import {
   Users,
   Search,
@@ -90,7 +91,36 @@ export default function AdminUsersPage() {
   const [search, setSearch] = useState("");
   const [pendingBanUser, setPendingBanUser] = useState<UserRecord | null>(null);
 
-  const handleToggleStatus = (targetUser: UserRecord) => {
+  useEffect(() => {
+    let active = true;
+    apiClient.listAdminUsers().then((res) => {
+      if (!active || !res.ok || res.users.length === 0) return;
+      setUsers(
+        res.users.map((u) => {
+          const [localPart, domain] = (u.email || "user@thirufx.site").split("@");
+          const maskedEmail = `${localPart.slice(0, 1)}***@${domain || "thirufx.site"}`;
+          const parts = (u.name || "Trader").split(" ");
+          const maskedName = parts.length > 1 ? `${parts[0].slice(0, 1)}*** ${parts.slice(1).join(" ")}` : `${parts[0].slice(0, 1)}***`;
+          return {
+            id: u.id,
+            name: u.name,
+            maskedName,
+            email: u.email,
+            maskedEmail,
+            role: (u.role === "visitor" ? "free" : u.role) as "admin" | "pro" | "free",
+            plan: u.plan,
+            status: u.status || "Active",
+            joined: u.createdAt ? u.createdAt.slice(0, 10) : new Date().toISOString().slice(0, 10),
+          };
+        })
+      );
+    }).catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleToggleStatus = async (targetUser: UserRecord) => {
     if (targetUser.status === "Active") {
       // Prompt confirmation before banning
       setPendingBanUser(targetUser);
@@ -99,15 +129,18 @@ export default function AdminUsersPage() {
       setUsers((prev) =>
         prev.map((u) => (u.id === targetUser.id ? { ...u, status: "Active" } : u))
       );
+      await apiClient.updateAdminUser(targetUser.id, { status: "Active" }).catch(() => {});
     }
   };
 
-  const confirmBan = () => {
+  const confirmBan = async () => {
     if (!pendingBanUser) return;
+    const targetId = pendingBanUser.id;
     setUsers((prev) =>
-      prev.map((u) => (u.id === pendingBanUser.id ? { ...u, status: "Banned" } : u))
+      prev.map((u) => (u.id === targetId ? { ...u, status: "Banned" } : u))
     );
     setPendingBanUser(null);
+    await apiClient.updateAdminUser(targetId, { status: "Banned" }).catch(() => {});
   };
 
   const filtered = users.filter((u) => {
@@ -135,7 +168,7 @@ export default function AdminUsersPage() {
             onClick={() => setPrivacyMasking(!privacyMasking)}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded border transition-colors text-xs font-semibold ${
               privacyMasking
-                ? "bg-trade-up/10/60 text-trade-up border-trade-up/30"
+                ? "bg-trade-up/15 text-trade-up border-trade-up/30"
                 : "bg-slate-800 text-slate-300 border-line hover:text-white"
             }`}
             title="Toggle PII Masking for Public Recordings"
@@ -157,7 +190,7 @@ export default function AdminUsersPage() {
       </div>
 
       {privacyMasking && (
-        <div className="p-3 bg-trade-up/10/30 border border-trade-up/30/40 rounded-lg flex items-center justify-between text-[11px] text-trade-up">
+        <div className="p-3 bg-trade-up/10 border border-trade-up/30 rounded-lg flex items-center justify-between text-[11px] text-trade-up">
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-trade-up" />
             <span>

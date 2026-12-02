@@ -4,7 +4,7 @@ import React, { useState, useCallback, useRef } from "react";
 import { IChartApi } from "lightweight-charts";
 import { DrawingObject, DrawingPoint, DrawingToolType } from "@/types/drawings";
 import { CandleData, TIMEFRAME_SECONDS_MAP } from "@/services/market-data-service";
-import { Lock, Unlock, Trash2, EyeOff, Check, X } from "lucide-react";
+import { Lock, Unlock, Trash2, EyeOff, Eye, Edit3, Check, X } from "lucide-react";
 
 interface ChartDrawingLayerProps {
   chartRef: React.MutableRefObject<IChartApi | null>;
@@ -80,18 +80,22 @@ export default function ChartDrawingLayer({
       let timeCoord = chartRef.current.timeScale().coordinateToTime(x);
       let timeSec: number | null = timeCoord !== null ? Number(timeCoord) : null;
 
-      if (timeSec === null && candles.length >= 2) {
-        // Fallback linear mapping via logical index
-        const logical = chartRef.current.timeScale().coordinateToLogical(x);
-        if (logical !== null) {
-          const lastIdx = candles.length - 1;
-          const idx = Math.round(logical);
-          if (idx >= 0 && idx <= lastIdx) {
-            timeSec = candles[idx].time;
-          } else if (idx > lastIdx) {
-            timeSec = candles[lastIdx].time + (idx - lastIdx) * intervalSec;
-          } else {
-            timeSec = candles[0].time + idx * intervalSec;
+      if (timeSec === null && candles.length >= 1) {
+        if (candles.length === 1) {
+          timeSec = candles[0].time;
+        } else {
+          // Fallback linear mapping via logical index
+          const logical = chartRef.current.timeScale().coordinateToLogical(x);
+          if (logical !== null) {
+            const lastIdx = candles.length - 1;
+            const idx = Math.round(logical);
+            if (idx >= 0 && idx <= lastIdx) {
+              timeSec = candles[idx].time;
+            } else if (idx > lastIdx) {
+              timeSec = candles[lastIdx].time + (idx - lastIdx) * intervalSec;
+            } else {
+              timeSec = candles[0].time + idx * intervalSec;
+            }
           }
         }
       }
@@ -185,6 +189,11 @@ export default function ChartDrawingLayer({
   );
 
   const isDrawingMode = activeTool !== "cursor" && activeTool !== "crosshair";
+  const isDrawingModeRef = useRef(isDrawingMode);
+  isDrawingModeRef.current = isDrawingMode;
+  const shapeInteractiveClass = isDrawingMode
+    ? "pointer-events-none"
+    : "cursor-move pointer-events-auto";
 
   const getRelativeXY = (clientX: number, clientY: number) => {
     const rect = containerRef.current?.getBoundingClientRect();
@@ -199,6 +208,7 @@ export default function ChartDrawingLayer({
     kind: "move" | "handle",
     handleKey?: "p0" | "p1" | "channel" | "sl" | "tp"
   ) => {
+    if (isDrawingMode) return;
     e.stopPropagation();
     setSelectedId(drawing.id);
     if (drawingsLocked || drawing.locked) return;
@@ -298,12 +308,15 @@ export default function ChartDrawingLayer({
     }
   };
 
-  const handleSvgMouseUp = () => {
+  const handleSvgMouseUp = useCallback(() => {
     if (dragState && dragPreview) {
       if (didDragRef.current) {
         onCommitDrawings(
           drawings.map((d) => (d.id === dragPreview.id ? dragPreview : d))
         );
+        setTimeout(() => {
+          didDragRef.current = false;
+        }, 50);
       }
       setDragState(null);
       setDragPreview(null);
@@ -324,7 +337,17 @@ export default function ChartDrawingLayer({
       setIsBrushing(false);
       setBrushPoints([]);
     }
-  };
+  }, [dragState, dragPreview, isBrushing, brushPoints, drawings, onCommitDrawings]);
+
+  const mouseUpRef = useRef(handleSvgMouseUp);
+  mouseUpRef.current = handleSvgMouseUp;
+
+  React.useEffect(() => {
+    if (!dragState && !isBrushing) return;
+    const onWindowMouseUp = () => mouseUpRef.current();
+    window.addEventListener("mouseup", onWindowMouseUp);
+    return () => window.removeEventListener("mouseup", onWindowMouseUp);
+  }, [dragState, isBrushing]);
 
   const handleSvgClick = (e: React.MouseEvent<SVGSVGElement>) => {
     if (didDragRef.current) {
@@ -406,15 +429,15 @@ export default function ChartDrawingLayer({
       };
 
       if (activeTool === "long_position") {
-        const risk = Math.max(Math.abs(pt1.price - pt2.price), pt1.price * 0.002);
+        const risk = Math.max(Math.abs(pt1.price - pt2.price), pt1.price * 0.0001);
         newDrawing.stopLossPrice = pt2.price < pt1.price ? pt2.price : pt1.price - risk;
         newDrawing.takeProfitPrice = pt1.price + risk * 2;
       } else if (activeTool === "short_position") {
-        const risk = Math.max(Math.abs(pt2.price - pt1.price), pt1.price * 0.002);
+        const risk = Math.max(Math.abs(pt2.price - pt1.price), pt1.price * 0.0001);
         newDrawing.stopLossPrice = pt2.price > pt1.price ? pt2.price : pt1.price + risk;
         newDrawing.takeProfitPrice = pt1.price - risk * 2;
       } else if (activeTool === "parallel_channel") {
-        const defaultOff = Math.max(Math.abs(pt2.price - pt1.price) * 0.4, pt1.price * 0.0015);
+        const defaultOff = Math.max(Math.abs(pt2.price - pt1.price) * 0.4, pt1.price * 0.0001);
         newDrawing.channelOffsetPrice = defaultOff;
       }
 
@@ -428,10 +451,15 @@ export default function ChartDrawingLayer({
 
   // Clear selection when user clicks empty chart area in cursor/crosshair mode
   React.useEffect(() => {
-    if (clearSelectionTick && clearSelectionTick > 0 && !isDrawingMode) {
+    if (clearSelectionTick && clearSelectionTick > 0 && !isDrawingModeRef.current) {
       setSelectedId(null);
     }
-  }, [clearSelectionTick, isDrawingMode]);
+  }, [clearSelectionTick]);
+
+  // Reset drag state whenever tool changes so clicks are never swallowed
+  React.useEffect(() => {
+    didDragRef.current = false;
+  }, [activeTool]);
 
   // Keyboard delete selected drawing
   React.useEffect(() => {
@@ -460,31 +488,49 @@ export default function ChartDrawingLayer({
   // Include live draft preview for 2-point tools
   const allToRender: (DrawingObject & { isDraft?: boolean })[] = [...renderedDrawings];
   if (draftPoints.length === 1 && hoverPoint && isDrawingMode) {
-    allToRender.push({
+    const pt1 = draftPoints[0];
+    const pt2 = hoverPoint;
+    const draftObj: DrawingObject & { isDraft?: boolean } = {
       id: "__draft__",
       type: activeTool,
-      points: [draftPoints[0], hoverPoint],
+      points: [pt1, pt2],
       color: "#F59E0B",
       lineWidth: 1.5,
       isDraft: true,
-    });
+    };
+    if (activeTool === "long_position") {
+      const risk = Math.max(Math.abs(pt1.price - pt2.price), pt1.price * 0.0001);
+      draftObj.stopLossPrice = pt2.price < pt1.price ? pt2.price : pt1.price - risk;
+      draftObj.takeProfitPrice = pt1.price + risk * 2;
+    } else if (activeTool === "short_position") {
+      const risk = Math.max(Math.abs(pt2.price - pt1.price), pt1.price * 0.0001);
+      draftObj.stopLossPrice = pt2.price > pt1.price ? pt2.price : pt1.price + risk;
+      draftObj.takeProfitPrice = pt1.price - risk * 2;
+    } else if (activeTool === "parallel_channel") {
+      draftObj.channelOffsetPrice = Math.max(Math.abs(pt2.price - pt1.price) * 0.4, pt1.price * 0.0001);
+    }
+    allToRender.push(draftObj);
   }
 
   const selectedDrawing = renderedDrawings.find((d) => d.id === selectedId) || null;
 
   const renderShape = (draw: DrawingObject & { isDraft?: boolean }) => {
     if (draw.hidden) return null;
-    const isSelected = draw.id === selectedId && !draw.isDraft;
+    const isSelected = draw.id === selectedId && !draw.isDraft && !isDrawingMode;
     const sw = draw.lineWidth || 2;
-    const hitStroke = {
-      stroke: "transparent",
-      strokeWidth: 12,
-      className: "cursor-move pointer-events-auto",
+    const shapeDragProps = {
+      className: shapeInteractiveClass,
       onMouseDown: (e: React.MouseEvent) => startDrag(e, draw, "move"),
       onClick: (e: React.MouseEvent) => {
+        if (isDrawingMode) return;
         e.stopPropagation();
         setSelectedId(draw.id);
       },
+    };
+    const hitStroke = {
+      stroke: "transparent",
+      strokeWidth: 12,
+      ...shapeDragProps,
     };
 
     const renderHandle = (
@@ -493,7 +539,7 @@ export default function ChartDrawingLayer({
       key: "p0" | "p1" | "channel" | "sl" | "tp",
       color = "#E8EDF5"
     ) => {
-      if (!isSelected || drawingsLocked || draw.locked) return null;
+      if (!isSelected || isDrawingMode || drawingsLocked || draw.locked) return null;
       return (
         <circle
           key={`h-${key}`}
@@ -514,11 +560,11 @@ export default function ChartDrawingLayer({
       const c = pointToCoords(draw.points[0]);
       if (!c) return null;
       return (
-        <g key={draw.id} opacity={draw.isDraft ? 0.65 : 1}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type} opacity={draw.isDraft ? 0.65 : 1}>
           <line x1={0} y1={c.y} x2="100%" y2={c.y} stroke={draw.color} strokeWidth={sw} strokeDasharray="4 4" />
           <line x1={0} y1={c.y} x2="100%" y2={c.y} {...hitStroke} />
-          <rect x={8} y={c.y - 10} width={88} height={18} fill="#10141D" stroke={draw.color} strokeWidth={1} rx={2} />
-          <text x={14} y={c.y + 3} fill={draw.color} fontSize={10} fontFamily="monospace" fontWeight="bold">
+          <rect x={8} y={c.y - 10} width={88} height={18} fill="#10141D" stroke={draw.color} strokeWidth={1} rx={2} className="pointer-events-none" />
+          <text x={14} y={c.y + 3} fill={draw.color} fontSize={10} fontFamily="monospace" fontWeight="bold" className="pointer-events-none select-none">
             {draw.points[0].price.toFixed(digits)}
           </text>
           {renderHandle(60, c.y, "p0", draw.color)}
@@ -530,7 +576,7 @@ export default function ChartDrawingLayer({
       const c = pointToCoords(draw.points[0]);
       if (!c) return null;
       return (
-        <g key={draw.id}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type}>
           <line x1={c.x} y1={0} x2={c.x} y2="100%" stroke={draw.color} strokeWidth={sw} strokeDasharray="4 4" />
           <line x1={c.x} y1={0} x2={c.x} y2="100%" {...hitStroke} />
           {renderHandle(c.x, c.y, "p0", draw.color)}
@@ -544,9 +590,11 @@ export default function ChartDrawingLayer({
       return (
         <g
           key={draw.id}
-          className="cursor-move pointer-events-auto"
-          onMouseDown={(e) => startDrag(e, draw, "move")}
+          data-drawing-id={draw.id}
+          data-drawing-type={draw.type}
+          {...shapeDragProps}
           onDoubleClick={(e) => {
+            if (isDrawingMode) return;
             e.stopPropagation();
             setEditingTextId(draw.id);
             setTextInputVal(draw.text || "Note");
@@ -579,8 +627,20 @@ export default function ChartDrawingLayer({
         })
         .filter(Boolean)
         .join(" ");
+      const firstCoord = pointToCoords(draw.points[0]);
       return (
-        <g key={draw.id}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type}>
+          {isSelected && (
+            <polyline
+              points={ptsStr}
+              fill="none"
+              stroke="#E53935"
+              strokeWidth={sw + 4}
+              strokeOpacity={0.35}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
           <polyline
             points={ptsStr}
             fill="none"
@@ -590,6 +650,7 @@ export default function ChartDrawingLayer({
             strokeLinejoin="round"
           />
           <polyline points={ptsStr} fill="none" {...hitStroke} />
+          {firstCoord && renderHandle(firstCoord.x, firstCoord.y, "p0", draw.color)}
         </g>
       );
     }
@@ -601,7 +662,7 @@ export default function ChartDrawingLayer({
 
     if (draw.type === "trendline") {
       return (
-        <g key={draw.id} opacity={draw.isDraft ? 0.65 : 1}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type} opacity={draw.isDraft ? 0.65 : 1}>
           <line x1={pt1.x} y1={pt1.y} x2={pt2.x} y2={pt2.y} stroke={draw.color} strokeWidth={sw} />
           <line x1={pt1.x} y1={pt1.y} x2={pt2.x} y2={pt2.y} {...hitStroke} />
           {renderHandle(pt1.x, pt1.y, "p0", draw.color)}
@@ -617,7 +678,7 @@ export default function ChartDrawingLayer({
       const rx = pt1.x + (dx / len) * 3000;
       const ry = pt1.y + (dy / len) * 3000;
       return (
-        <g key={draw.id} opacity={draw.isDraft ? 0.65 : 1}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type} opacity={draw.isDraft ? 0.65 : 1}>
           <line x1={pt1.x} y1={pt1.y} x2={rx} y2={ry} stroke={draw.color} strokeWidth={sw} />
           <line x1={pt1.x} y1={pt1.y} x2={rx} y2={ry} {...hitStroke} />
           {renderHandle(pt1.x, pt1.y, "p0", draw.color)}
@@ -635,7 +696,7 @@ export default function ChartDrawingLayer({
       const ex = pt2.x + (dx / len) * 3000;
       const ey = pt2.y + (dy / len) * 3000;
       return (
-        <g key={draw.id} opacity={draw.isDraft ? 0.65 : 1}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type} opacity={draw.isDraft ? 0.65 : 1}>
           <line x1={sx} y1={sy} x2={ex} y2={ey} stroke={draw.color} strokeWidth={sw} strokeDasharray="6 3" />
           <line x1={sx} y1={sy} x2={ex} y2={ey} {...hitStroke} />
           {renderHandle(pt1.x, pt1.y, "p0", draw.color)}
@@ -647,7 +708,7 @@ export default function ChartDrawingLayer({
     if (draw.type === "arrow") {
       const markerId = `arrowhead-${(draw.color || "#F59E0B").replace("#", "")}`;
       return (
-        <g key={draw.id} opacity={draw.isDraft ? 0.65 : 1}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type} opacity={draw.isDraft ? 0.65 : 1}>
           <line
             x1={pt1.x}
             y1={pt1.y}
@@ -673,16 +734,11 @@ export default function ChartDrawingLayer({
       const y2b = p2Off ? p2Off.y : pt2.y + dyPx;
 
       return (
-        <g key={draw.id} opacity={draw.isDraft ? 0.65 : 1}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type} opacity={draw.isDraft ? 0.65 : 1}>
           <polygon
             points={`${pt1.x},${pt1.y} ${pt2.x},${pt2.y} ${pt2.x},${y2b} ${pt1.x},${y1b}`}
             fill={`${draw.color}18`}
-            className="cursor-move pointer-events-auto"
-            onMouseDown={(e) => startDrag(e, draw, "move")}
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedId(draw.id);
-            }}
+            {...shapeDragProps}
           />
           <line x1={pt1.x} y1={pt1.y} x2={pt2.x} y2={pt2.y} stroke={draw.color} strokeWidth={sw} />
           <line x1={pt1.x} y1={y1b} x2={pt2.x} y2={y2b} stroke={draw.color} strokeWidth={sw} />
@@ -708,7 +764,7 @@ export default function ChartDrawingLayer({
       const w = Math.max(4, Math.abs(pt2.x - pt1.x));
       const h = Math.max(4, Math.abs(pt2.y - pt1.y));
       return (
-        <g key={draw.id} opacity={draw.isDraft ? 0.65 : 1}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type} opacity={draw.isDraft ? 0.65 : 1}>
           <rect
             x={x}
             y={y}
@@ -716,13 +772,8 @@ export default function ChartDrawingLayer({
             height={h}
             fill={`${draw.color}20`}
             stroke={draw.color}
-            strokeWidth={1.5}
-            className="cursor-move pointer-events-auto"
-            onMouseDown={(e) => startDrag(e, draw, "move")}
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedId(draw.id);
-            }}
+            strokeWidth={isSelected ? 2 : 1.5}
+            {...shapeDragProps}
           />
           {renderHandle(pt1.x, pt1.y, "p0", draw.color)}
           {renderHandle(pt2.x, pt2.y, "p1", draw.color)}
@@ -736,7 +787,7 @@ export default function ChartDrawingLayer({
       const rx = Math.max(8, Math.abs(pt2.x - pt1.x) / 2);
       const ry = Math.max(8, Math.abs(pt2.y - pt1.y) / 2);
       return (
-        <g key={draw.id} opacity={draw.isDraft ? 0.65 : 1}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type} opacity={draw.isDraft ? 0.65 : 1}>
           <ellipse
             cx={cx}
             cy={cy}
@@ -745,12 +796,7 @@ export default function ChartDrawingLayer({
             fill={`${draw.color}20`}
             stroke={draw.color}
             strokeWidth={sw}
-            className="cursor-move pointer-events-auto"
-            onMouseDown={(e) => startDrag(e, draw, "move")}
-            onClick={(e) => {
-              e.stopPropagation();
-              setSelectedId(draw.id);
-            }}
+            {...shapeDragProps}
           />
           {renderHandle(pt1.x, pt1.y, "p0", draw.color)}
           {renderHandle(pt2.x, pt2.y, "p1", draw.color)}
@@ -774,7 +820,7 @@ export default function ChartDrawingLayer({
       const leftX = Math.min(pt1.x, pt2.x);
       const rightX = Math.max(pt1.x, pt2.x, leftX + 140);
       return (
-        <g key={draw.id} opacity={draw.isDraft ? 0.65 : 1}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type} opacity={draw.isDraft ? 0.65 : 1}>
           <line x1={pt1.x} y1={pt1.y} x2={pt2.x} y2={pt2.y} stroke={draw.color} strokeWidth={1} strokeDasharray="3 3" />
           {levels.map((lvl) => {
             const price = p1 + diff * lvl.ratio;
@@ -785,7 +831,7 @@ export default function ChartDrawingLayer({
               <g key={lvl.ratio}>
                 <line x1={leftX} y1={y} x2={rightX} y2={y} stroke={col} strokeWidth={1} strokeDasharray={lvl.ratio === 0.618 ? "none" : "2 2"} />
                 <line x1={leftX} y1={y} x2={rightX} y2={y} {...hitStroke} />
-                <text x={leftX + 4} y={y - 3} fill={col} fontSize={9} fontFamily="monospace">
+                <text x={leftX + 4} y={y - 3} fill={col} fontSize={9} fontFamily="monospace" className="pointer-events-none select-none">
                   {lvl.label} ({price.toFixed(digits)})
                 </text>
               </g>
@@ -809,25 +855,26 @@ export default function ChartDrawingLayer({
       ];
       const leftX = Math.min(pt1.x, pt2.x);
       const rightX = Math.max(pt1.x, pt2.x, leftX + 160);
+      const extCol = draw.color || "#16C784";
       return (
-        <g key={draw.id} opacity={draw.isDraft ? 0.65 : 1}>
-          <line x1={pt1.x} y1={pt1.y} x2={pt2.x} y2={pt2.y} stroke="#16C784" strokeWidth={1} strokeDasharray="3 3" />
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type} opacity={draw.isDraft ? 0.65 : 1}>
+          <line x1={pt1.x} y1={pt1.y} x2={pt2.x} y2={pt2.y} stroke={extCol} strokeWidth={1} strokeDasharray="3 3" />
           {extLevels.map((lvl) => {
             const price = p2 > p1 ? p2 + diff * (lvl.ratio - 1) : p2 - diff * (lvl.ratio - 1);
             const y = mainSeriesRef.current?.priceToCoordinate(price);
             if (y === null || y === undefined) return null;
             return (
               <g key={lvl.ratio}>
-                <line x1={leftX} y1={y} x2={rightX} y2={y} stroke="#16C784" strokeWidth={1} strokeDasharray="3 3" />
+                <line x1={leftX} y1={y} x2={rightX} y2={y} stroke={extCol} strokeWidth={1} strokeDasharray="3 3" />
                 <line x1={leftX} y1={y} x2={rightX} y2={y} {...hitStroke} />
-                <text x={leftX + 4} y={y - 3} fill="#16C784" fontSize={9} fontFamily="monospace">
+                <text x={leftX + 4} y={y - 3} fill={extCol} fontSize={9} fontFamily="monospace" className="pointer-events-none select-none">
                   Ext {lvl.label}: {price.toFixed(digits)}
                 </text>
               </g>
             );
           })}
-          {renderHandle(pt1.x, pt1.y, "p0", "#16C784")}
-          {renderHandle(pt2.x, pt2.y, "p1", "#16C784")}
+          {renderHandle(pt1.x, pt1.y, "p0", extCol)}
+          {renderHandle(pt2.x, pt2.y, "p1", extCol)}
         </g>
       );
     }
@@ -837,24 +884,24 @@ export default function ChartDrawingLayer({
       const pct = draw.points[0].price > 0 ? (priceDelta / draw.points[0].price) * 100 : 0;
       const minY = Math.min(pt1.y, pt2.y);
       const h = Math.max(2, Math.abs(pt2.y - pt1.y));
+      const boxCol = draw.color || "#3B82F6";
       return (
-        <g key={draw.id}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type}>
           <rect
             x={Math.min(pt1.x, pt2.x)}
             y={minY}
             width={Math.max(50, Math.abs(pt2.x - pt1.x))}
             height={h}
-            fill="rgba(59, 130, 246, 0.14)"
-            stroke="#3B82F6"
-            strokeWidth={1}
-            className="cursor-move pointer-events-auto"
-            onMouseDown={(e) => startDrag(e, draw, "move")}
+            fill={`${boxCol}24`}
+            stroke={boxCol}
+            strokeWidth={isSelected ? 2 : 1}
+            {...shapeDragProps}
           />
-          <text x={Math.min(pt1.x, pt2.x) + 6} y={minY + 14} fill="#E8EDF5" fontSize={10} fontFamily="monospace" fontWeight="bold">
+          <text x={Math.min(pt1.x, pt2.x) + 6} y={minY + 14} fill="#E8EDF5" fontSize={10} fontFamily="monospace" fontWeight="bold" className="pointer-events-none select-none">
             {priceDelta >= 0 ? "+" : ""}{priceDelta.toFixed(digits)} ({pct.toFixed(2)}%)
           </text>
-          {renderHandle(pt1.x, pt1.y, "p0", "#3B82F6")}
-          {renderHandle(pt2.x, pt2.y, "p1", "#3B82F6")}
+          {renderHandle(pt1.x, pt1.y, "p0", boxCol)}
+          {renderHandle(pt2.x, pt2.y, "p1", boxCol)}
         </g>
       );
     }
@@ -864,25 +911,25 @@ export default function ChartDrawingLayer({
       const w = Math.max(4, Math.abs(pt2.x - pt1.x));
       const secDelta = Math.abs(draw.points[1].time - draw.points[0].time);
       const bars = Math.max(1, Math.round(secDelta / intervalSec));
+      const boxCol = draw.color || "#3B82F6";
       return (
-        <g key={draw.id}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type}>
           <rect
             x={minX}
             y={0}
             width={w}
             height="100%"
-            fill="rgba(59, 130, 246, 0.08)"
-            stroke="#3B82F6"
-            strokeWidth={1}
+            fill={`${boxCol}14`}
+            stroke={boxCol}
+            strokeWidth={isSelected ? 2 : 1}
             strokeDasharray="4 2"
-            className="cursor-move pointer-events-auto"
-            onMouseDown={(e) => startDrag(e, draw, "move")}
+            {...shapeDragProps}
           />
-          <text x={minX + 6} y={24} fill="#3B82F6" fontSize={10} fontFamily="monospace" fontWeight="bold">
+          <text x={minX + 6} y={24} fill={boxCol} fontSize={10} fontFamily="monospace" fontWeight="bold" className="pointer-events-none select-none">
             {bars} Bars ({Math.round(secDelta / 60)}m)
           </text>
-          {renderHandle(pt1.x, pt1.y, "p0", "#3B82F6")}
-          {renderHandle(pt2.x, pt2.y, "p1", "#3B82F6")}
+          {renderHandle(pt1.x, pt1.y, "p0", boxCol)}
+          {renderHandle(pt2.x, pt2.y, "p1", boxCol)}
         </g>
       );
     }
@@ -896,27 +943,27 @@ export default function ChartDrawingLayer({
       const pct = draw.points[0].price > 0 ? (priceDelta / draw.points[0].price) * 100 : 0;
       const secDelta = Math.abs(draw.points[1].time - draw.points[0].time);
       const bars = Math.max(1, Math.round(secDelta / intervalSec));
+      const boxCol = draw.color || "#3B82F6";
       return (
-        <g key={draw.id}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type}>
           <rect
             x={x}
             y={y}
             width={w}
             height={h}
-            fill="rgba(59, 130, 246, 0.16)"
-            stroke="#3B82F6"
-            strokeWidth={1.5}
-            className="cursor-move pointer-events-auto"
-            onMouseDown={(e) => startDrag(e, draw, "move")}
+            fill={`${boxCol}28`}
+            stroke={boxCol}
+            strokeWidth={isSelected ? 2 : 1.5}
+            {...shapeDragProps}
           />
-          <text x={x + 6} y={y + 14} fill="#E8EDF5" fontSize={9} fontFamily="monospace" fontWeight="bold">
+          <text x={x + 6} y={y + 14} fill="#E8EDF5" fontSize={9} fontFamily="monospace" fontWeight="bold" className="pointer-events-none select-none">
             {priceDelta >= 0 ? "+" : ""}{priceDelta.toFixed(digits)} ({pct.toFixed(2)}%)
           </text>
-          <text x={x + 6} y={y + 26} fill="#8B95A7" fontSize={9} fontFamily="monospace">
+          <text x={x + 6} y={y + 26} fill="#8B95A7" fontSize={9} fontFamily="monospace" className="pointer-events-none select-none">
             {bars} Bars | {Math.round(secDelta / 60)}m
           </text>
-          {renderHandle(pt1.x, pt1.y, "p0", "#3B82F6")}
-          {renderHandle(pt2.x, pt2.y, "p1", "#3B82F6")}
+          {renderHandle(pt1.x, pt1.y, "p0", boxCol)}
+          {renderHandle(pt2.x, pt2.y, "p1", boxCol)}
         </g>
       );
     }
@@ -931,47 +978,75 @@ export default function ChartDrawingLayer({
       const tpY = mainSeriesRef.current?.priceToCoordinate(tpPrice);
       if (slY === null || tpY === null || slY === undefined || tpY === undefined) return null;
 
+      const leftX = Math.min(pt1.x, pt2.x);
       const boxW = Math.max(140, Math.abs(pt2.x - pt1.x));
       const risk = Math.abs(draw.points[0].price - slPrice);
       const reward = Math.abs(tpPrice - draw.points[0].price);
       const rr = risk > 0 ? (reward / risk).toFixed(2) : "0.00";
 
       return (
-        <g key={draw.id}>
+        <g key={draw.id} data-drawing-id={draw.id} data-drawing-type={draw.type}>
           <rect
-            x={pt1.x}
+            x={leftX}
             y={Math.min(pt1.y, tpY)}
             width={boxW}
             height={Math.max(2, Math.abs(pt1.y - tpY))}
             fill="rgba(22, 199, 132, 0.18)"
             stroke="#16C784"
-            strokeWidth={1}
-            className="cursor-move pointer-events-auto"
-            onMouseDown={(e) => startDrag(e, draw, "move")}
+            strokeWidth={isSelected ? 1.5 : 1}
+            {...shapeDragProps}
           />
           <rect
-            x={pt1.x}
+            x={leftX}
             y={Math.min(pt1.y, slY)}
             width={boxW}
             height={Math.max(2, Math.abs(pt1.y - slY))}
             fill="rgba(234, 57, 67, 0.18)"
             stroke="#EA3943"
-            strokeWidth={1}
-            className="cursor-move pointer-events-auto"
-            onMouseDown={(e) => startDrag(e, draw, "move")}
+            strokeWidth={isSelected ? 1.5 : 1}
+            {...shapeDragProps}
           />
-          <text x={pt1.x + 6} y={pt1.y - 4} fill="#E8EDF5" fontSize={10} fontFamily="monospace" fontWeight="bold">
+          <text x={leftX + 6} y={pt1.y - 4} fill="#E8EDF5" fontSize={10} fontFamily="monospace" fontWeight="bold" className="pointer-events-none select-none">
             {isLong ? "LONG" : "SHORT"} R:R {rr}
           </text>
           {renderHandle(pt1.x, pt1.y, "p0", "#E8EDF5")}
-          {renderHandle(pt1.x + boxW, slY, "sl", "#EA3943")}
-          {renderHandle(pt1.x + boxW, tpY, "tp", "#16C784")}
+          {renderHandle(leftX + boxW, pt1.y, "p1", "#E8EDF5")}
+          {renderHandle(leftX + boxW, slY, "sl", "#EA3943")}
+          {renderHandle(leftX + boxW, tpY, "tp", "#16C784")}
         </g>
       );
     }
 
     return null;
   };
+
+  const saveTextModal = () => {
+    if (!textModalPoint) return;
+    const clean = textInputVal.trim();
+    if (clean) {
+      if (editingTextId) {
+        onCommitDrawings(
+          drawings.map((d) => (d.id === editingTextId ? { ...d, text: clean } : d))
+        );
+      } else {
+        onCommitDrawings([
+          ...drawings,
+          {
+            id: `draw-${Date.now()}`,
+            type: "text",
+            points: [textModalPoint],
+            color: "#E8EDF5",
+            text: clean,
+          },
+        ]);
+      }
+    }
+    setTextModalPoint(null);
+    setEditingTextId(null);
+    onToolComplete?.();
+  };
+
+  const hiddenCount = drawings.filter((d) => d.hidden).length;
 
   return (
     <>
@@ -980,6 +1055,7 @@ export default function ChartDrawingLayer({
         onMouseDown={handleSvgMouseDown}
         onMouseMove={handleSvgMouseMove}
         onMouseUp={handleSvgMouseUp}
+        data-testid="chart-drawing-svg"
         className={`absolute inset-0 w-full h-full ${
           isDrawingMode || dragState ? "pointer-events-auto cursor-crosshair" : "pointer-events-none"
         } ${drawingsHidden ? "hidden" : "block"}`}
@@ -1021,14 +1097,32 @@ export default function ChartDrawingLayer({
         {allToRender.map(renderShape)}
       </svg>
 
+      {/* Hidden individual drawings restore pill */}
+      {hiddenCount > 0 && !drawingsHidden && !selectedDrawing && (
+        <button
+          onClick={() =>
+            onCommitDrawings(drawings.map((d) => (d.hidden ? { ...d, hidden: false } : d)))
+          }
+          onMouseDown={(e) => e.stopPropagation()}
+          className="absolute top-9 right-3 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#10141D] border border-[#242B38] hover:border-accent text-[#8B95A7] hover:text-[#E8EDF5] font-mono text-[10px]"
+          title="Restore hidden drawings"
+        >
+          <Eye className="w-3 h-3 text-accent" />
+          <span>{hiddenCount} hidden · Show</span>
+        </button>
+      )}
+
       {/* Selected Drawing Floating Toolbar */}
-      {selectedDrawing && !drawingsHidden && (
+      {selectedDrawing && !isDrawingMode && !drawingsHidden && !selectedDrawing.hidden && (
         <div
+          data-testid="selected-drawing-toolbar"
           className="absolute top-9 right-3 z-30 flex items-center gap-1.5 px-2 py-1 rounded bg-[#10141D] border border-[#242B38] shadow-xl font-mono text-[10px]"
           onMouseDown={(e) => e.stopPropagation()}
           onClick={(e) => e.stopPropagation()}
         >
-          <span className="text-[#8B95A7] uppercase font-bold">{selectedDrawing.type.replace("_", " ")}</span>
+          <span className="text-[#8B95A7] uppercase font-bold">
+            {selectedDrawing.type.replace("_", " ")}
+          </span>
           {["#F59E0B", "#E53935", "#16C784", "#3B82F6", "#E8EDF5"].map((col) => (
             <button
               key={col}
@@ -1042,6 +1136,19 @@ export default function ChartDrawingLayer({
               title={`Color ${col}`}
             />
           ))}
+          {selectedDrawing.type === "text" && (
+            <button
+              onClick={() => {
+                setEditingTextId(selectedDrawing.id);
+                setTextInputVal(selectedDrawing.text || "Note");
+                setTextModalPoint(selectedDrawing.points[0]);
+              }}
+              className="p-1 rounded hover:bg-[#151A24] text-[#8B95A7] hover:text-[#E8EDF5]"
+              title="Edit Text"
+            >
+              <Edit3 className="w-3 h-3" />
+            </button>
+          )}
           <button
             onClick={() =>
               onCommitDrawings(
@@ -1056,13 +1163,14 @@ export default function ChartDrawingLayer({
             {selectedDrawing.locked ? <Lock className="w-3 h-3 text-trade-warn" /> : <Unlock className="w-3 h-3" />}
           </button>
           <button
-            onClick={() =>
+            onClick={() => {
               onCommitDrawings(
                 drawings.map((d) =>
                   d.id === selectedDrawing.id ? { ...d, hidden: true } : d
                 )
-              )
-            }
+              );
+              setSelectedId(null);
+            }}
             className="p-1 rounded hover:bg-[#151A24] text-[#8B95A7] hover:text-[#E8EDF5]"
             title="Hide Drawing"
           >
@@ -1083,7 +1191,11 @@ export default function ChartDrawingLayer({
 
       {/* Inline Text Annotation Modal */}
       {textModalPoint && (
-        <div className="absolute inset-0 z-40 bg-black/50 flex items-center justify-center p-4">
+        <div
+          className="absolute inset-0 z-40 bg-black/50 flex items-center justify-center p-4"
+          onMouseDown={(e) => e.stopPropagation()}
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="bg-[#10141D] border border-[#242B38] rounded p-3 w-72 space-y-3 font-mono text-xs shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#242B38] pb-1.5">
               <span className="font-bold text-[#E8EDF5] uppercase text-[11px]">
@@ -1103,6 +1215,15 @@ export default function ChartDrawingLayer({
               type="text"
               value={textInputVal}
               onChange={(e) => setTextInputVal(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  saveTextModal();
+                } else if (e.key === "Escape") {
+                  setTextModalPoint(null);
+                  setEditingTextId(null);
+                }
+              }}
               autoFocus
               className="w-full bg-[#151A24] border border-[#242B38] rounded px-2.5 py-1.5 text-[#E8EDF5] text-xs focus:outline-none focus:border-accent"
               placeholder="Enter annotation text..."
@@ -1118,32 +1239,7 @@ export default function ChartDrawingLayer({
                 Cancel
               </button>
               <button
-                onClick={() => {
-                  const clean = textInputVal.trim();
-                  if (clean) {
-                    if (editingTextId) {
-                      onCommitDrawings(
-                        drawings.map((d) =>
-                          d.id === editingTextId ? { ...d, text: clean } : d
-                        )
-                      );
-                    } else {
-                      onCommitDrawings([
-                        ...drawings,
-                        {
-                          id: `draw-${Date.now()}`,
-                          type: "text",
-                          points: [textModalPoint],
-                          color: "#E8EDF5",
-                          text: clean,
-                        },
-                      ]);
-                    }
-                  }
-                  setTextModalPoint(null);
-                  setEditingTextId(null);
-                  onToolComplete?.();
-                }}
+                onClick={saveTextModal}
                 className="btn-primary px-3 py-1 text-[11px] flex items-center gap-1"
               >
                 <Check className="w-3 h-3" />

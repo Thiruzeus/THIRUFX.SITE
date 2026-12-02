@@ -75,11 +75,28 @@ Built with Next.js 14, TypeScript, and Tailwind CSS following the precision desi
 - Embedded floating co-pilot accessible across all portal screens.
 - Context-aware intelligence for trade risk calculations, journal performance audits, and Pine Script syntax generation.
 
-### Backend APIs
-- `GET /api/instruments` — Multi-asset pricing and quote feed.
-- `POST /api/orders` — Paper execution order placement endpoint.
-- `POST /api/ai` — Natural-language trading analytics and lot sizing endpoint.
-- `src/server/websocket-feed.ts` — Standalone Node.js WebSocket streaming daemon.
+### Backend APIs & Cloudflare Worker (`backend-worker/`)
+- `backend-worker/` — Production Cloudflare Worker + Cloudflare D1 serverless backend:
+  - PBKDF2-SHA256 authentication, HMAC-SHA256 signed session tokens, and server-enforced RBAC (`/api/auth/*`, `/api/admin/*`).
+  - Hashed Developer API Key management (`/api/keys`, `/api/keys/revoke`, `/api/keys/verify`).
+  - Cloud sync for Journal entries & screenshots (`/api/journal`), Chart Drawings (`/api/drawings`), Watchlists (`/api/watchlists`), Paper Positions/Orders (`/api/paper`), and Price Alerts (`/api/alerts`).
+  - Server-side AI proxy (`/api/ai`) with `OPENAI_API_KEY` / `GEMINI_API_KEY` Worker secret support and deterministic fallback when unconfigured.
+- When `NEXT_PUBLIC_API_BASE_URL` is not configured, the static export gracefully falls back to `localStorage` and browser WebCrypto.
+
+### CI/CD Deployment (`.github/workflows/deploy.yml`)
+Configure GitHub repository secrets for automated Cloudflare Pages deployment on push to `main`:
+- `CLOUDFLARE_API_TOKEN` — Cloudflare API token with Pages Edit (+ Workers/D1 Edit if deploying `backend-worker/`)
+- `CLOUDFLARE_ACCOUNT_ID` — Cloudflare Account ID
+- Optional Variable: `NEXT_PUBLIC_API_BASE_URL` — Deployed `backend-worker` URL
+
+```bash
+# Build static export & generate deploy_ready/ (rewriting _next -> next_assets)
+npm run build
+npm run prepare:deploy
+
+# Run unit & Worker D1 integration tests
+npm test
+```
 
 ---
 
@@ -107,5 +124,5 @@ Default local port: `http://localhost:3000`
 
 ---
 
-## 4. Role Testing
-Use the top persistent **Role Switcher Bar** to toggle between **Visitor**, **Free Member**, **Pro Trader**, and **Platform Admin** with 1 click to test permissions across all portals.
+## 4. Access Control & RBAC
+Admin access (`/admin/*`) is enforced server-side via the Cloudflare Worker + D1 backend (`role === "admin"` verified from HMAC-SHA256 session tokens). Client-side admin privilege bypass is disabled.

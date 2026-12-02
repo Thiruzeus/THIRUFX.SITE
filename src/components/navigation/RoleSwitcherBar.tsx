@@ -9,8 +9,8 @@ export default function RoleSwitcherBar() {
   const { user, setAiDrawerOpen, biQuoteStatus } = usePlatform();
 
   return (
-    <div className="bg-[#0B0E14] border-b border-[#242B38] text-xs py-1 px-4 text-[#8B95A7] select-none z-50">
-      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+    <div className="bg-[#0B0E14] border-b border-[#242B38] text-xs py-1 px-2 sm:px-4 text-[#8B95A7] select-none z-50 max-w-full overflow-x-hidden">
+      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 sm:gap-3">
         {/* Left: Feed Status & Connections Hub Link */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 font-mono text-[11px]">

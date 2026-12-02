@@ -17,6 +17,7 @@
 import { NormalizedQuote } from "./biquote-provider";
 import { CandleData } from "./market-data-service";
 import { calculateEMA, calculateRSI } from "@/utils/indicators";
+import { apiClient } from "./api-client";
 
 export type AlertConditionType =
   | "PRICE_CROSSING"
@@ -62,6 +63,7 @@ class AlertsService {
   private history: AlertTriggerEvent[] = [];
   private listeners: Set<() => void> = new Set();
   private triggerListeners: Set<(event: AlertTriggerEvent) => void> = new Set();
+  private cloudSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     if (typeof window !== "undefined") {
@@ -86,8 +88,33 @@ class AlertsService {
     } catch {}
   }
 
+  private scheduleCloudSync() {
+    if (!apiClient.isCloudConfigured() || !apiClient.getToken()) return;
+    if (this.cloudSyncTimer) clearTimeout(this.cloudSyncTimer);
+    this.cloudSyncTimer = setTimeout(() => {
+      apiClient.saveAlerts(this.alerts, this.history).catch(() => {});
+    }, 600);
+  }
+
+  public async hydrateFromCloud(): Promise<boolean> {
+    const remote = await apiClient.getAlerts<MarketAlert, AlertTriggerEvent>();
+    if (remote && Array.isArray(remote.alerts)) {
+      this.alerts = remote.alerts;
+      this.history = remote.history || [];
+      this.save();
+      this.listeners.forEach((cb) => {
+        try {
+          cb();
+        } catch {}
+      });
+      return true;
+    }
+    return false;
+  }
+
   private notify() {
     this.save();
+    this.scheduleCloudSync();
     this.listeners.forEach((cb) => {
       try {
         cb();
@@ -250,7 +277,10 @@ class AlertsService {
       if (triggered) {
         changed = true;
         const evt: AlertTriggerEvent = {
-          id: `ALTEVT-${Date.now().toString().slice(-6)}`,
+          id: `ALTEVT-${Date.now().toString().slice(-6)}-${Math.random()
+            .toString(36)
+            .slice(2, 5)
+            .toUpperCase()}`,
           alertId: alert.id,
           symbol: alert.symbol,
           type: alert.type,

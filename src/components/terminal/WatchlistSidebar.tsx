@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from "react";
 import { usePlatform } from "@/context/PlatformContext";
 import { marketDataService } from "@/services/market-data-service";
 import { BiQuoteSymbolMeta, InstrumentCategory } from "@/services/biquote-provider";
+import { apiClient } from "@/services/api-client";
 import {
   Search,
   Plus,
@@ -105,6 +106,23 @@ export default function WatchlistSidebar({
         }
       }
     } catch {}
+
+    let active = true;
+    apiClient.getWatchlists<WatchlistGroup>().then((remote) => {
+      if (!active || !remote || !Array.isArray(remote.lists) || remote.lists.length === 0) return;
+      setWatchlists(remote.lists);
+      setActiveListId(remote.activeId);
+      try {
+        localStorage.setItem(
+          WATCHLISTS_KEY,
+          JSON.stringify({ lists: remote.lists, activeId: remote.activeId })
+        );
+      } catch {}
+    }).catch(() => {});
+
+    return () => {
+      active = false;
+    };
   }, []);
 
   const persistWatchlists = (lists: WatchlistGroup[], activeId: string) => {
@@ -115,6 +133,7 @@ export default function WatchlistSidebar({
         localStorage.setItem(WATCHLISTS_KEY, JSON.stringify({ lists, activeId }));
       } catch {}
     }
+    apiClient.saveWatchlists(activeId, lists).catch(() => {});
   };
 
   const currentList = useMemo(

@@ -9,6 +9,7 @@
  */
 
 import { biQuoteProvider, NormalizedQuote } from "@/services/biquote-provider";
+import { apiClient } from "@/services/api-client";
 import {
   AccountSummaryMetrics,
   ClosedTradeRecord,
@@ -144,6 +145,7 @@ export class PaperTradingEngine {
   private state: PersistedPaperState;
   private specs: Map<string, ContractSpecification> = new Map();
   private listeners: Set<() => void> = new Set();
+  private cloudSyncTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     this.state = this.createDefaultState(100000);
@@ -202,8 +204,35 @@ export class PaperTradingEngine {
     } catch {}
   }
 
+  private scheduleCloudSync() {
+    if (!apiClient.isCloudConfigured() || !apiClient.getToken()) return;
+    if (this.cloudSyncTimer) clearTimeout(this.cloudSyncTimer);
+    this.cloudSyncTimer = setTimeout(() => {
+      apiClient.savePaperState(this.state).catch(() => {});
+    }, 800);
+  }
+
+  public async hydrateFromCloud(): Promise<boolean> {
+    const remote = await apiClient.getPaperState<Partial<PersistedPaperState>>();
+    if (remote && typeof remote.balance === "number") {
+      this.state = {
+        ...this.createDefaultState(remote.initialBalance || 100000),
+        ...remote,
+      };
+      this.saveToStorage();
+      this.listeners.forEach((cb) => {
+        try {
+          cb();
+        } catch {}
+      });
+      return true;
+    }
+    return false;
+  }
+
   private notify() {
     this.saveToStorage();
+    this.scheduleCloudSync();
     this.listeners.forEach((cb) => {
       try {
         cb();
