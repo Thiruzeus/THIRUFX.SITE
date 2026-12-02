@@ -6,7 +6,7 @@ import { usePlatform } from "@/context/PlatformContext";
 import { Sparkles, ChevronRight, ShieldCheck, Database, Radio } from "lucide-react";
 
 export default function RoleSwitcherBar() {
-  const { user, setAiDrawerOpen } = usePlatform();
+  const { user, setAiDrawerOpen, biQuoteStatus } = usePlatform();
 
   return (
     <div className="bg-[#0B0E14] border-b border-[#242B38] text-xs py-1 px-4 text-[#8B95A7] select-none z-50">
@@ -14,9 +14,17 @@ export default function RoleSwitcherBar() {
         {/* Left: Feed Status & Connections Hub Link */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 font-mono text-[11px]">
-            <span className="w-1.5 h-1.5 rounded-full bg-trade-up"></span>
+            <span
+              className={`w-1.5 h-1.5 rounded-full ${
+                biQuoteStatus.status === "CONNECTED"
+                  ? "bg-trade-up"
+                  : biQuoteStatus.status === "CONNECTING" || biQuoteStatus.status === "RECONNECTING"
+                  ? "bg-trade-warn"
+                  : "bg-trade-down"
+              }`}
+            ></span>
             <span className="text-[#E8EDF5] font-semibold tracking-tight">
-              MARKET DATA: CME GROUP & FX MULTI-SOURCE
+              BIQUOTE SIGNALR: {biQuoteStatus.status}
             </span>
           </div>
           <span className="text-[#242B38] hidden sm:inline">|</span>

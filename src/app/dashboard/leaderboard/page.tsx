@@ -41,7 +41,7 @@ export default function LeaderboardPage() {
       sharpeNum: userSharpeNum,
       sharpe: userSharpeStr,
       trades: totalTrades,
-      xp: `${userDynamicXP.toLocaleString()} XP`,
+      xp: `${userDynamicXP.toLocaleString("en-US")} XP`,
       isUser: true,
     },
     { name: "VortexMacro", returnNum: 12.8, returnRate: "+12.8%", winRate: "71%", sharpeNum: 2.35, sharpe: "2.35", trades: 42, xp: "5,110 XP", isUser: false },

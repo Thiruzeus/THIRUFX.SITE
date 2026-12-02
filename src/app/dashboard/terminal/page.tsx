@@ -1,8 +1,13 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { usePlatform } from "@/context/PlatformContext";
-import TopToolbar, { ChartType, ActiveIndicatorConfig } from "@/components/terminal/TopToolbar";
+import TopToolbar, {
+  ChartType,
+  ChartLayoutType,
+  ActiveIndicatorConfig,
+  ChartSettingsState,
+} from "@/components/terminal/TopToolbar";
 import DrawingToolbar from "@/components/terminal/DrawingToolbar";
 import InteractiveChartEngine from "@/components/terminal/InteractiveChartEngine";
 import WatchlistSidebar from "@/components/terminal/WatchlistSidebar";
@@ -15,106 +20,257 @@ import {
   ChevronRight,
   ChevronDown,
   ChevronUp,
-  PanelLeftClose,
-  PanelLeftOpen,
-  PanelRightClose,
-  PanelRightOpen,
-  PanelBottomClose,
-  PanelBottomOpen,
+  Bell,
+  X,
 } from "lucide-react";
 
+interface PaneConfig {
+  id: string;
+  symbol: string;
+  timeframe: string;
+}
+
+const WORKSPACE_STORAGE_KEY = "thirufx_workspace_prefs_v2";
+
+const DEFAULT_PANES: PaneConfig[] = [
+  { id: "pane-1", symbol: "EURUSD", timeframe: "15m" },
+  { id: "pane-2", symbol: "XAUUSD", timeframe: "15m" },
+  { id: "pane-3", symbol: "BTCUSD", timeframe: "15m" },
+  { id: "pane-4", symbol: "GBPUSD", timeframe: "1h" },
+  { id: "pane-5", symbol: "USDJPY", timeframe: "15m" },
+  { id: "pane-6", symbol: "ETHUSD", timeframe: "15m" },
+  { id: "pane-7", symbol: "XAGUSD", timeframe: "15m" },
+  { id: "pane-8", symbol: "AUDUSD", timeframe: "1h" },
+  { id: "pane-9", symbol: "USDCAD", timeframe: "1h" },
+  { id: "pane-10", symbol: "USDCHF", timeframe: "1h" },
+  { id: "pane-11", symbol: "USTEC", timeframe: "15m" },
+  { id: "pane-12", symbol: "CLUSDT", timeframe: "15m" },
+];
+
+const DEFAULT_INDICATORS: ActiveIndicatorConfig[] = [
+  { id: "ema_9", type: "ema", name: "EMA (9)", enabled: true, visible: true, period: 9, color: "#3B82F6" },
+  { id: "ema_21", type: "ema", name: "EMA (21)", enabled: true, visible: true, period: 21, color: "#16C784" },
+  { id: "sma_50", type: "sma", name: "SMA (50)", enabled: false, visible: true, period: 50, color: "#F59E0B" },
+  { id: "vwap", type: "vwap", name: "VWAP", enabled: false, visible: true, color: "#EC4899" },
+  { id: "bb_20", type: "bb", name: "Bollinger Bands (20, 2)", enabled: false, visible: true, period: 20, multiplier: 2, color: "#6366F1" },
+  { id: "supertrend_10", type: "supertrend", name: "Supertrend (10, 3)", enabled: false, visible: true, period: 10, multiplier: 3, color: "#16C784" },
+  { id: "rsi_14", type: "rsi", name: "RSI (14)", enabled: false, visible: true, period: 14, color: "#A855F7", isPane: true },
+  { id: "macd_12", type: "macd", name: "MACD (12, 26, 9)", enabled: false, visible: true, period: 12, period2: 26, period3: 9, isPane: true },
+  { id: "atr_14", type: "atr", name: "ATR (14)", enabled: false, visible: true, period: 14, color: "#F59E0B", isPane: true },
+  { id: "stoch_14", type: "stoch", name: "Stochastic (14, 3)", enabled: false, visible: true, period: 14, period2: 3, isPane: true },
+];
+
+const DEFAULT_CHART_SETTINGS: ChartSettingsState = {
+  showGrid: true,
+  crosshairLabels: true,
+  autoScale: true,
+  scaleMode: "normal",
+  showVolume: true,
+  showBidAskLines: true,
+};
+
+function getPaneCountForLayout(layout: ChartLayoutType): number {
+  switch (layout) {
+    case "1":
+      return 1;
+    case "2h":
+    case "2v":
+      return 2;
+    case "4":
+      return 4;
+    case "6":
+      return 6;
+    case "8":
+      return 8;
+    case "12":
+      return 12;
+  }
+}
+
 export default function TerminalWorkspacePage() {
-  const { activeSymbol, setActiveSymbol, instruments } = usePlatform();
-  const currentInst = instruments.find((i) => i.symbol === activeSymbol) || instruments[0];
+  const {
+    activeSymbol,
+    setActiveSymbol,
+    instruments,
+    quotes,
+    biQuoteStatus,
+    latestAlertEvent,
+    dismissAlertEvent,
+  } = usePlatform();
 
-  // Workspace configuration states
-  const [timeframe, setTimeframe] = useState<string>("15m");
+  // Multi-chart panes
+  const [panes, setPanes] = useState<PaneConfig[]>(DEFAULT_PANES);
+  const [activePaneId, setActivePaneId] = useState<string>("pane-1");
   const [chartType, setChartType] = useState<ChartType>("candle");
-  const [chartLayout, setChartLayout] = useState<"1" | "2h" | "2v" | "4">("1");
+  const [chartLayout, setChartLayout] = useState<ChartLayoutType>("1");
+  const [syncCrosshair, setSyncCrosshair] = useState(true);
+  const [syncTimeRange, setSyncTimeRange] = useState(true);
+  const [linkSymbol, setLinkSymbol] = useState(false);
 
-  // Drawing tools state
+  // Indicators & Chart settings
+  const [indicators, setIndicators] = useState<ActiveIndicatorConfig[]>(DEFAULT_INDICATORS);
+  const [chartSettings, setChartSettings] = useState<ChartSettingsState>(DEFAULT_CHART_SETTINGS);
+
+  // Drawing tools
   const [activeTool, setActiveTool] = useState<DrawingToolType>("cursor");
-  const [magnetMode, setMagnetMode] = useState<boolean>(false);
-  const [drawingsLocked, setDrawingsLocked] = useState<boolean>(false);
-  const [drawingsHidden, setDrawingsHidden] = useState<boolean>(false);
+  const [magnetMode, setMagnetMode] = useState(false);
+  const [drawingsLocked, setDrawingsLocked] = useState(false);
+  const [drawingsHidden, setDrawingsHidden] = useState(false);
   const clearDrawingsRef = useRef<(() => void) | null>(null);
+  const undoRef = useRef<(() => void) | null>(null);
+  const redoRef = useRef<(() => void) | null>(null);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
 
-  // Indicators state
-  const [indicators, setIndicators] = useState<ActiveIndicatorConfig[]>([
-    { id: "ema9", name: "EMA (9)", enabled: true, period: 9, color: "#3B82F6" },
-    { id: "ema21", name: "EMA (21)", enabled: true, period: 21, color: "#10B981" },
-    { id: "sma50", name: "SMA (50)", enabled: false, period: 50, color: "#F59E0B" },
-    { id: "vwap", name: "VWAP", enabled: true, color: "#EC4899" },
-    { id: "bb", name: "Bollinger Bands (20, 2)", enabled: false, period: 20, color: "#6366F1" },
-    { id: "supertrend", name: "Supertrend (10, 3)", enabled: false, period: 10, multiplier: 3, color: "#10B981" },
-    { id: "rsi", name: "RSI (14)", enabled: false, period: 14, isPane: true },
-    { id: "macd", name: "MACD (12, 26, 9)", enabled: false, period: 12, period2: 26, isPane: true },
-    { id: "atr", name: "ATR (14)", enabled: false, period: 14, isPane: true },
-    { id: "stoch", name: "Stochastic (14, 3)", enabled: false, period: 14, isPane: true },
-  ]);
-
-  // Replay state
-  const [replayActive, setReplayActive] = useState<boolean>(false);
+  // Replay engine
+  const [replayActive, setReplayActive] = useState(false);
+  const [replayPlaying, setReplayPlaying] = useState(false);
+  const [replaySpeed, setReplaySpeed] = useState(1);
   const [replayBarIndex, setReplayBarIndex] = useState<number | null>(null);
+  const [replayTotalBars, setReplayTotalBars] = useState(300);
 
-  // Panel layout toggles (resizable & collapsible)
-  const [showWatchlist, setShowWatchlist] = useState<boolean>(true);
-  const [showRightPanels, setShowRightPanels] = useState<boolean>(true);
-  const [showBottomPanel, setShowBottomPanel] = useState<boolean>(true);
+  // Collapsible & resizable panels
+  const [showWatchlist, setShowWatchlist] = useState(true);
+  const [showRightPanels, setShowRightPanels] = useState(true);
+  const [showBottomPanel, setShowBottomPanel] = useState(true);
+  const [watchlistWidth, setWatchlistWidth] = useState(256);
+  const [rightPanelWidth, setRightPanelWidth] = useState(288);
+  const [bottomPanelHeight, setBottomPanelHeight] = useState(224);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Undo/Redo tracking
-  const [undoStack, setUndoStack] = useState<string[]>([]);
-  const [redoStack, setRedoStack] = useState<string[]>([]);
-
-  // Load saved workspace preferences
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("thirufx_workspace_prefs");
-        if (saved) {
-          const prefs = JSON.parse(saved);
-          if (prefs.timeframe) setTimeframe(prefs.timeframe);
-          if (prefs.chartType) setChartType(prefs.chartType);
-          if (prefs.chartLayout) setChartLayout(prefs.chartLayout);
-          if (prefs.showWatchlist !== undefined) setShowWatchlist(prefs.showWatchlist);
-          if (prefs.showRightPanels !== undefined) setShowRightPanels(prefs.showRightPanels);
-          if (prefs.showBottomPanel !== undefined) setShowBottomPanel(prefs.showBottomPanel);
-        }
-      } catch {}
-    }
-  }, []);
-
-  // Save workspace action
-  const handleSaveWorkspace = () => {
-    if (typeof window !== "undefined") {
-      try {
-        const prefs = {
-          timeframe,
-          chartType,
-          chartLayout,
-          showWatchlist,
-          showRightPanels,
-          showBottomPanel,
-        };
-        localStorage.setItem("thirufx_workspace_prefs", JSON.stringify(prefs));
-        showToast("TradingView workspace preferences saved successfully!");
-      } catch (e) {
-        showToast("Failed to save workspace preferences.");
-      }
-    }
-  };
-
-  const showToast = (msg: string) => {
+  const showToast = useCallback((msg: string) => {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3000);
-  };
+  }, []);
+
+  // Load saved workspace on mount
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const saved = localStorage.getItem(WORKSPACE_STORAGE_KEY);
+      if (saved) {
+        const p = JSON.parse(saved);
+        if (Array.isArray(p.panes) && p.panes.length >= 4) setPanes(p.panes);
+        if (p.activePaneId) setActivePaneId(p.activePaneId);
+        if (p.chartType) setChartType(p.chartType);
+        if (p.chartLayout) setChartLayout(p.chartLayout);
+        if (Array.isArray(p.indicators)) setIndicators(p.indicators);
+        if (p.chartSettings) setChartSettings({ ...DEFAULT_CHART_SETTINGS, ...p.chartSettings });
+        if (p.syncCrosshair !== undefined) setSyncCrosshair(p.syncCrosshair);
+        if (p.syncTimeRange !== undefined) setSyncTimeRange(p.syncTimeRange);
+        if (p.linkSymbol !== undefined) setLinkSymbol(p.linkSymbol);
+        if (p.showWatchlist !== undefined) setShowWatchlist(p.showWatchlist);
+        if (p.showRightPanels !== undefined) setShowRightPanels(p.showRightPanels);
+        if (p.showBottomPanel !== undefined) setShowBottomPanel(p.showBottomPanel);
+        if (typeof p.watchlistWidth === "number") setWatchlistWidth(p.watchlistWidth);
+        if (typeof p.rightPanelWidth === "number") setRightPanelWidth(p.rightPanelWidth);
+        if (typeof p.bottomPanelHeight === "number") setBottomPanelHeight(p.bottomPanelHeight);
+      }
+    } catch {}
+  }, []);
+
+  const handleSaveWorkspace = useCallback(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const payload = {
+        panes,
+        activePaneId,
+        chartType,
+        chartLayout,
+        indicators,
+        chartSettings,
+        syncCrosshair,
+        syncTimeRange,
+        linkSymbol,
+        showWatchlist,
+        showRightPanels,
+        showBottomPanel,
+        watchlistWidth,
+        rightPanelWidth,
+        bottomPanelHeight,
+      };
+      localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(payload));
+      showToast("Workspace layout & indicators saved.");
+    } catch {
+      showToast("Failed to persist workspace settings.");
+    }
+  }, [
+    panes,
+    activePaneId,
+    chartType,
+    chartLayout,
+    indicators,
+    chartSettings,
+    syncCrosshair,
+    syncTimeRange,
+    linkSymbol,
+    showWatchlist,
+    showRightPanels,
+    showBottomPanel,
+    watchlistWidth,
+    rightPanelWidth,
+    bottomPanelHeight,
+    showToast,
+  ]);
+
+  const activePane = panes.find((p) => p.id === activePaneId) || panes[0];
+
+  const handleSelectSymbolForWorkspace = useCallback(
+    (sym: string) => {
+      const upper = sym.toUpperCase().trim();
+      if (!upper) return;
+      setActiveSymbol(upper);
+      setPanes((prev) =>
+        prev.map((p) =>
+          linkSymbol || p.id === activePaneId ? { ...p, symbol: upper } : p
+        )
+      );
+    },
+    [activePaneId, linkSymbol, setActiveSymbol]
+  );
+
+  // Sync external activeSymbol changes (e.g. from BottomTradingPanel position click)
+  useEffect(() => {
+    if (!activeSymbol) return;
+    setPanes((prev) => {
+      const cur = prev.find((p) => p.id === activePaneId);
+      if (cur && cur.symbol === activeSymbol && !linkSymbol) return prev;
+      return prev.map((p) =>
+        linkSymbol || p.id === activePaneId ? { ...p, symbol: activeSymbol } : p
+      );
+    });
+  }, [activeSymbol, activePaneId, linkSymbol]);
+
+  const handleSelectTimeframe = useCallback(
+    (tf: string) => {
+      setPanes((prev) =>
+        prev.map((p) => (p.id === activePaneId ? { ...p, timeframe: tf } : p))
+      );
+    },
+    [activePaneId]
+  );
+
+  // Replay interval timer
+  useEffect(() => {
+    if (!replayActive || !replayPlaying) return;
+    const ms = Math.max(80, Math.round(900 / replaySpeed));
+    const timer = setInterval(() => {
+      setReplayBarIndex((prev) => {
+        const cur = prev ?? 20;
+        if (cur >= replayTotalBars - 1) {
+          setReplayPlaying(false);
+          return cur;
+        }
+        return cur + 1;
+      });
+    }, ms);
+    return () => clearInterval(timer);
+  }, [replayActive, replayPlaying, replaySpeed, replayTotalBars]);
 
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-
       if (e.key === "Escape") {
         setActiveTool("cursor");
       } else if (e.altKey && e.key.toLowerCase() === "t") {
@@ -124,83 +280,191 @@ export default function TerminalWorkspacePage() {
       } else if (e.altKey && e.key.toLowerCase() === "f") {
         setActiveTool("fib_retracement");
       } else if (e.ctrlKey && e.key.toLowerCase() === "z") {
-        handleUndo();
+        undoRef.current?.();
       } else if (e.ctrlKey && e.key.toLowerCase() === "y") {
-        handleRedo();
+        redoRef.current?.();
       }
     };
-
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const handleToggleIndicator = (id: string) => {
-    setIndicators((prev) =>
-      prev.map((ind) => (ind.id === id ? { ...ind, enabled: !ind.enabled } : ind))
-    );
+  // Resizable drag handlers
+  const startResizeWatchlist = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = watchlistWidth;
+    const onMove = (ev: MouseEvent) => {
+      setWatchlistWidth(Math.min(420, Math.max(190, startW + (ev.clientX - startX))));
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
   };
 
-  const handleUpdateIndicator = (id: string, updates: Partial<ActiveIndicatorConfig>) => {
-    setIndicators((prev) =>
-      prev.map((ind) => (ind.id === id ? { ...ind, ...updates } : ind))
-    );
+  const startResizeRightPanel = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startW = rightPanelWidth;
+    const onMove = (ev: MouseEvent) => {
+      setRightPanelWidth(Math.min(440, Math.max(220, startW - (ev.clientX - startX))));
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
   };
 
-  const handleUndo = () => {
-    // Drawing undo
+  const startResizeBottomPanel = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startH = bottomPanelHeight;
+    const onMove = (ev: MouseEvent) => {
+      setBottomPanelHeight(Math.min(420, Math.max(130, startH - (ev.clientY - startY))));
+    };
+    const onUp = () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
   };
 
-  const handleRedo = () => {
-    // Drawing redo
-  };
+  const activeQuote = quotes[activePane.symbol];
+  const currentInst = instruments.find((i) => i.symbol === activePane.symbol);
+  const feedStatus =
+    biQuoteStatus.status === "DISCONNECTED" || biQuoteStatus.status === "ERROR"
+      ? "DISCONNECTED"
+      : activeQuote?.dataStatus || currentInst?.feedStatus || "DISCONNECTED";
+
+  const visiblePaneCount = getPaneCountForLayout(chartLayout);
+  const visiblePanes = panes.slice(0, visiblePaneCount);
+
+  const gridClass =
+    chartLayout === "1"
+      ? "grid-cols-1 grid-rows-1"
+      : chartLayout === "2h"
+      ? "grid-cols-1 grid-rows-2"
+      : chartLayout === "2v"
+      ? "grid-cols-2 grid-rows-1"
+      : chartLayout === "4"
+      ? "grid-cols-2 grid-rows-2"
+      : chartLayout === "6"
+      ? "grid-cols-3 grid-rows-2"
+      : chartLayout === "8"
+      ? "grid-cols-4 grid-rows-2"
+      : "grid-cols-4 grid-rows-3";
 
   return (
     <div className="h-[calc(100vh-34px)] flex flex-col overflow-hidden bg-[#080A0F] text-[#E8EDF5]">
-      {/* Top Professional TradingView Toolbar */}
       <TopToolbar
-        symbol={activeSymbol}
-        onSelectSymbol={setActiveSymbol}
-        timeframe={timeframe}
-        onSelectTimeframe={setTimeframe}
+        symbol={activePane.symbol}
+        onSelectSymbol={handleSelectSymbolForWorkspace}
+        timeframe={activePane.timeframe}
+        onSelectTimeframe={handleSelectTimeframe}
         chartType={chartType}
         onSelectChartType={setChartType}
         indicators={indicators}
-        onToggleIndicator={handleToggleIndicator}
-        onUpdateIndicator={handleUpdateIndicator}
+        onSetIndicators={setIndicators}
+        onToggleIndicator={(id) =>
+          setIndicators((prev) =>
+            prev.map((ind) => (ind.id === id ? { ...ind, enabled: !ind.enabled } : ind))
+          )
+        }
+        onUpdateIndicator={(id, updates) =>
+          setIndicators((prev) =>
+            prev.map((ind) => (ind.id === id ? { ...ind, ...updates } : ind))
+          )
+        }
         chartLayout={chartLayout}
-        onSelectLayout={setChartLayout}
-        replayActive={replayActive}
-        onToggleReplay={() => {
-          setReplayActive((prev) => !prev);
-          setReplayBarIndex(replayActive ? null : 40);
+        onSelectLayout={(nextLayout) => {
+          setChartLayout(nextLayout);
+          const count = getPaneCountForLayout(nextLayout);
+          if (!panes.slice(0, count).some((p) => p.id === activePaneId)) {
+            setActivePaneId(panes[0].id);
+          }
         }}
-        onStepReplay={() => setReplayBarIndex((prev) => (prev !== null ? prev + 1 : 40))}
-        onResetReplay={() => setReplayBarIndex(20)}
-        onUndo={handleUndo}
-        onRedo={handleRedo}
-        canUndo={undoStack.length > 0}
-        canRedo={redoStack.length > 0}
+        syncCrosshair={syncCrosshair}
+        onToggleSyncCrosshair={() => setSyncCrosshair((v) => !v)}
+        syncTimeRange={syncTimeRange}
+        onToggleSyncTimeRange={() => setSyncTimeRange((v) => !v)}
+        linkSymbol={linkSymbol}
+        onToggleLinkSymbol={() => setLinkSymbol((v) => !v)}
+        replayActive={replayActive}
+        replayPlaying={replayPlaying}
+        replaySpeed={replaySpeed}
+        replayBarIndex={replayBarIndex}
+        replayTotalBars={replayTotalBars}
+        onToggleReplay={() => {
+          if (replayActive) {
+            setReplayActive(false);
+            setReplayPlaying(false);
+            setReplayBarIndex(null);
+          } else {
+            setReplayActive(true);
+            setReplayPlaying(false);
+            setReplayBarIndex(Math.max(20, Math.floor(replayTotalBars * 0.4)));
+          }
+        }}
+        onToggleReplayPlay={() => setReplayPlaying((v) => !v)}
+        onChangeReplaySpeed={setReplaySpeed}
+        onStepReplay={(delta) =>
+          setReplayBarIndex((prev) => {
+            const cur = prev ?? 20;
+            return Math.min(replayTotalBars - 1, Math.max(5, cur + delta));
+          })
+        }
+        onSeekReplay={(idx) =>
+          setReplayBarIndex(Math.min(replayTotalBars - 1, Math.max(5, idx)))
+        }
+        onResetReplay={() => {
+          setReplayPlaying(false);
+          setReplayBarIndex(Math.max(10, Math.floor(replayTotalBars * 0.25)));
+        }}
+        onUndo={() => undoRef.current?.()}
+        onRedo={() => redoRef.current?.()}
+        canUndo={canUndo}
+        canRedo={canRedo}
         onSaveWorkspace={handleSaveWorkspace}
-        feedStatus={currentInst?.feedStatus === "DISCONNECTED" ? "DISCONNECTED" : "LIVE"}
-        exchange={currentInst?.exchange || "MARKET"}
-        instrumentName={currentInst?.name || activeSymbol}
+        chartSettings={chartSettings}
+        onUpdateChartSettings={(u) =>
+          setChartSettings((prev) => ({ ...prev, ...u }))
+        }
+        feedStatus={feedStatus}
+        exchange={activeQuote?.exchange || currentInst?.exchange || "OTC"}
+        instrumentName={activeQuote?.description || currentInst?.name || activePane.symbol}
       />
 
-      {/* Main Trading Area */}
-      <div className="flex-1 flex flex-col min-h-0 overflow-hidden p-1.5 gap-1.5">
-        {/* Upper Workspace (Left Watchlist, Left Drawing Tools, Main Chart, Right Panels) */}
-        <div className="flex-1 flex min-h-0 gap-1.5 overflow-hidden">
-          {/* Collapsible Left Watchlist */}
+      {/* Main Trading Workspace */}
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden p-1 gap-1">
+        {/* Upper Workspace */}
+        <div className="flex-1 flex min-h-0 gap-1 overflow-hidden">
+          {/* Left Watchlist (Resizable & Collapsible) */}
           {showWatchlist && (
-            <div className="w-64 h-full shrink-0 flex flex-col">
-              <WatchlistSidebar />
-            </div>
+            <>
+              <div
+                style={{ width: watchlistWidth }}
+                className="h-full shrink-0 flex flex-col hidden md:flex"
+              >
+                <WatchlistSidebar onSymbolSelect={handleSelectSymbolForWorkspace} />
+              </div>
+              <div
+                onMouseDown={startResizeWatchlist}
+                className="hidden md:block w-1 hover:bg-accent/60 cursor-col-resize rounded transition-colors shrink-0"
+                title="Drag to resize Watchlist"
+              />
+            </>
           )}
 
-          {/* Watchlist Toggle Pill */}
+          {/* Watchlist Collapse Toggle */}
           <button
-            onClick={() => setShowWatchlist(!showWatchlist)}
-            className="w-3.5 hover:w-4 bg-[#10141D] hover:bg-[#151A24] border border-[#242B38] rounded flex items-center justify-center text-[#8B95A7] hover:text-[#E8EDF5] transition-all z-20 shrink-0 self-stretch my-auto h-16"
+            onClick={() => setShowWatchlist((v) => !v)}
+            className="hidden md:flex w-3.5 hover:w-4 bg-[#10141D] hover:bg-[#151A24] border border-[#242B38] rounded items-center justify-center text-[#8B95A7] hover:text-[#E8EDF5] transition-all z-20 shrink-0 self-center h-14"
             title={showWatchlist ? "Collapse Watchlist" : "Expand Watchlist"}
           >
             {showWatchlist ? <ChevronLeft className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
@@ -216,125 +480,104 @@ export default function TerminalWorkspacePage() {
             setDrawingsLocked={setDrawingsLocked}
             drawingsHidden={drawingsHidden}
             setDrawingsHidden={setDrawingsHidden}
-            onClearDrawings={() => {
-              if (clearDrawingsRef.current) {
-                clearDrawingsRef.current();
-              }
-            }}
+            onClearDrawings={() => clearDrawingsRef.current?.()}
           />
 
-          {/* Center: Main Multi-Chart Container */}
-          <div className="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-            {chartLayout === "1" && (
-              <InteractiveChartEngine
-                symbol={activeSymbol}
-                timeframe={timeframe}
-                chartType={chartType}
-                indicators={indicators}
-                activeTool={activeTool}
-                magnetMode={magnetMode}
-                drawingsLocked={drawingsLocked}
-                drawingsHidden={drawingsHidden}
-                onClearDrawingsRef={clearDrawingsRef}
-                replayBarIndex={replayBarIndex}
-              />
-            )}
-
-            {chartLayout === "2h" && (
-              <div className="flex-1 flex flex-col gap-1 overflow-hidden">
-                <div className="h-1/2">
+          {/* Center: Multi-Chart Grid */}
+          <div className={`flex-1 grid ${gridClass} gap-1 min-w-0 h-full overflow-hidden`}>
+            {visiblePanes.map((pane) => {
+              const isActive = pane.id === activePaneId;
+              return (
+                <div key={pane.id} className="min-w-0 min-h-0 w-full h-full">
                   <InteractiveChartEngine
-                    symbol={activeSymbol}
-                    timeframe={timeframe}
+                    paneId={pane.id}
+                    isActivePane={isActive}
+                    onActivatePane={() => {
+                      setActivePaneId(pane.id);
+                      setActiveSymbol(pane.symbol);
+                    }}
+                    symbol={pane.symbol}
+                    timeframe={pane.timeframe}
                     chartType={chartType}
                     indicators={indicators}
                     activeTool={activeTool}
                     magnetMode={magnetMode}
+                    drawingsLocked={drawingsLocked}
+                    drawingsHidden={drawingsHidden}
+                    onClearDrawingsRef={isActive ? clearDrawingsRef : undefined}
+                    onUndoRef={isActive ? undoRef : undefined}
+                    onRedoRef={isActive ? redoRef : undefined}
+                    onUndoRedoStateChange={
+                      isActive
+                        ? (u, r) => {
+                            setCanUndo(u);
+                            setCanRedo(r);
+                          }
+                        : undefined
+                    }
+                    onToolComplete={() => setActiveTool("cursor")}
+                    replayBarIndex={isActive && replayActive ? replayBarIndex : null}
+                    onReplayBoundsChange={isActive ? setReplayTotalBars : undefined}
+                    syncCrosshair={syncCrosshair}
+                    syncTimeRange={syncTimeRange}
+                    chartSettings={chartSettings}
                   />
                 </div>
-                <div className="h-1/2">
-                  <InteractiveChartEngine
-                    symbol="ETHUSD"
-                    timeframe={timeframe}
-                    chartType={chartType}
-                    indicators={indicators}
-                    activeTool={activeTool}
-                    magnetMode={magnetMode}
-                  />
-                </div>
-              </div>
-            )}
-
-            {chartLayout === "2v" && (
-              <div className="flex-1 flex gap-1 overflow-hidden">
-                <div className="w-1/2 h-full">
-                  <InteractiveChartEngine
-                    symbol={activeSymbol}
-                    timeframe={timeframe}
-                    chartType={chartType}
-                    indicators={indicators}
-                    activeTool={activeTool}
-                    magnetMode={magnetMode}
-                  />
-                </div>
-                <div className="w-1/2 h-full">
-                  <InteractiveChartEngine
-                    symbol="ETHUSD"
-                    timeframe={timeframe}
-                    chartType={chartType}
-                    indicators={indicators}
-                    activeTool={activeTool}
-                    magnetMode={magnetMode}
-                  />
-                </div>
-              </div>
-            )}
-
-            {chartLayout === "4" && (
-              <div className="flex-1 grid grid-cols-2 grid-rows-2 gap-1 overflow-hidden">
-                <InteractiveChartEngine symbol={activeSymbol} timeframe={timeframe} chartType={chartType} />
-                <InteractiveChartEngine symbol="ETHUSD" timeframe={timeframe} chartType={chartType} />
-                <InteractiveChartEngine symbol="SOLUSD" timeframe={timeframe} chartType={chartType} />
-                <InteractiveChartEngine symbol="EURUSD" timeframe={timeframe} chartType={chartType} />
-              </div>
-            )}
+              );
+            })}
           </div>
 
-          {/* Right Panels Toggle Pill */}
+          {/* Right Panels Collapse Toggle */}
           <button
-            onClick={() => setShowRightPanels(!showRightPanels)}
-            className="w-3.5 hover:w-4 bg-[#10141D] hover:bg-[#151A24] border border-[#242B38] rounded flex items-center justify-center text-[#8B95A7] hover:text-[#E8EDF5] transition-all z-20 shrink-0 self-stretch my-auto h-16"
+            onClick={() => setShowRightPanels((v) => !v)}
+            className="hidden md:flex w-3.5 hover:w-4 bg-[#10141D] hover:bg-[#151A24] border border-[#242B38] rounded items-center justify-center text-[#8B95A7] hover:text-[#E8EDF5] transition-all z-20 shrink-0 self-center h-14"
             title={showRightPanels ? "Collapse Trading Panels" : "Expand Trading Panels"}
           >
             {showRightPanels ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
           </button>
 
-          {/* Right: DOM Depth & Order Execution Ticket */}
+          {/* Right: DOM/Time&Sales/Details + Order Execution */}
           {showRightPanels && (
-            <div className="flex flex-col w-60 sm:w-64 lg:w-72 h-full gap-1.5 shrink-0">
-              <div className="h-1/2 min-h-0">
-                <OrderBookDepth />
+            <>
+              <div
+                onMouseDown={startResizeRightPanel}
+                className="hidden md:block w-1 hover:bg-accent/60 cursor-col-resize rounded transition-colors shrink-0"
+                title="Drag to resize Trading Panels"
+              />
+              <div
+                style={{ width: rightPanelWidth }}
+                className="hidden md:flex flex-col h-full gap-1 shrink-0"
+              >
+                <div className="h-[46%] min-h-0">
+                  <OrderBookDepth />
+                </div>
+                <div className="h-[54%] min-h-0 overflow-y-auto">
+                  <OrderExecutionPanel />
+                </div>
               </div>
-              <div className="h-1/2 min-h-0 overflow-y-auto">
-                <OrderExecutionPanel />
-              </div>
-            </div>
+            </>
           )}
         </div>
 
-        {/* Collapsible Bottom Panel */}
+        {/* Bottom Panel Resize Handle */}
         {showBottomPanel && (
-          <div className="h-56 shrink-0 flex flex-col">
-            <BottomTradingPanel />
-          </div>
+          <>
+            <div
+              onMouseDown={startResizeBottomPanel}
+              className="h-1 hover:bg-accent/60 cursor-row-resize rounded transition-colors shrink-0"
+              title="Drag to resize Terminal Desk"
+            />
+            <div style={{ height: bottomPanelHeight }} className="shrink-0 flex flex-col">
+              <BottomTradingPanel />
+            </div>
+          </>
         )}
 
         {/* Bottom Toggle Pill */}
-        <div className="flex justify-center -mt-1 z-20">
+        <div className="flex justify-center z-20 shrink-0">
           <button
-            onClick={() => setShowBottomPanel(!showBottomPanel)}
+            onClick={() => setShowBottomPanel((v) => !v)}
             className="px-3 py-0.5 rounded bg-[#10141D] hover:bg-[#151A24] border border-[#242B38] text-[#8B95A7] hover:text-[#E8EDF5] text-[10px] flex items-center gap-1 transition-colors"
-            title={showBottomPanel ? "Collapse Bottom Panel" : "Expand Bottom Panel"}
           >
             {showBottomPanel ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
             <span>{showBottomPanel ? "Hide Terminal Desk" : "Show Terminal Desk"}</span>
@@ -342,9 +585,23 @@ export default function TerminalWorkspacePage() {
         </div>
       </div>
 
+      {/* Live Market Alert Trigger Toast */}
+      {latestAlertEvent && (
+        <div className="fixed top-14 right-4 bg-[#10141D] border border-trade-warn text-[#E8EDF5] px-3 py-2 rounded shadow-2xl font-mono text-xs z-50 flex items-center gap-2 max-w-sm">
+          <Bell className="w-4 h-4 text-trade-warn shrink-0" />
+          <div className="flex-1 min-w-0">
+            <div className="font-bold text-trade-warn text-[10px] uppercase">Alert Triggered</div>
+            <div className="text-[11px] truncate">{latestAlertEvent.message}</div>
+          </div>
+          <button onClick={dismissAlertEvent} className="text-[#8B95A7] hover:text-white">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {/* Workspace Notification Toast */}
       {toastMessage && (
-        <div className="fixed bottom-4 right-4 bg-accent text-white px-4 py-2 rounded shadow-2xl font-mono text-xs z-50 flex items-center gap-2 border border-accent/40 animate-fade-in">
+        <div className="fixed bottom-4 right-4 bg-accent text-white px-4 py-2 rounded shadow-2xl font-mono text-xs z-50 flex items-center gap-2 border border-accent/40">
           <span>{toastMessage}</span>
         </div>
       )}

@@ -16,7 +16,7 @@ interface SessionInfo {
 }
 
 export default function MarketSessionsPage() {
-  const [now, setNow] = useState<Date>(new Date());
+  const [now, setNow] = useState<Date>(() => new Date("2026-01-01T12:00:00Z"));
   const [utcTimeStr, setUtcTimeStr] = useState("");
 
   useEffect(() => {

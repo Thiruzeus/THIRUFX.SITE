@@ -157,10 +157,10 @@ export default function HomePage() {
                 </span>
               </div>
               <span className="hidden sm:inline text-accent text-[11px] font-semibold">
-                CME Group MDP 3.0 Real-Time Feed Architecture Active
+                BiQuote Real-Time SignalR &amp; OHLC Market Feed
               </span>
             </div>
-            <InteractiveChartEngine symbol="NQ" height={460} showControls={true} />
+            <InteractiveChartEngine symbol="USTEC" timeframe="15m" height={460} />
           </div>
         </section>
 

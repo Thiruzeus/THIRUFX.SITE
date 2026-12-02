@@ -5,7 +5,7 @@ import { usePlatform } from "@/context/PlatformContext";
 import { LineChart, TrendingUp, TrendingDown, Calendar, Award, Target, Zap } from "lucide-react";
 
 export default function AnalyticsPage() {
-  const { journalTrades, user } = usePlatform();
+  const { journalTrades, user, accountSummary } = usePlatform();
 
   const total = journalTrades.length;
   const wins = journalTrades.filter((t) => t.status === "WIN");
@@ -18,16 +18,38 @@ export default function AnalyticsPage() {
   const winRate = total > 0 ? ((wins.length / total) * 100).toFixed(1) : "0.0";
   const avgWin = wins.length > 0 ? (grossProfit / wins.length).toFixed(2) : "0.00";
   const avgLoss = losses.length > 0 ? (grossLoss / losses.length).toFixed(2) : "0.00";
+  const expectancy = total > 0 ? netPnl / total : 0;
 
   // Cumulative equity curve data points
-  let running = user.initialBalance;
+  let running = user.initialBalance || 100000;
   const equityPoints = [running, ...journalTrades.map((t) => (running += t.pnl))];
+  const eqMin = Math.min(...equityPoints) * 0.995;
+  const eqMax = Math.max(...equityPoints) * 1.005;
+  const eqRange = eqMax - eqMin || 1;
+
+  const sessionBreakdown = (["London", "New York", "Asian", "Overlap"] as const).map((sess) => {
+    const list = journalTrades.filter((t) => t.session === sess);
+    const w = list.filter((t) => t.status === "WIN").length;
+    const rate = list.length > 0 ? Math.round((w / list.length) * 100) : 0;
+    return { session: sess, winRate: rate, trades: list.length };
+  });
+
+  const strategyMap = new Map<string, { name: string; profit: number; grossW: number; grossL: number }>();
+  for (const t of journalTrades) {
+    const key = t.strategy || "Unassigned";
+    const cur = strategyMap.get(key) || { name: key, profit: 0, grossW: 0, grossL: 0 };
+    cur.profit += t.pnl;
+    if (t.pnl > 0) cur.grossW += t.pnl;
+    else if (t.pnl < 0) cur.grossL += Math.abs(t.pnl);
+    strategyMap.set(key, cur);
+  }
+  const strategies = Array.from(strategyMap.values()).sort((a, b) => b.profit - a.profit);
 
   return (
     <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto font-mono">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-white">Trader Analytics & Metrics</h1>
-        <p className="text-xs text-slate-400">Mathematical statistical evaluation of your edge and risk profile.</p>
+        <p className="text-xs text-slate-400">Mathematical statistical evaluation computed from your recorded trades and account ledger.</p>
       </div>
 
       {/* Primary KPI Grid */}
@@ -47,13 +69,17 @@ export default function AnalyticsPage() {
         <div className="p-4 rounded bg-[#10141D] border border-line space-y-1">
           <span className="text-slate-400 text-[10px] uppercase">Average Win / Loss</span>
           <div className="text-xl font-bold text-white">${avgWin} / -${avgLoss}</div>
-          <div className="text-slate-500 text-[10px]">Expectancy: +$840 / trade</div>
+          <div className="text-slate-500 text-[10px]">
+            Expectancy: {expectancy >= 0 ? "+" : ""}${expectancy.toFixed(2)} / trade
+          </div>
         </div>
 
         <div className="p-4 rounded bg-[#10141D] border border-line space-y-1">
-          <span className="text-slate-400 text-[10px] uppercase">Max Simulated Drawdown</span>
-          <div className="text-xl font-bold text-trade-down">-1.84%</div>
-          <div className="text-slate-500 text-[10px]">Peak Equity: $104,800</div>
+          <span className="text-slate-400 text-[10px] uppercase">Max Account Drawdown</span>
+          <div className="text-xl font-bold text-trade-down">-{accountSummary.maxDrawdownPercent}%</div>
+          <div className="text-slate-500 text-[10px]">
+            Peak Equity: ${accountSummary.peakEquity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+          </div>
         </div>
       </div>
 
@@ -64,20 +90,18 @@ export default function AnalyticsPage() {
             <LineChart className="w-4 h-4 text-accent" />
             <h3 className="font-bold text-white text-sm">Cumulative Simulated Equity Curve ($)</h3>
           </div>
-          <span className="text-xs text-trade-up font-bold">
-            +${(equityPoints[equityPoints.length - 1] - user.initialBalance).toFixed(2)} Net
+          <span className={`text-xs font-bold ${netPnl >= 0 ? "text-trade-up" : "text-trade-down"}`}>
+            {netPnl >= 0 ? "+" : ""}${(equityPoints[equityPoints.length - 1] - (user.initialBalance || 100000)).toFixed(2)} Net
           </span>
         </div>
 
         <div className="h-48 w-full">
-          <svg className="w-full h-full">
+          <svg className="w-full h-full" viewBox="0 0 980 180">
             <polyline
               points={equityPoints
                 .map((val, idx) => {
                   const x = (idx / (equityPoints.length - 1 || 1)) * 900 + 40;
-                  const min = 98000;
-                  const max = 106000;
-                  const y = 170 - ((val - min) / (max - min)) * 140;
+                  const y = 165 - ((val - eqMin) / eqRange) * 140;
                   return `${x},${y}`;
                 })
                 .join(" ")}
@@ -87,9 +111,7 @@ export default function AnalyticsPage() {
             />
             {equityPoints.map((val, idx) => {
               const x = (idx / (equityPoints.length - 1 || 1)) * 900 + 40;
-              const min = 98000;
-              const max = 106000;
-              const y = 170 - ((val - min) / (max - min)) * 140;
+              const y = 165 - ((val - eqMin) / eqRange) * 140;
               return (
                 <circle
                   key={idx}
@@ -111,12 +133,7 @@ export default function AnalyticsPage() {
         <div className="p-5 rounded bg-[#10141D] border border-line space-y-3">
           <h3 className="font-bold text-white text-sm">Session Win Rates</h3>
           <div className="space-y-2 text-xs">
-            {[
-              { session: "London Open", winRate: 75, trades: 12 },
-              { session: "New York Session", winRate: 68, trades: 15 },
-              { session: "Asian Session", winRate: 50, trades: 6 },
-              { session: "London / NY Overlap", winRate: 80, trades: 10 },
-            ].map((s, i) => (
+            {sessionBreakdown.map((s, i) => (
               <div key={i} className="space-y-1">
                 <div className="flex justify-between text-slate-300">
                   <span>{s.session}</span>
@@ -134,21 +151,22 @@ export default function AnalyticsPage() {
         </div>
 
         <div className="p-5 rounded bg-[#10141D] border border-line space-y-3">
-          <h3 className="font-bold text-white text-sm">Top Performing Strategies</h3>
+          <h3 className="font-bold text-white text-sm">Strategy Performance</h3>
           <div className="space-y-2 text-xs">
-            {[
-              { name: "ICT Order Block & FVG", profit: "+$4,820", pfactor: "3.2" },
-              { name: "London High/Low Liquidity Sweep", profit: "+$2,640", pfactor: "2.7" },
-              { name: "Wyckoff Re-accumulation", profit: "+$1,180", pfactor: "2.1" },
-            ].map((strat, i) => (
-              <div key={i} className="p-2.5 rounded bg-[#080A0F] border border-line flex justify-between items-center">
-                <div>
-                  <span className="font-bold text-white">{strat.name}</span>
-                  <div className="text-[10px] text-slate-500">Profit Factor: {strat.pfactor}</div>
+            {strategies.map((strat, i) => {
+              const pf = strat.grossL > 0 ? (strat.grossW / strat.grossL).toFixed(2) : strat.grossW > 0 ? "MAX" : "0.00";
+              return (
+                <div key={i} className="p-2.5 rounded bg-[#080A0F] border border-line flex justify-between items-center">
+                  <div>
+                    <span className="font-bold text-white">{strat.name}</span>
+                    <div className="text-[10px] text-slate-500">Profit Factor: {pf}</div>
+                  </div>
+                  <span className={`font-bold ${strat.profit >= 0 ? "text-trade-up" : "text-trade-down"}`}>
+                    {strat.profit >= 0 ? "+" : ""}${strat.profit.toFixed(2)}
+                  </span>
                 </div>
-                <span className="font-bold text-trade-up">{strat.profit}</span>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>

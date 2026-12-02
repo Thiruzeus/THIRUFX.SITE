@@ -45,7 +45,7 @@ export default function AdminBlogPage() {
                 <td className="p-3 text-slate-400">{art.id}</td>
                 <td className="p-3 font-bold text-white">{art.title}</td>
                 <td className="p-3 text-slate-300">{art.author}</td>
-                <td className="p-3 text-accent font-bold">{art.views.toLocaleString()}</td>
+                <td className="p-3 text-accent font-bold">{art.views.toLocaleString("en-US")}</td>
                 <td className="p-3">
                   <span className="px-2 py-0.5 rounded bg-trade-up/10 text-trade-up border border-trade-up/30 text-[10px] font-bold">
                     {art.status}

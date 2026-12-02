@@ -1,16 +1,25 @@
 /**
  * THIRUFX ZEUS TERMINAL — MARKET DATA ENGINE & PIPELINE
- * 
+ *
+ * Powered by BiQuote REST + SignalR real-time hub (https://biquote.io).
  * Strict data-integrity architecture:
- * - Real live crypto data from public exchange streams (Binance REST & WebSocket)
- * - Real FX reference rates from public institutional exchange APIs
- * - CME Futures verification: strictly validates authenticated CME credentials.
- *   If credentials are not configured, explicitly returns DISCONNECTED / NO DATA.
- * - ZERO random walks, ZERO fake bid/ask generators, ZERO mock candles.
+ * - Zero random walks, zero fake ticks, zero fabricated Level 2 depth
+ * - Zero fabricated aggressor side on L1 tick streams
+ * - Proper UTC chronological sorting, deduplication, and in-place live bar updates
+ * - Preserves provider, source, timestamp, quoteAge, marketState, and stale status
  */
 
+import {
+  biQuoteProvider,
+  BiQuoteInterval,
+  BiQuoteSymbolMeta,
+  DataStatus,
+  mapTimeframeToBiQuoteInterval,
+  NormalizedQuote,
+} from "./biquote-provider";
+
 export interface CandleData {
-  time: number; // Unix timestamp in seconds for lightweight-charts
+  time: number; // Unix timestamp in seconds (UTC) for lightweight-charts
   timestamp: number; // Unix timestamp in ms
   timeStr: string;
   open: number;
@@ -18,6 +27,9 @@ export interface CandleData {
   low: number;
   close: number;
   volume: number;
+  tickVolume?: number;
+  isOpen?: boolean;
+  source?: string;
 }
 
 export interface OrderBookLevel {
@@ -30,25 +42,44 @@ export interface OrderBookData {
   symbol: string;
   bids: OrderBookLevel[];
   asks: OrderBookLevel[];
-  spread: number;
-  lastPrice: number;
+  spread: number | null;
+  bestBid: number | null;
+  bestAsk: number | null;
+  lastPrice: number | null;
   isRealFeed: boolean;
   provider: string;
-  status: "LIVE" | "UNAVAILABLE" | "CME_CREDENTIALS_REQUIRED" | "DISCONNECTED";
+  status: "LIVE" | "LEVEL_2_UNAVAILABLE" | "DISCONNECTED";
+  reason?: string;
 }
 
-export interface TradeTick {
+/**
+ * Modular Market Depth (Level 2) Provider Adapter interface.
+ * Implement this interface when connecting an authorized L2 depth feed.
+ */
+export interface IMarketDepthAdapter {
+  id: string;
+  name: string;
+  supportsSymbol(symbol: string): boolean;
+  fetchDepth(symbol: string): Promise<OrderBookData>;
+  subscribeDepth(symbol: string, onBook: (book: OrderBookData) => void): () => void;
+}
+
+export interface TickEventRecord {
   id: string;
   time: string;
   timestamp: number;
-  price: number;
-  size: number;
-  side: "BUY" | "SELL";
-  isBuyerMaker?: boolean;
+  price: number | null;
+  bid: number | null;
+  ask: number | null;
+  spread: number | null;
+  size: number | null; // null when unavailable from L1 feed
+  aggressor: "UNAVAILABLE"; // L1 quote feeds do not expose trade aggressor
+  source: string;
 }
 
 export interface SymbolTickerInfo {
   symbol: string;
+  description: string;
   price: number;
   change: number;
   changePercent: number;
@@ -59,684 +90,639 @@ export interface SymbolTickerInfo {
   ask: number;
   spread: number;
   provider: string;
-  status: "LIVE" | "DELAYED" | "DISCONNECTED" | "SIMULATED";
+  source: string;
+  exchange: string;
+  timestamp: string | null;
+  quoteAgeSeconds: number | null;
+  marketState: "open" | "closed" | "unknown";
+  stale: boolean;
+  status: DataStatus;
   lastUpdated: number;
+  isIndicative: true;
 }
 
-// Map THIRUFX symbols to Binance symbols
-const CRYPTO_MAP: Record<string, string> = {
-  BTCUSD: "BTCUSDT",
-  BTCUSDT: "BTCUSDT",
-  ETHUSD: "ETHUSDT",
-  ETHUSDT: "ETHUSDT",
-  SOLUSD: "SOLUSDT",
-  SOLUSDT: "SOLUSDT",
+export const TIMEFRAME_SECONDS_MAP: Record<string, number> = {
+  "5s": 5,
+  "1m": 60,
+  "5m": 300,
+  "15m": 900,
+  "30m": 1800,
+  "1h": 3600,
+  "4h": 14400,
+  "1D": 86400,
 };
 
-// Map timeframes to Binance kline intervals
-const BINANCE_INTERVALS: Record<string, string> = {
-  "1s": "1s",
-  "1m": "1m",
-  "3m": "3m",
-  "5m": "5m",
-  "15m": "15m",
-  "30m": "30m",
-  "1h": "1h",
-  "2h": "2h",
-  "4h": "4h",
-  "1D": "1d",
-  "1W": "1w",
-  "1M": "1M",
-};
+function formatUtcTimeStr(ms: number, intervalSec: number): string {
+  const d = new Date(ms);
+  if (intervalSec >= 86400) {
+    return d.toISOString().split("T")[0];
+  }
+  return d.toISOString().slice(11, 19);
+}
+
+function getBucketStartSec(timestampMs: number, intervalSec: number): number {
+  const sec = Math.floor(timestampMs / 1000);
+  return Math.floor(sec / intervalSec) * intervalSec;
+}
+
+function quoteToTickerInfo(q: NormalizedQuote): SymbolTickerInfo {
+  return {
+    symbol: q.symbol,
+    description: q.description,
+    price: q.mid ?? q.bid ?? q.ask ?? 0,
+    change: q.change ?? 0,
+    changePercent: q.changePercent ?? 0,
+    high: q.high ?? 0,
+    low: q.low ?? 0,
+    volume: q.volume !== null ? String(q.volume) : "--",
+    bid: q.bid ?? 0,
+    ask: q.ask ?? 0,
+    spread: q.spread ?? 0,
+    provider: q.provider,
+    source: q.source,
+    exchange: q.exchange,
+    timestamp: q.timestamp,
+    quoteAgeSeconds: q.quoteAgeSeconds,
+    marketState: q.marketState,
+    stale: q.stale,
+    status: q.dataStatus,
+    lastUpdated: q.receivedAt,
+    isIndicative: true,
+  };
+}
 
 class MarketDataService {
-  private activeWsConnections: Map<string, WebSocket> = new Map();
-  private tickerSubscribers: Set<(tickers: Record<string, SymbolTickerInfo>) => void> = new Set();
+  private tickerSubscribers: Set<(tickers: Record<string, SymbolTickerInfo>) => void> =
+    new Set();
   private cachedTickers: Record<string, SymbolTickerInfo> = {};
-  private tickerPollingInterval: NodeJS.Timeout | null = null;
+  private candleCache: Map<string, { fetchedAt: number; candles: CandleData[] }> =
+    new Map();
+  private l2Adapters: IMarketDepthAdapter[] = [];
+  private watchedSymbols: Set<string> = new Set([
+    "EURUSD",
+    "GBPUSD",
+    "USDJPY",
+    "AUDUSD",
+    "USDCAD",
+    "USDCHF",
+    "XAUUSD",
+    "XAGUSD",
+    "BTCUSD",
+    "ETHUSD",
+    "SOLUSD",
+    "USTEC",
+    "US500",
+    "US30",
+    "CLUSDT",
+  ]);
+  private unsubWatched: (() => void) | null = null;
+  private initialized = false;
 
   constructor() {
     if (typeof window !== "undefined") {
-      this.initTickerPolling();
+      this.init();
     }
   }
 
-  /**
-   * Checks if user has stored CME credentials
-   */
-  public hasCMECredentials(): boolean {
-    if (typeof window === "undefined") return false;
+  private init() {
+    if (this.initialized) return;
+    this.initialized = true;
+
+    biQuoteProvider.onBatchQuotes((quoteMap) => {
+      const updated: Record<string, SymbolTickerInfo> = { ...this.cachedTickers };
+      for (const [sym, norm] of Object.entries(quoteMap)) {
+        updated[sym] = quoteToTickerInfo(norm);
+      }
+      this.cachedTickers = updated;
+      this.tickerSubscribers.forEach((cb) => {
+        try {
+          cb(this.cachedTickers);
+        } catch {}
+      });
+    });
+
+    // Bootstrap catalogue, initial batch quotes, and single SignalR connection
+    this.bootstrap();
+  }
+
+  private async bootstrap() {
     try {
-      const creds = localStorage.getItem("thirufx_cme_credentials");
-      if (!creds) return false;
-      const parsed = JSON.parse(creds);
-      return Boolean(parsed.apiKey && parsed.apiSecret);
-    } catch {
-      return false;
+      await biQuoteProvider.getSymbolsCatalogue({ quotedWithinDays: 7 });
+    } catch {}
+    await this.syncWatchedSubscriptions();
+    await this.refreshTickers();
+  }
+
+  private async syncWatchedSubscriptions() {
+    const syms = Array.from(this.watchedSymbols);
+    const prevUnsub = this.unsubWatched;
+    try {
+      this.unsubWatched = await biQuoteProvider.subscribeSymbols(syms);
+    } finally {
+      if (prevUnsub) prevUnsub();
     }
   }
 
+  public async ensureSymbolsSubscribed(symbols: string[]): Promise<void> {
+    let added = false;
+    for (const s of symbols) {
+      const upper = s.toUpperCase().trim();
+      if (upper && !this.watchedSymbols.has(upper)) {
+        this.watchedSymbols.add(upper);
+        added = true;
+      }
+    }
+    if (added) {
+      await this.syncWatchedSubscriptions();
+      try {
+        await biQuoteProvider.getLatestBatch(symbols, true);
+      } catch {}
+    }
+  }
+
+  public registerL2Adapter(adapter: IMarketDepthAdapter) {
+    this.l2Adapters = [
+      ...this.l2Adapters.filter((a) => a.id !== adapter.id),
+      adapter,
+    ];
+  }
+
+  public getL2Adapters(): IMarketDepthAdapter[] {
+    return this.l2Adapters;
+  }
+
+  public async fetchCatalogue(forceRefresh = false): Promise<BiQuoteSymbolMeta[]> {
+    return biQuoteProvider.getSymbolsCatalogue({ quotedWithinDays: 7, forceRefresh });
+  }
+
+  public async searchCatalogue(query: string, liveOnly = false): Promise<BiQuoteSymbolMeta[]> {
+    return biQuoteProvider.searchSymbols(query, liveOnly, 50);
+  }
+
   /**
-   * Fetches genuine historical & recent candles
+   * Fetches historical OHLC candles from BiQuote (or builds initial 5s bars from tick history).
    */
   public async fetchCandles(
     symbol: string,
     timeframe: string = "15m",
-    limit: number = 100
-  ): Promise<{ candles: CandleData[]; error?: string; status: "LIVE" | "DISCONNECTED" | "SIMULATED" }> {
+    limit: number = 300,
+    toIso?: string
+  ): Promise<{
+    candles: CandleData[];
+    error?: string;
+    status: DataStatus;
+    hasMore?: boolean;
+  }> {
     const upper = symbol.toUpperCase().trim();
+    const cacheKey = `${upper}|${timeframe}`;
 
-    // 1. CRYPTO (Binance)
-    if (CRYPTO_MAP[upper]) {
-      const binancePair = CRYPTO_MAP[upper];
-      const interval = BINANCE_INTERVALS[timeframe] || "15m";
+    // Tick-aggregated 5s interval built exclusively from genuine BiQuote tick history
+    if (timeframe === "5s") {
       try {
-        const res = await fetch(
-          `https://api.binance.com/api/v3/klines?symbol=${binancePair}&interval=${interval}&limit=${limit}`,
-          { cache: "no-store" }
-        );
-        if (!res.ok) {
-          throw new Error(`Binance klines HTTP ${res.status}`);
-        }
-        const data = await res.json();
-        if (Array.isArray(data)) {
-          const candles: CandleData[] = data.map((item: any) => {
-            const openTime = item[0];
-            return {
-              time: Math.floor(openTime / 1000),
-              timestamp: openTime,
-              timeStr: new Date(openTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-              open: parseFloat(item[1]),
-              high: parseFloat(item[2]),
-              low: parseFloat(item[3]),
-              close: parseFloat(item[4]),
-              volume: parseFloat(item[5]),
-            };
-          });
-          return { candles, status: "LIVE" };
-        }
-      } catch (err: any) {
-        console.warn("[MarketData] Error fetching crypto klines:", err);
-      }
-    }
+        const ticks = await biQuoteProvider.getTickHistory(upper, 500);
+        const valid = ticks
+          .filter((t) => t.timestampMs !== null && t.mid !== null)
+          .sort((a, b) => (a.timestampMs || 0) - (b.timestampMs || 0));
 
-    // 2. FOREX (EURUSD, GBPUSD, USDJPY)
-    if (["EURUSD", "GBPUSD", "USDJPY"].includes(upper)) {
-      const isDailyOrHigher = ["1D", "1W", "1M"].includes(timeframe);
-
-      // If timeframe is Daily or higher, fetch real historical daily rates from European Central Bank (Frankfurter)
-      if (isDailyOrHigher) {
-        try {
-          const fromCurr = upper === "USDJPY" ? "USD" : upper.substring(0, 3);
-          const toCurr = upper === "USDJPY" ? "JPY" : upper.substring(3);
-          
-          // Query last 120 days from Frankfurter API
-          const d = new Date();
-          const endDate = d.toISOString().split("T")[0];
-          d.setDate(d.getDate() - (limit * 1.6));
-          const startDate = d.toISOString().split("T")[0];
-
-          const res = await fetch(
-            `https://api.frankfurter.app/${startDate}..${endDate}?from=${fromCurr}&to=${toCurr}`,
-            { cache: "no-store" }
-          );
-          if (res.ok) {
-            const data = await res.json();
-            const ratesMap = data.rates || {};
-            const dateKeys = Object.keys(ratesMap).sort();
-            
-            if (dateKeys.length > 0) {
-              const candles: CandleData[] = [];
-              let prevRate = ratesMap[dateKeys[0]][toCurr];
-
-              for (let i = 0; i < dateKeys.length; i++) {
-                const dtStr = dateKeys[i];
-                const rate = ratesMap[dtStr][toCurr];
-                const dayTs = new Date(dtStr).getTime();
-                const daySec = Math.floor(dayTs / 1000);
-
-                const open = i === 0 ? rate : prevRate;
-                const close = rate;
-                const high = Math.max(open, close);
-                const low = Math.min(open, close);
-
-                candles.push({
-                  time: daySec,
-                  timestamp: dayTs,
-                  timeStr: dtStr,
-                  open,
-                  high,
-                  low,
-                  close,
-                  volume: 0, // Interbank reference rates do not publish centralized volume
-                });
-                prevRate = rate;
-              }
-              return { candles: candles.slice(-limit), status: "LIVE" };
-            }
+        const buckets = new Map<number, CandleData>();
+        for (const t of valid) {
+          const price = t.mid!;
+          const bucketSec = getBucketStartSec(t.timestampMs!, 5);
+          const existing = buckets.get(bucketSec);
+          if (!existing) {
+            buckets.set(bucketSec, {
+              time: bucketSec,
+              timestamp: bucketSec * 1000,
+              timeStr: formatUtcTimeStr(bucketSec * 1000, 5),
+              open: price,
+              high: price,
+              low: price,
+              close: price,
+              volume: 0,
+              tickVolume: 1,
+              isOpen: false,
+              source: t.source,
+            });
+          } else {
+            existing.high = Math.max(existing.high, price);
+            existing.low = Math.min(existing.low, price);
+            existing.close = price;
+            existing.tickVolume = (existing.tickVolume || 0) + 1;
           }
-        } catch (err) {
-          console.warn("[MarketData] Error fetching historical ECB FX series:", err);
         }
-      }
-
-      // For intraday timeframes (1s - 4h), an institutional broker FIX/WebSocket feed (e.g. LMAX / FXCM) is required
-      return {
-        candles: [],
-        error: "NO DATA — Intraday Forex ticks require licensed institutional broker feed. Switch to 1D timeframe to view official European Central Bank reference series.",
-        status: "DISCONNECTED",
-      };
-    }
-
-    // 3. CME FUTURES (NQ, MNQ, ES, MES, GC, MGC, SI, CL)
-    const isCME = ["NQ", "MNQ", "ES", "MES", "GC", "MGC", "SI", "CL"].some((s) => upper.startsWith(s));
-    if (isCME) {
-      if (!this.hasCMECredentials()) {
+        const sorted = Array.from(buckets.values()).sort((a, b) => a.time - b.time);
+        if (sorted.length > 0) sorted[sorted.length - 1].isOpen = true;
+        const quote = this.cachedTickers[upper];
+        return {
+          candles: sorted,
+          status: quote?.status || (sorted.length > 0 ? "LIVE" : "UNAVAILABLE"),
+          hasMore: false,
+        };
+      } catch (e: any) {
         return {
           candles: [],
-          error: "CME Group MDP 3.0 session unauthenticated. Valid CME API credentials required.",
+          error: e?.message || "Failed to load tick history for 5s aggregation",
           status: "DISCONNECTED",
+          hasMore: false,
         };
       }
-      // With valid credentials, an authorized CME bridge supplies data
+    }
+
+    const interval = mapTimeframeToBiQuoteInterval(timeframe);
+    if (!interval) {
       return {
         candles: [],
-        error: "CME feed connected. Awaiting exchange session broadcast.",
-        status: "LIVE",
+        error: `Unsupported timeframe "${timeframe}". BiQuote supports 1m, 5m, 15m, 30m, 1h, 4h, 1D (plus session 5s tick-aggregation).`,
+        status: "UNAVAILABLE",
+        hasMore: false,
       };
     }
 
-    return {
-      candles: [],
-      error: "No market data source connected for this instrument.",
-      status: "DISCONNECTED",
-    };
+    if (!toIso) {
+      const cached = this.candleCache.get(cacheKey);
+      if (cached && Date.now() - cached.fetchedAt < 15_000 && cached.candles.length > 0) {
+        const snap = biQuoteProvider.getConnectionSnapshot();
+        const quote = biQuoteProvider.getCachedQuote(upper);
+        const st: DataStatus =
+          snap.status === "DISCONNECTED" || snap.status === "ERROR"
+            ? "DISCONNECTED"
+            : quote?.dataStatus || "LIVE";
+        return { candles: cached.candles, status: st, hasMore: true };
+      }
+    }
+
+    try {
+      const [ohlcRes, quoteRes] = await Promise.allSettled([
+        biQuoteProvider.getOHLC(upper, interval, limit, undefined, toIso),
+        toIso ? Promise.resolve(null) : biQuoteProvider.getLatestQuote(upper, true),
+      ]);
+
+      if (ohlcRes.status === "rejected") {
+        throw ohlcRes.reason;
+      }
+
+      const rawBars = ohlcRes.value.bars || [];
+      const intervalSec = TIMEFRAME_SECONDS_MAP[timeframe] || 900;
+      const dedup = new Map<number, CandleData>();
+
+      for (const b of rawBars) {
+        const ms = Date.parse(b.openTime);
+        if (!Number.isFinite(ms)) continue;
+        const sec = Math.floor(ms / 1000);
+        dedup.set(sec, {
+          time: sec,
+          timestamp: ms,
+          timeStr: formatUtcTimeStr(ms, intervalSec),
+          open: b.open,
+          high: b.high,
+          low: b.low,
+          close: b.close,
+          volume: b.volume || 0,
+          tickVolume: b.tickVolume || 0,
+          isOpen: Boolean(b.isOpen),
+          source: "BiQuote",
+        });
+      }
+
+      const sorted = Array.from(dedup.values()).sort((a, b) => a.time - b.time);
+
+      if (!toIso) {
+        this.candleCache.set(cacheKey, { fetchedAt: Date.now(), candles: sorted });
+      }
+
+      let status: DataStatus = sorted.length > 0 ? "LIVE" : "UNAVAILABLE";
+      if (quoteRes.status === "fulfilled" && quoteRes.value) {
+        const q = quoteRes.value;
+        this.cachedTickers[upper] = quoteToTickerInfo(q);
+        const hubState = biQuoteProvider.getConnectionSnapshot().status;
+        if (hubState === "DISCONNECTED" || hubState === "ERROR") {
+          status = q.marketState === "closed" ? "MARKET_CLOSED" : "DISCONNECTED";
+        } else {
+          status = q.dataStatus;
+        }
+      }
+
+      return {
+        candles: sorted,
+        status,
+        hasMore: sorted.length >= Math.min(limit, 50),
+      };
+    } catch (err: any) {
+      return {
+        candles: [],
+        error: err?.message || `Failed to load BiQuote OHLC for ${upper}`,
+        status: "DISCONNECTED",
+        hasMore: false,
+      };
+    }
   }
 
   /**
-   * Subscribes to real-time live candle stream via WebSocket
+   * Subscribes to live chart updates via the SINGLE shared BiQuote SignalR hub.
+   * Updates the current active candle from real incoming mid-price ticks
+   * and listens for closed/new bars via ReceiveCandle.
    */
   public subscribeCandles(
     symbol: string,
     timeframe: string,
-    onCandle: (candle: CandleData) => void
+    onCandleUpdate: (bar: CandleData, meta: { isClosedBar: boolean; quote?: NormalizedQuote }) => void,
+    onStatus?: (status: DataStatus) => void
   ): () => void {
     const upper = symbol.toUpperCase().trim();
-    if (!CRYPTO_MAP[upper]) {
-      return () => {};
+    const intervalSec = TIMEFRAME_SECONDS_MAP[timeframe] || 900;
+    const bqInterval: BiQuoteInterval | null = mapTimeframeToBiQuoteInterval(timeframe);
+
+    let active = true;
+    let releaseTickSub: (() => void) | null = null;
+    let releaseCandleSub: (() => void) | null = null;
+    let currentBar: CandleData | null = null;
+
+    const cacheKey = `${upper}|${timeframe}`;
+    const upsertCacheBar = (bar: CandleData) => {
+      const entry = this.candleCache.get(cacheKey);
+      if (!entry) return;
+      const arr = entry.candles;
+      if (arr.length === 0) {
+        entry.candles = [bar];
+        return;
+      }
+      const last = arr[arr.length - 1];
+      if (last.time === bar.time) {
+        arr[arr.length - 1] = {
+          ...bar,
+          open: bar.isOpen === false ? bar.open : last.open,
+          high: bar.isOpen === false ? bar.high : Math.max(last.high, bar.high),
+          low: bar.isOpen === false ? bar.low : Math.min(last.low, bar.low),
+        };
+      } else if (bar.time > last.time) {
+        arr.push(bar);
+      }
+    };
+
+    // Seed currentBar from cache if available
+    const cached = this.candleCache.get(cacheKey);
+    if (cached && cached.candles.length > 0) {
+      currentBar = { ...cached.candles[cached.candles.length - 1] };
     }
 
-    const pair = CRYPTO_MAP[upper].toLowerCase();
-    const interval = BINANCE_INTERVALS[timeframe] || "15m";
-    const wsUrl = `wss://stream.binance.com:9443/ws/${pair}@kline_${interval}`;
+    biQuoteProvider.subscribeSymbols([upper]).then((rel) => {
+      if (!active) {
+        rel();
+      } else {
+        releaseTickSub = rel;
+      }
+    });
 
-    let ws: WebSocket | null = null;
-    let isCancelled = false;
-
-    try {
-      ws = new WebSocket(wsUrl);
-      ws.onmessage = (event) => {
-        if (isCancelled) return;
-        try {
-          const msg = JSON.parse(event.data);
-          if (msg.e === "kline" && msg.k) {
-            const k = msg.k;
-            const openTime = k.t;
-            onCandle({
-              time: Math.floor(openTime / 1000),
-              timestamp: openTime,
-              timeStr: new Date(openTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-              open: parseFloat(k.o),
-              high: parseFloat(k.h),
-              low: parseFloat(k.l),
-              close: parseFloat(k.c),
-              volume: parseFloat(k.v),
-            });
-          }
-        } catch (e) {
-          console.error("[MarketData] Error parsing kline WS message:", e);
+    if (bqInterval) {
+      biQuoteProvider.subscribeCandlesStream(upper, bqInterval).then((rel) => {
+        if (!active) {
+          rel();
+        } else {
+          releaseCandleSub = rel;
         }
-      };
-
-      ws.onerror = (e) => {
-        console.warn("[MarketData] Kline WS error:", e);
-      };
-    } catch (e) {
-      console.error("[MarketData] Failed to connect kline WS:", e);
+      });
     }
+
+    const unsubTick = biQuoteProvider.onTick((quote) => {
+      if (!active || quote.symbol !== upper) return;
+      if (quote.dataStatus !== "LIVE") {
+        onStatus?.(quote.dataStatus);
+        return;
+      }
+
+      const price = quote.mid;
+      if (price === null || !Number.isFinite(price)) return;
+
+      if (!currentBar) {
+        const latestCached = this.candleCache.get(cacheKey);
+        if (latestCached && latestCached.candles.length > 0) {
+          currentBar = { ...latestCached.candles[latestCached.candles.length - 1] };
+        }
+      }
+
+      const tsMs = quote.timestampMs ?? quote.receivedAt;
+      const bucketSec = getBucketStartSec(tsMs, intervalSec);
+
+      if (!currentBar || bucketSec > currentBar.time) {
+        currentBar = {
+          time: bucketSec,
+          timestamp: bucketSec * 1000,
+          timeStr: formatUtcTimeStr(bucketSec * 1000, intervalSec),
+          open: price,
+          high: price,
+          low: price,
+          close: price,
+          volume: 0,
+          tickVolume: 1,
+          isOpen: true,
+          source: quote.source,
+        };
+      } else if (bucketSec === currentBar.time) {
+        currentBar = {
+          ...currentBar,
+          high: Math.max(currentBar.high, price),
+          low: Math.min(currentBar.low, price),
+          close: price,
+          tickVolume: (currentBar.tickVolume || 0) + 1,
+          isOpen: true,
+        };
+      } else {
+        return;
+      }
+
+      upsertCacheBar(currentBar);
+      onStatus?.(quote.dataStatus);
+      onCandleUpdate(currentBar, { isClosedBar: false, quote });
+    });
+
+    const unsubCandle = biQuoteProvider.onCandle((c) => {
+      if (!active || c.symbol !== upper || !bqInterval || c.interval !== bqInterval) return;
+      const ms = Date.parse(c.openTime);
+      if (!Number.isFinite(ms)) return;
+      const sec = Math.floor(ms / 1000);
+      const closedBar: CandleData = {
+        time: sec,
+        timestamp: ms,
+        timeStr: formatUtcTimeStr(ms, intervalSec),
+        open: c.open,
+        high: c.high,
+        low: c.low,
+        close: c.close,
+        volume: c.volume || 0,
+        tickVolume: c.tickVolume || 0,
+        isOpen: false,
+        source: "BiQuote",
+      };
+      upsertCacheBar(closedBar);
+      onCandleUpdate(closedBar, { isClosedBar: true });
+    });
+
+    const unsubStatus = biQuoteProvider.onStatusChange((snap) => {
+      if (!active) return;
+      if (snap.status === "DISCONNECTED" || snap.status === "ERROR") {
+        onStatus?.("DISCONNECTED");
+      } else if (snap.status === "RECONNECTING") {
+        onStatus?.("STALE");
+      }
+    });
 
     return () => {
-      isCancelled = true;
-      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
-        ws.close();
-      }
+      active = false;
+      unsubTick();
+      unsubCandle();
+      unsubStatus();
+      if (releaseTickSub) releaseTickSub();
+      if (releaseCandleSub) releaseCandleSub();
     };
   }
 
   /**
-   * Fetches genuine Depth of Market (L2 Book)
+   * Level 2 DOM Depth:
+   * Strictly adheres to Part 8: BiQuote provides L1 Bid/Ask only.
+   * Never fabricates L2 depth; returns LEVEL_2_UNAVAILABLE unless an authorized L2 adapter handles the symbol.
    */
   public async fetchOrderBook(symbol: string): Promise<OrderBookData> {
     const upper = symbol.toUpperCase().trim();
-
-    if (CRYPTO_MAP[upper]) {
-      const pair = CRYPTO_MAP[upper];
-      try {
-        const res = await fetch(`https://api.binance.com/api/v3/depth?symbol=${pair}&limit=20`, { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          let bidTotal = 0;
-          const bids: OrderBookLevel[] = (data.bids || []).slice(0, 10).map((b: string[]) => {
-            const price = parseFloat(b[0]);
-            const size = parseFloat(b[1]);
-            bidTotal += size;
-            return { price, size: Number(size.toFixed(4)), total: Number(bidTotal.toFixed(4)) };
-          });
-
-          let askTotal = 0;
-          const asks: OrderBookLevel[] = (data.asks || []).slice(0, 10).map((a: string[]) => {
-            const price = parseFloat(a[0]);
-            const size = parseFloat(a[1]);
-            askTotal += size;
-            return { price, size: Number(size.toFixed(4)), total: Number(askTotal.toFixed(4)) };
-          });
-
-          const bestBid = bids[0]?.price || 0;
-          const bestAsk = asks[0]?.price || 0;
-          const spread = bestAsk > bestBid ? Number((bestAsk - bestBid).toFixed(2)) : 0;
-          const lastPrice = bestBid || bestAsk;
-
-          return {
-            symbol: upper,
-            bids,
-            asks,
-            spread,
-            lastPrice,
-            isRealFeed: true,
-            provider: "Binance Spot L2 Feed",
-            status: "LIVE",
-          };
-        }
-      } catch (e) {
-        console.warn("[MarketData] Error fetching depth:", e);
-      }
+    const adapter = this.l2Adapters.find((a) => a.supportsSymbol(upper));
+    if (adapter) {
+      return adapter.fetchDepth(upper);
     }
 
-    const isCME = ["NQ", "MNQ", "ES", "MES", "GC", "MGC", "SI", "CL"].some((s) => upper.startsWith(s));
-    if (isCME) {
-      if (!this.hasCMECredentials()) {
-        return {
-          symbol: upper,
-          bids: [],
-          asks: [],
-          spread: 0,
-          lastPrice: 0,
-          isRealFeed: false,
-          provider: "CME Group MDP 3.0",
-          status: "CME_CREDENTIALS_REQUIRED",
-        };
-      }
-    }
-
+    const cached = biQuoteProvider.getCachedQuote(upper);
     return {
       symbol: upper,
       bids: [],
       asks: [],
-      spread: 0,
-      lastPrice: 0,
+      spread: cached?.spread ?? null,
+      bestBid: cached?.bid ?? null,
+      bestAsk: cached?.ask ?? null,
+      lastPrice: cached?.mid ?? null,
       isRealFeed: false,
-      provider: "No L2 Feed Connected",
-      status: "UNAVAILABLE",
+      provider: cached?.source ? `BiQuote (${cached.source}) — L1 Only` : "BiQuote — L1 Only",
+      status: "LEVEL_2_UNAVAILABLE",
+      reason:
+        "BiQuote supplies L1 Bid/Ask quotes without order-book depth. Connect an authorized Market Depth Provider Adapter to view Level 2 levels.",
     };
   }
 
-  /**
-   * Subscribes to real-time live Depth of Market stream
-   */
   public subscribeOrderBook(
     symbol: string,
     onBook: (book: OrderBookData) => void
   ): () => void {
     const upper = symbol.toUpperCase().trim();
-    if (!CRYPTO_MAP[upper]) {
-      return () => {};
+    const adapter = this.l2Adapters.find((a) => a.supportsSymbol(upper));
+    if (adapter) {
+      return adapter.subscribeDepth(upper, onBook);
     }
 
-    const pair = CRYPTO_MAP[upper].toLowerCase();
-    const wsUrl = `wss://stream.binance.com:9443/ws/${pair}@depth20@100ms`;
+    const unsub = biQuoteProvider.onTick((q) => {
+      if (q.symbol !== upper) return;
+      onBook({
+        symbol: upper,
+        bids: [],
+        asks: [],
+        spread: q.spread,
+        bestBid: q.bid,
+        bestAsk: q.ask,
+        lastPrice: q.mid,
+        isRealFeed: false,
+        provider: `BiQuote (${q.source}) — L1 Only`,
+        status: "LEVEL_2_UNAVAILABLE",
+        reason:
+          "BiQuote supplies L1 Bid/Ask quotes without order-book depth.",
+      });
+    });
 
-    let ws: WebSocket | null = null;
-    let isCancelled = false;
-
-    try {
-      ws = new WebSocket(wsUrl);
-      ws.onmessage = (event) => {
-        if (isCancelled) return;
-        try {
-          const data = JSON.parse(event.data);
-          let bidTotal = 0;
-          const bids: OrderBookLevel[] = (data.bids || []).slice(0, 10).map((b: string[]) => {
-            const price = parseFloat(b[0]);
-            const size = parseFloat(b[1]);
-            bidTotal += size;
-            return { price, size: Number(size.toFixed(4)), total: Number(bidTotal.toFixed(4)) };
-          });
-
-          let askTotal = 0;
-          const asks: OrderBookLevel[] = (data.asks || []).slice(0, 10).map((a: string[]) => {
-            const price = parseFloat(a[0]);
-            const size = parseFloat(a[1]);
-            askTotal += size;
-            return { price, size: Number(size.toFixed(4)), total: Number(askTotal.toFixed(4)) };
-          });
-
-          const bestBid = bids[0]?.price || 0;
-          const bestAsk = asks[0]?.price || 0;
-          const spread = bestAsk > bestBid ? Number((bestAsk - bestBid).toFixed(2)) : 0;
-          const lastPrice = bestBid || bestAsk;
-
-          onBook({
-            symbol: upper,
-            bids,
-            asks,
-            spread,
-            lastPrice,
-            isRealFeed: true,
-            provider: "Binance Spot L2 Feed",
-            status: "LIVE",
-          });
-        } catch (e) {
-          console.error("[MarketData] Error parsing depth WS message:", e);
-        }
-      };
-    } catch (e) {
-      console.error("[MarketData] Failed to connect depth WS:", e);
-    }
-
-    return () => {
-      isCancelled = true;
-      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
-        ws.close();
-      }
-    };
+    return unsub;
   }
 
   /**
-   * Fetches genuine incoming trades (Time & Sales)
+   * Time & Sales / Tick Tape:
+   * Fetches genuine historical ticks from BiQuote /api/{symbol}/history.
+   * Does NOT invent quantity or buyer/seller aggressor classification when unavailable.
    */
-  public async fetchTrades(symbol: string): Promise<TradeTick[]> {
+  public async fetchTrades(symbol: string): Promise<TickEventRecord[]> {
     const upper = symbol.toUpperCase().trim();
-    if (CRYPTO_MAP[upper]) {
-      const pair = CRYPTO_MAP[upper];
-      try {
-        const res = await fetch(`https://api.binance.com/api/v3/trades?symbol=${pair}&limit=25`, { cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          return data.map((t: any) => ({
-            id: String(t.id),
-            time: new Date(t.time).toLocaleTimeString(),
-            timestamp: t.time,
-            price: parseFloat(t.price),
-            size: parseFloat(t.qty),
-            side: t.isBuyerMaker ? "SELL" : "BUY",
-            isBuyerMaker: t.isBuyerMaker,
-          }));
-        }
-      } catch (e) {
-        console.warn("[MarketData] Error fetching trades:", e);
-      }
+    try {
+      const history = await biQuoteProvider.getTickHistory(upper, 40);
+      return history
+        .map((q, idx) => ({
+          id: `${upper}-${q.timestampMs ?? q.receivedAt}-${idx}`,
+          time: q.timestamp ? new Date(q.timestamp).toISOString().slice(11, 19) : "--:--:--",
+          timestamp: q.timestampMs ?? q.receivedAt,
+          price: q.mid,
+          bid: q.bid,
+          ask: q.ask,
+          spread: q.spread,
+          size: q.volume,
+          aggressor: "UNAVAILABLE" as const,
+          source: q.source,
+        }))
+        .sort((a, b) => b.timestamp - a.timestamp);
+    } catch {
+      return [];
     }
-    return [];
   }
 
-  /**
-   * Subscribes to real-time live Time & Sales trade stream
-   */
+  public getCachedCandles(symbol: string): CandleData[] | undefined {
+    const upper = symbol.toUpperCase().trim();
+    const preferred = [`${upper}|15m`, `${upper}|1m`, `${upper}|5m`, `${upper}|1h`];
+    for (const key of preferred) {
+      const entry = this.candleCache.get(key);
+      if (entry && entry.candles.length > 0) return entry.candles;
+    }
+    for (const [k, entry] of Array.from(this.candleCache.entries())) {
+      if (k.startsWith(`${upper}|`) && entry.candles.length > 0) {
+        return entry.candles;
+      }
+    }
+    return undefined;
+  }
+
   public subscribeTrades(
     symbol: string,
-    onTrade: (trade: TradeTick) => void
+    onTrade: (trade: TickEventRecord) => void
   ): () => void {
     const upper = symbol.toUpperCase().trim();
-    if (!CRYPTO_MAP[upper]) {
-      return () => {};
-    }
-
-    const pair = CRYPTO_MAP[upper].toLowerCase();
-    const wsUrl = `wss://stream.binance.com:9443/ws/${pair}@trade`;
-
-    let ws: WebSocket | null = null;
-    let isCancelled = false;
-
-    try {
-      ws = new WebSocket(wsUrl);
-      ws.onmessage = (event) => {
-        if (isCancelled) return;
-        try {
-          const t = JSON.parse(event.data);
-          if (t.e === "trade") {
-            onTrade({
-              id: String(t.t),
-              time: new Date(t.T).toLocaleTimeString(),
-              timestamp: t.T,
-              price: parseFloat(t.p),
-              size: parseFloat(t.q),
-              side: t.m ? "SELL" : "BUY",
-              isBuyerMaker: t.m,
-            });
-          }
-        } catch (e) {
-          console.error("[MarketData] Error parsing trade WS message:", e);
-        }
-      };
-    } catch (e) {
-      console.error("[MarketData] Failed to connect trade WS:", e);
-    }
-
-    return () => {
-      isCancelled = true;
-      if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
-        ws.close();
-      }
-    };
+    let seq = 0;
+    return biQuoteProvider.onTick((q) => {
+      if (q.symbol !== upper) return;
+      seq += 1;
+      onTrade({
+        id: `${upper}-${q.receivedAt}-${seq}`,
+        time: q.timestamp
+          ? new Date(q.timestamp).toISOString().slice(11, 19)
+          : new Date(q.receivedAt).toISOString().slice(11, 19),
+        timestamp: q.timestampMs ?? q.receivedAt,
+        price: q.mid,
+        bid: q.bid,
+        ask: q.ask,
+        spread: q.spread,
+        size: q.volume,
+        aggressor: "UNAVAILABLE",
+        source: q.source,
+      });
+    });
   }
 
   /**
-   * Initializes polling for genuine live watchlist quotes
+   * Batch refreshes latest quotes for watched instruments via /api/latest
    */
-  private initTickerPolling() {
-    this.refreshTickers();
-    this.tickerPollingInterval = setInterval(() => {
-      this.refreshTickers();
-    }, 10000);
+  public async refreshTickers(
+    extraSymbols: string[] = []
+  ): Promise<Record<string, SymbolTickerInfo>> {
+    const allSyms = Array.from(
+      new Set([...Array.from(this.watchedSymbols), ...extraSymbols.map((s) => s.toUpperCase())])
+    );
+    try {
+      await biQuoteProvider.getLatestBatch(allSyms, true);
+    } catch {}
+    return this.cachedTickers;
   }
 
-  /**
-   * Fetches latest 24hr tickers for crypto & institutional FX rates
-   */
-  public async refreshTickers(): Promise<Record<string, SymbolTickerInfo>> {
-    const result: Record<string, SymbolTickerInfo> = { ...this.cachedTickers };
-    const now = Date.now();
-
-    // 1. Fetch Crypto tickers
-    try {
-      const res = await fetch("https://api.binance.com/api/v3/ticker/24hr", { cache: "no-store" });
-      if (res.ok) {
-        const data = await res.json();
-        const mapBySymbol = new Map<string, any>();
-        data.forEach((item: any) => mapBySymbol.set(item.symbol, item));
-
-        for (const [appSym, binanceSym] of Object.entries(CRYPTO_MAP)) {
-          const item = mapBySymbol.get(binanceSym);
-          if (item) {
-            const price = parseFloat(item.lastPrice);
-            const change = parseFloat(item.priceChange);
-            const changePercent = parseFloat(item.priceChangePercent);
-            const high = parseFloat(item.highPrice);
-            const low = parseFloat(item.lowPrice);
-            const bid = parseFloat(item.bidPrice) || price;
-            const ask = parseFloat(item.askPrice) || price;
-            const spread = Number((ask - bid).toFixed(2));
-            const volNum = parseFloat(item.volume);
-            const volume = volNum > 1000 ? `${(volNum / 1000).toFixed(1)}K` : volNum.toFixed(1);
-
-            result[appSym] = {
-              symbol: appSym,
-              price,
-              change,
-              changePercent,
-              high,
-              low,
-              volume,
-              bid,
-              ask,
-              spread,
-              provider: "Binance Spot Public API",
-              status: "LIVE",
-              lastUpdated: now,
-            };
-          }
-        }
-      }
-    } catch (e) {
-      console.warn("[MarketData] Error fetching crypto 24hr tickers:", e);
-    }
-
-    // 2. Fetch Forex rates from European Central Bank (Frankfurter API)
-    try {
-      const d = new Date();
-      const endDate = d.toISOString().split("T")[0];
-      d.setDate(d.getDate() - 7);
-      const startDate = d.toISOString().split("T")[0];
-
-      // Fetch EUR and GBP rates
-      const [eurRes, gbpRes, jpyRes] = await Promise.allSettled([
-        fetch(`https://api.frankfurter.app/${startDate}..${endDate}?from=EUR&to=USD`, { cache: "no-store" }),
-        fetch(`https://api.frankfurter.app/${startDate}..${endDate}?from=GBP&to=USD`, { cache: "no-store" }),
-        fetch(`https://api.frankfurter.app/${startDate}..${endDate}?from=USD&to=JPY`, { cache: "no-store" }),
-      ]);
-
-      if (eurRes.status === "fulfilled" && eurRes.value.ok) {
-        const data = await eurRes.value.json();
-        const dates = Object.keys(data.rates || {}).sort();
-        if (dates.length >= 1) {
-          const latestDate = dates[dates.length - 1];
-          const prevDate = dates.length >= 2 ? dates[dates.length - 2] : latestDate;
-          const latestRate = Number(data.rates[latestDate].USD.toFixed(5));
-          const prevRate = Number(data.rates[prevDate].USD.toFixed(5));
-          const change = Number((latestRate - prevRate).toFixed(5));
-          const changePercent = prevRate > 0 ? Number((((latestRate - prevRate) / prevRate) * 100).toFixed(2)) : 0;
-
-          result["EURUSD"] = {
-            symbol: "EURUSD",
-            price: latestRate,
-            change,
-            changePercent,
-            high: Math.max(latestRate, prevRate),
-            low: Math.min(latestRate, prevRate),
-            volume: "--",
-            bid: latestRate,
-            ask: Number((latestRate + 0.0001).toFixed(5)),
-            spread: 0.0001,
-            provider: "European Central Bank (ECB)",
-            status: "DELAYED",
-            lastUpdated: now,
-          };
-        }
-      }
-
-      if (gbpRes.status === "fulfilled" && gbpRes.value.ok) {
-        const data = await gbpRes.value.json();
-        const dates = Object.keys(data.rates || {}).sort();
-        if (dates.length >= 1) {
-          const latestDate = dates[dates.length - 1];
-          const prevDate = dates.length >= 2 ? dates[dates.length - 2] : latestDate;
-          const latestRate = Number(data.rates[latestDate].USD.toFixed(5));
-          const prevRate = Number(data.rates[prevDate].USD.toFixed(5));
-          const change = Number((latestRate - prevRate).toFixed(5));
-          const changePercent = prevRate > 0 ? Number((((latestRate - prevRate) / prevRate) * 100).toFixed(2)) : 0;
-
-          result["GBPUSD"] = {
-            symbol: "GBPUSD",
-            price: latestRate,
-            change,
-            changePercent,
-            high: Math.max(latestRate, prevRate),
-            low: Math.min(latestRate, prevRate),
-            volume: "--",
-            bid: latestRate,
-            ask: Number((latestRate + 0.00015).toFixed(5)),
-            spread: 0.00015,
-            provider: "European Central Bank (ECB)",
-            status: "DELAYED",
-            lastUpdated: now,
-          };
-        }
-      }
-
-      if (jpyRes.status === "fulfilled" && jpyRes.value.ok) {
-        const data = await jpyRes.value.json();
-        const dates = Object.keys(data.rates || {}).sort();
-        if (dates.length >= 1) {
-          const latestDate = dates[dates.length - 1];
-          const prevDate = dates.length >= 2 ? dates[dates.length - 2] : latestDate;
-          const latestRate = Number(data.rates[latestDate].JPY.toFixed(3));
-          const prevRate = Number(data.rates[prevDate].JPY.toFixed(3));
-          const change = Number((latestRate - prevRate).toFixed(3));
-          const changePercent = prevRate > 0 ? Number((((latestRate - prevRate) / prevRate) * 100).toFixed(2)) : 0;
-
-          result["USDJPY"] = {
-            symbol: "USDJPY",
-            price: latestRate,
-            change,
-            changePercent,
-            high: Math.max(latestRate, prevRate),
-            low: Math.min(latestRate, prevRate),
-            volume: "--",
-            bid: latestRate,
-            ask: Number((latestRate + 0.015).toFixed(3)),
-            spread: 0.015,
-            provider: "European Central Bank (ECB)",
-            status: "DELAYED",
-            lastUpdated: now,
-          };
-        }
-      }
-    } catch (e) {
-      console.warn("[MarketData] Error fetching ECB FX tickers:", e);
-    }
-
-    // 3. CME Futures
-    const hasCME = this.hasCMECredentials();
-    const cmeSymbols = ["NQ", "MNQ", "ES", "MES", "GC", "MGC", "SI", "CL"];
-    for (const sym of cmeSymbols) {
-      if (!hasCME) {
-        result[sym] = {
-          symbol: sym,
-          price: 0,
-          change: 0,
-          changePercent: 0,
-          high: 0,
-          low: 0,
-          volume: "--",
-          bid: 0,
-          ask: 0,
-          spread: 0,
-          provider: "CME Group MDP 3.0 (Credentials Required)",
-          status: "DISCONNECTED",
-          lastUpdated: now,
-        };
-      }
-    }
-
-    this.cachedTickers = result;
-    this.tickerSubscribers.forEach((cb) => cb(result));
-    return result;
-  }
-
-  /**
-   * Subscribe to ticker update callbacks
-   */
-  public subscribeTickers(cb: (tickers: Record<string, SymbolTickerInfo>) => void): () => void {
+  public subscribeTickers(
+    cb: (tickers: Record<string, SymbolTickerInfo>) => void
+  ): () => void {
     this.tickerSubscribers.add(cb);
     if (Object.keys(this.cachedTickers).length > 0) {
       cb(this.cachedTickers);

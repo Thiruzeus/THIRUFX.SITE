@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 
 export default function DashboardHomePage() {
-  const { user, positions, journalTrades, instruments, setAiDrawerOpen } = usePlatform();
+  const { user, positions, journalTrades, instruments, quotes, biQuoteStatus, accountSummary, setAiDrawerOpen } = usePlatform();
   const [activeTab, setActiveTab] = useState<"overview" | "sessions" | "equity">("overview");
 
   // Dynamically calculate metrics from verified journalTrades
@@ -33,11 +33,11 @@ export default function DashboardHomePage() {
   const beTrades = journalTrades.filter((t) => t.status === "BE").length;
   const winRate = totalTrades > 0 ? ((wins / totalTrades) * 100).toFixed(1) : "0.0";
 
-  // Financial returns
-  const netPnl = journalTrades.reduce((acc, t) => acc + t.pnl, 0);
-  const initialBalance = user.initialBalance || 100000;
-  const currentEquity = Number((initialBalance + netPnl).toFixed(2));
-  const returnPercent = ((netPnl / initialBalance) * 100).toFixed(2);
+  // Financial returns (real paper/broker account metrics)
+  const netPnl = accountSummary.realizedPnl + accountSummary.floatingPnl;
+  const initialBalance = accountSummary.initialBalance || user.initialBalance || 100000;
+  const currentEquity = accountSummary.equity || initialBalance;
+  const returnPercent = initialBalance > 0 ? ((netPnl / initialBalance) * 100).toFixed(2) : "0.00";
   const isNetPositive = netPnl >= 0;
 
   // Profit factor
@@ -104,10 +104,10 @@ export default function DashboardHomePage() {
             </span>
           </div>
           <div className="flex items-center gap-2 text-xs text-[#8B95A7]">
-            <span>Verified Engine:</span>
-            <span className="text-trade-up font-bold">{totalTrades} Audited Trades</span>
+            <span>{accountSummary.accountLabel}:</span>
+            <span className="text-trade-up font-bold">{totalTrades} Logged Trades</span>
             <span className="text-[#242B38]">•</span>
-            <span className="text-trade-warn font-semibold">CME Futures & FX Architecture</span>
+            <span className="text-trade-warn font-semibold">BiQuote Live Feed &amp; MT5 Bridge</span>
           </div>
         </div>
 
@@ -135,11 +135,11 @@ export default function DashboardHomePage() {
         <div className="p-4 rounded bg-[#10141D] border border-[#242B38] space-y-1">
           <span className="text-[10px] text-[#8B95A7] uppercase font-bold">Simulated Equity</span>
           <div className="text-xl font-bold text-[#E8EDF5] tabular-nums">
-            ${currentEquity.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            ${currentEquity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className={`text-[10px] font-semibold flex items-center gap-0.5 ${isNetPositive ? "text-trade-up" : "text-trade-down"}`}>
             {isNetPositive ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
-            {isNetPositive ? "+" : ""}${netPnl.toLocaleString(undefined, { minimumFractionDigits: 2 })} ({returnPercent}%)
+            {isNetPositive ? "+" : ""}${netPnl.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ({returnPercent}%)
           </div>
         </div>
 
@@ -280,12 +280,20 @@ export default function DashboardHomePage() {
           <div className="p-5 rounded bg-[#10141D] border border-[#242B38] space-y-4">
             <div className="flex items-center justify-between border-b border-[#242B38] pb-3">
               <h3 className="font-bold text-[#E8EDF5] text-sm">Market Watch</h3>
-              <span className="text-[10px] text-trade-up font-semibold">Feed: Multi-Asset Live</span>
+              <span
+                className={`text-[10px] font-semibold ${
+                  biQuoteStatus.status === "CONNECTED" ? "text-trade-up" : "text-trade-warn"
+                }`}
+              >
+                BiQuote: {biQuoteStatus.status}
+              </span>
             </div>
 
             <div className="space-y-2">
-              {instruments.slice(0, 5).map((inst) => {
-                const isPos = inst.change >= 0;
+              {instruments.slice(0, 6).map((inst) => {
+                const q = quotes[inst.symbol];
+                const isLive = q && q.dataStatus !== "DISCONNECTED" && q.mid !== null;
+                const isPos = (q?.changePercent ?? inst.changePercent) >= 0;
                 return (
                   <div
                     key={inst.symbol}
@@ -293,12 +301,26 @@ export default function DashboardHomePage() {
                   >
                     <div>
                       <span className="font-bold text-[#E8EDF5]">{inst.symbol}</span>
-                      <div className="text-[10px] text-[#8B95A7]">{inst.name}</div>
+                      <div className="text-[10px] text-[#8B95A7] truncate max-w-[140px]">
+                        {inst.name}
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <div className="font-semibold text-[#E8EDF5]">{inst.price.toFixed(inst.digits)}</div>
-                      <div className={`text-[10px] ${isPos ? "text-trade-up" : "text-trade-down"}`}>
-                        {isPos ? "+" : ""}{inst.changePercent}%
+                    <div className="text-right tabular-nums">
+                      <div className="font-semibold text-[#E8EDF5]">
+                        {isLive && q?.mid ? q.mid.toFixed(inst.digits) : "--"}
+                      </div>
+                      <div
+                        className={`text-[10px] ${
+                          !isLive || q?.changePercent === null
+                            ? "text-[#8B95A7]"
+                            : isPos
+                            ? "text-trade-up"
+                            : "text-trade-down"
+                        }`}
+                      >
+                        {isLive && q?.changePercent !== null
+                          ? `${isPos ? "+" : ""}${q.changePercent.toFixed(2)}%`
+                          : q?.dataStatus || "DISCONNECTED"}
                       </div>
                     </div>
                   </div>
@@ -321,7 +343,7 @@ export default function DashboardHomePage() {
             </div>
             <div className="text-right">
               <div className="text-[#E8EDF5] font-bold text-sm">
-                ${currentEquity.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                ${currentEquity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </div>
               <div className="text-trade-up text-[10px]">
                 +{returnPercent}% Total Net Growth

@@ -5,109 +5,102 @@ import {
   Radio,
   Wifi,
   WifiOff,
-  CheckCircle2,
   AlertTriangle,
   RefreshCw,
   Key,
   Shield,
-  Clock,
-  Activity,
-  Layers,
   Server,
-  Database,
+  CheckCircle2,
+  XCircle,
   ExternalLink,
-  Sliders,
 } from "lucide-react";
-import { MARKET_DATA_PROVIDERS, MarketDataProviderId, MarketDataProviderInfo } from "@/server/cme/providers";
 import { usePlatform } from "@/context/PlatformContext";
+import { biQuoteProvider } from "@/services/biquote-provider";
+import { MARKET_DATA_PROVIDERS, MarketDataProviderId, MarketDataProviderInfo } from "@/server/cme/providers";
 
 export default function MarketDataConnectionsPage() {
-  const { cmeConnection, connectCME, disconnectCME, isSimulationMode, setSimulationMode } = usePlatform();
-  const [providers, setProviders] = useState<Record<MarketDataProviderId, MarketDataProviderInfo>>(() => {
-    const copy = { ...MARKET_DATA_PROVIDERS };
-    if (cmeConnection.status === "ACTIVE") {
-      copy["cme-direct"] = {
-        ...copy["cme-direct"],
-        status: "ACTIVE",
-        feedType: "REAL-TIME",
-        isLicensed: true,
-        latencyMs: cmeConnection.latencyMs || 14,
-        lastHeartbeat: cmeConnection.lastHeartbeat || Date.now(),
-      };
-    }
-    return copy;
-  });
+  const {
+    biQuoteStatus,
+    quotes,
+    activeSymbol,
+    mt5Status,
+    connectMT5Bridge,
+    disconnectMT5Bridge,
+    refreshLiveAccountData,
+    cmeConnection,
+    connectCME,
+    disconnectCME,
+  } = usePlatform();
+
+  // BiQuote manual test state
+  const [testingBq, setTestingBq] = useState(false);
+  const [bqTestResult, setBqTestResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  // MT5 Local Bridge state (ephemeral bearer token only — NEVER broker password)
+  const [bridgeUrl, setBridgeUrl] = useState(mt5Status.bridgeUrl || "http://127.0.0.1:8765");
+  const [bridgeToken, setBridgeToken] = useState("");
+  const [mt5Testing, setMt5Testing] = useState(false);
+  const [mt5Msg, setMt5Msg] = useState<{ ok: boolean; message: string } | null>(null);
+
+  // Optional CME / L2 Authorized Adapter credentials modal
+  const [providers, setProviders] = useState<Record<MarketDataProviderId, MarketDataProviderInfo>>(() => ({
+    ...MARKET_DATA_PROVIDERS,
+  }));
   const [activeModal, setActiveModal] = useState<MarketDataProviderId | null>(null);
   const [cmeApiKey, setCmeApiKey] = useState(cmeConnection.apiKey || "");
   const [cmeApiSecret, setCmeApiSecret] = useState(cmeConnection.apiSecret || "");
   const [cmeSenderCompId, setCmeSenderCompId] = useState(cmeConnection.senderCompId || "");
-  const [isTesting, setIsTesting] = useState(false);
   const [authNotification, setAuthNotification] = useState<string | null>(null);
 
-  const handleTestAndConnect = async (id: MarketDataProviderId) => {
-    setIsTesting(true);
-    setAuthNotification(null);
+  const activeQuote = quotes[activeSymbol];
+  const sampleQuotes = Object.values(quotes).slice(0, 8);
 
-    if (id === "cme-direct" || id === "cme-distributor") {
-      const result = await connectCME(cmeApiKey, cmeApiSecret, cmeSenderCompId);
-      setIsTesting(false);
-      setAuthNotification(result.message);
-      if (result.success) {
-        setProviders((prev) => ({
-          ...prev,
-          [id]: {
-            ...prev[id],
-            status: "ACTIVE",
-            feedType: "REAL-TIME",
-            isLicensed: true,
-            latencyMs: 14,
-            lastHeartbeat: Date.now(),
-          },
-        }));
-      } else {
-        setProviders((prev) => ({
-          ...prev,
-          [id]: {
-            ...prev[id],
-            status: "AUTH_REQUIRED",
-            feedType: "NOT CONNECTED",
-            isLicensed: false,
-            latencyMs: null,
-          },
-        }));
-      }
-    } else {
-      setTimeout(() => {
-        setIsTesting(false);
-        setProviders((prev) => ({
-          ...prev,
-          [id]: {
-            ...prev[id],
-            status: "ACTIVE",
-            latencyMs: 18,
-            lastHeartbeat: Date.now(),
-          },
-        }));
-      }, 600);
-    }
+  const handleTestBiQuote = async () => {
+    setTestingBq(true);
+    setBqTestResult(null);
+    const res = await biQuoteProvider.reconnectManual();
+    setBqTestResult(res);
+    setTestingBq(false);
   };
 
-  const handleDisconnect = (id: MarketDataProviderId) => {
-    if (id === "cme-direct" || id === "cme-distributor") {
-      disconnectCME();
-      setCmeApiKey("");
-      setCmeApiSecret("");
+  const handleDisconnectBiQuote = async () => {
+    await biQuoteProvider.disconnectManual();
+    setBqTestResult({
+      ok: true,
+      message: "BiQuote SignalR disconnected. Live chart & quote streams halted.",
+    });
+  };
+
+  const handleConnectMT5 = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMt5Testing(true);
+    setMt5Msg(null);
+    const res = await connectMT5Bridge(bridgeUrl, bridgeToken);
+    setMt5Msg(res);
+    setMt5Testing(false);
+  };
+
+  const handleDisconnectMT5 = async () => {
+    await disconnectMT5Bridge();
+    setBridgeToken("");
+    setMt5Msg({ ok: true, message: "MT5 Local Bridge disconnected." });
+  };
+
+  const handleSaveCme = async (id: MarketDataProviderId) => {
+    const result = await connectCME(cmeApiKey, cmeApiSecret, cmeSenderCompId);
+    setAuthNotification(result.message);
+    if (result.success) {
       setProviders((prev) => ({
         ...prev,
         [id]: {
           ...prev[id],
-          status: "DISCONNECTED",
-          feedType: "NOT CONNECTED",
-          isLicensed: false,
-          latencyMs: null,
+          status: "ACTIVE",
+          feedType: "REAL-TIME",
+          isLicensed: true,
+          latencyMs: 14,
+          lastHeartbeat: Date.now(),
         },
       }));
-      setAuthNotification("CME Group connection terminated. Feeds reverted to DISCONNECTED.");
     }
   };
 
@@ -118,176 +111,372 @@ export default function MarketDataConnectionsPage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-accent font-bold text-[11px] uppercase tracking-wider">
             <Radio className="w-3.5 h-3.5" />
-            <span>Infrastructure Architecture</span>
+            <span>Infrastructure & Broker Connections Hub</span>
           </div>
           <h1 className="font-display text-2xl sm:text-3xl uppercase tracking-tight text-[#E8EDF5]">
-            Market Data Feeds & Connections Hub
+            Data Feeds, SignalR & Execution Bridges
           </h1>
           <p className="text-[#8B95A7] font-sans text-xs">
-            Inspect genuine CME Group MDP 3.0 direct lines, institutional FX ECNs, and crypto streaming gateways.
+            Inspect live BiQuote SignalR streaming diagnostics, REST historical health, API error logs, and authenticated MT5 broker bridges.
           </p>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           <button
-            onClick={() => handleTestAndConnect("cme-direct")}
-            className="btn-secondary px-3.5 py-2 text-xs flex items-center gap-2"
+            onClick={handleTestBiQuote}
+            disabled={testingBq}
+            className="btn-primary px-3.5 py-2 text-xs flex items-center gap-2"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${isTesting ? "animate-spin" : ""}`} />
-            <span>Ping All Feeds</span>
+            <RefreshCw className={`w-3.5 h-3.5 ${testingBq ? "animate-spin" : ""}`} />
+            <span>Test BiQuote Connection</span>
           </button>
+          {biQuoteStatus.status === "CONNECTED" && (
+            <button
+              onClick={handleDisconnectBiQuote}
+              className="btn-danger px-3 py-2 text-xs flex items-center gap-1.5"
+            >
+              <WifiOff className="w-3.5 h-3.5" />
+              <span>Disconnect Feed</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Compliance Notice Banner */}
+      {/* SECTION 1: BIQUOTE SIGNALR & REST DIAGNOSTICS (Part 14) */}
+      <div className="p-5 rounded bg-[#10141D] border border-[#242B38] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#242B38] pb-3">
+          <div className="flex items-center gap-2.5">
+            <span
+              className={`w-2.5 h-2.5 rounded-full ${
+                biQuoteStatus.status === "CONNECTED"
+                  ? "bg-trade-up animate-pulse"
+                  : biQuoteStatus.status === "CONNECTING" || biQuoteStatus.status === "RECONNECTING"
+                  ? "bg-trade-warn"
+                  : "bg-trade-down"
+              }`}
+            />
+            <div>
+              <h2 className="font-display text-lg uppercase text-[#E8EDF5]">
+                BiQuote Market Data Feed (REST + SignalR)
+              </h2>
+              <div className="text-[10px] text-[#8B95A7]">
+                Hub: https://biquote.io/hubs/tick · Indicative L1 Bid/Ask & OHLC
+              </div>
+            </div>
+          </div>
+
+          <span
+            className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase border ${
+              biQuoteStatus.status === "CONNECTED"
+                ? "bg-trade-up/10 border-trade-up/30 text-trade-up"
+                : biQuoteStatus.status === "RECONNECTING" || biQuoteStatus.status === "CONNECTING"
+                ? "bg-trade-warn/10 border-trade-warn/30 text-trade-warn"
+                : "bg-trade-down/10 border-trade-down/30 text-trade-down"
+            }`}
+          >
+            SignalR: {biQuoteStatus.status}
+          </span>
+        </div>
+
+        {bqTestResult && (
+          <div
+            className={`p-3 rounded border text-xs flex items-center gap-2 ${
+              bqTestResult.ok
+                ? "bg-trade-up/10 border-trade-up/30 text-trade-up"
+                : "bg-trade-down/10 border-trade-down/30 text-trade-down"
+            }`}
+          >
+            {bqTestResult.ok ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
+            ) : (
+              <XCircle className="w-4 h-4 shrink-0" />
+            )}
+            <span>{bqTestResult.message}</span>
+          </div>
+        )}
+
+        {/* Metrics Grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 tabular-nums">
+          <div className="p-2.5 rounded bg-[#151A24] border border-[#242B38]">
+            <span className="text-[9px] text-[#8B95A7] uppercase block">BiQuote Status</span>
+            <span className="font-bold text-[#E8EDF5]">{biQuoteStatus.status}</span>
+          </div>
+          <div className="p-2.5 rounded bg-[#151A24] border border-[#242B38]">
+            <span className="text-[9px] text-[#8B95A7] uppercase block">Subscribed Symbols</span>
+            <span className="font-bold text-[#E8EDF5]">
+              {biQuoteStatus.subscribedSymbols.length} instruments
+            </span>
+          </div>
+          <div className="p-2.5 rounded bg-[#151A24] border border-[#242B38]">
+            <span className="text-[9px] text-[#8B95A7] uppercase block">Last Tick Symbol</span>
+            <span className="font-bold text-accent">
+              {biQuoteStatus.lastTickSymbol || "--"}
+            </span>
+          </div>
+          <div className="p-2.5 rounded bg-[#151A24] border border-[#242B38]">
+            <span className="text-[9px] text-[#8B95A7] uppercase block">Last Update</span>
+            <span className="font-bold text-[#E8EDF5]">
+              {biQuoteStatus.lastTickReceivedAt
+                ? new Date(biQuoteStatus.lastTickReceivedAt).toLocaleTimeString("en-US")
+                : "--"}
+            </span>
+          </div>
+          <div className="p-2.5 rounded bg-[#151A24] border border-[#242B38]">
+            <span className="text-[9px] text-[#8B95A7] uppercase block">Quote Freshness</span>
+            <span className="font-bold text-[#E8EDF5]">
+              {activeQuote?.quoteAgeSeconds !== null && activeQuote?.quoteAgeSeconds !== undefined
+                ? `${activeQuote.quoteAgeSeconds}s (${activeQuote.dataStatus})`
+                : "--"}
+            </span>
+          </div>
+          <div className="p-2.5 rounded bg-[#151A24] border border-[#242B38]">
+            <span className="text-[9px] text-[#8B95A7] uppercase block">Reconnects / OHLC</span>
+            <span className="font-bold text-[#E8EDF5]">
+              {biQuoteStatus.reconnectCount} / {biQuoteStatus.historicalStatus}
+            </span>
+          </div>
+        </div>
+
+        {/* Subscribed Instruments & Live Sources */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="p-3 rounded bg-[#0B0E14] border border-[#242B38] space-y-2">
+            <div className="text-[10px] font-bold text-[#8B95A7] uppercase">
+              Subscribed Instruments ({biQuoteStatus.subscribedSymbols.length}) & Candle Streams (
+              {biQuoteStatus.subscribedCandleStreams.length})
+            </div>
+            <div className="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto">
+              {biQuoteStatus.subscribedSymbols.map((sym) => {
+                const q = quotes[sym];
+                return (
+                  <span
+                    key={sym}
+                    className="px-2 py-0.5 rounded bg-[#151A24] border border-[#242B38] text-[10px] text-[#E8EDF5]"
+                  >
+                    {sym}{" "}
+                    <span className="text-[#8B95A7]">
+                      ({q?.source || "pending"} · {q?.dataStatus || "WAIT"})
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="p-3 rounded bg-[#0B0E14] border border-[#242B38] space-y-2">
+            <div className="text-[10px] font-bold text-[#8B95A7] uppercase">
+              Latest Provider Quotes Sample
+            </div>
+            <div className="space-y-1 max-h-28 overflow-y-auto tabular-nums">
+              {sampleQuotes.length === 0 ? (
+                <div className="text-[#8B95A7] text-[10px]">No quotes received yet.</div>
+              ) : (
+                sampleQuotes.map((q) => (
+                  <div
+                    key={q.symbol}
+                    className="flex items-center justify-between text-[10px] border-b border-[#242B38]/40 pb-0.5"
+                  >
+                    <span className="font-bold text-[#E8EDF5]">{q.symbol}</span>
+                    <span className="text-[#8B95A7]">{q.source}</span>
+                    <span className="text-[#E8EDF5]">
+                      {q.bid ?? "--"} / {q.ask ?? "--"}
+                    </span>
+                    <span
+                      className={
+                        q.dataStatus === "LIVE"
+                          ? "text-trade-up font-bold"
+                          : "text-trade-warn font-bold"
+                      }
+                    >
+                      {q.dataStatus}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* API Error Log */}
+        <div className="p-3 rounded bg-[#0B0E14] border border-[#242B38] space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-bold text-[#8B95A7] uppercase">
+              API & Stream Error Log ({biQuoteStatus.errors.length})
+            </span>
+            <span className="text-[10px] text-[#8B95A7]">
+              Last Heartbeat:{" "}
+              {biQuoteStatus.lastHeartbeatAt
+                ? new Date(biQuoteStatus.lastHeartbeatAt).toLocaleTimeString("en-US")
+                : "None"}
+            </span>
+          </div>
+          {biQuoteStatus.errors.length === 0 ? (
+            <div className="text-[10px] text-trade-up">No BiQuote API or SignalR errors recorded.</div>
+          ) : (
+            <div className="space-y-1 max-h-32 overflow-y-auto">
+              {biQuoteStatus.errors.map((err) => (
+                <div
+                  key={err.id}
+                  className="text-[10px] text-trade-down bg-trade-down/5 border border-trade-down/20 rounded px-2 py-1 flex justify-between gap-2"
+                >
+                  <span>
+                    [{err.endpoint}] {err.status ? `HTTP ${err.status}: ` : ""}
+                    {err.message}
+                  </span>
+                  <span className="text-[#8B95A7] shrink-0">
+                    {new Date(err.timestamp).toLocaleTimeString("en-US")}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* SECTION 2: METATRADER 5 LOCAL BRIDGE (LIVE BROKER EXECUTION - Part 7.2) */}
+      <div className="p-5 rounded bg-[#10141D] border border-[#242B38] space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#242B38] pb-3">
+          <div>
+            <h2 className="font-display text-lg uppercase text-[#E8EDF5]">
+              MetaTrader 5 Local Broker Bridge (Live Execution Adapter)
+            </h2>
+            <p className="text-[10px] text-[#8B95A7]">
+              Connects to a user-hosted authenticated MT5 HTTP bridge. Broker passwords are NEVER sent to or stored in frontend code.
+            </p>
+          </div>
+          <span
+            className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase border ${
+              mt5Status.connected
+                ? "bg-trade-up/10 border-trade-up/30 text-trade-up"
+                : "bg-[#151A24] border-[#242B38] text-[#8B95A7]"
+            }`}
+          >
+            {mt5Status.connected
+              ? `CONNECTED #${mt5Status.accountNumber || "MT5"}`
+              : "DISCONNECTED"}
+          </span>
+        </div>
+
+        <form onSubmit={handleConnectMT5} className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
+          <div>
+            <label className="text-[10px] text-[#8B95A7] uppercase block mb-1">
+              Local Bridge URL
+            </label>
+            <input
+              type="url"
+              value={bridgeUrl}
+              onChange={(e) => setBridgeUrl(e.target.value)}
+              placeholder="http://127.0.0.1:8765"
+              className="w-full bg-[#151A24] border border-[#242B38] rounded px-3 py-2 text-white text-xs focus:outline-none focus:border-accent"
+            />
+          </div>
+          <div>
+            <label className="text-[10px] text-[#8B95A7] uppercase block mb-1">
+              Session Bearer Token (Not Broker Password)
+            </label>
+            <input
+              type="password"
+              value={bridgeToken}
+              onChange={(e) => setBridgeToken(e.target.value)}
+              placeholder="Optional bridge bearer token..."
+              className="w-full bg-[#151A24] border border-[#242B38] rounded px-3 py-2 text-white text-xs focus:outline-none focus:border-accent"
+            />
+          </div>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={mt5Testing}
+              className="btn-primary px-4 py-2 text-xs flex-1"
+            >
+              {mt5Testing ? "Connecting..." : mt5Status.connected ? "Reconnect MT5" : "Connect MT5 Bridge"}
+            </button>
+            {mt5Status.connected && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => refreshLiveAccountData()}
+                  className="btn-secondary px-3 py-2 text-xs"
+                >
+                  Sync
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDisconnectMT5}
+                  className="btn-danger px-3 py-2 text-xs"
+                >
+                  Disconnect
+                </button>
+              </>
+            )}
+          </div>
+        </form>
+
+        {mt5Msg && (
+          <div
+            className={`p-2.5 rounded border text-xs ${
+              mt5Msg.ok
+                ? "bg-trade-up/10 border-trade-up/30 text-trade-up"
+                : "bg-trade-down/10 border-trade-down/30 text-trade-down"
+            }`}
+          >
+            {mt5Msg.message}
+          </div>
+        )}
+
+        {mt5Status.lastError && !mt5Msg && (
+          <div className="p-2.5 rounded border border-trade-down/30 bg-trade-down/10 text-trade-down text-xs">
+            Last Bridge Error: {mt5Status.lastError}
+          </div>
+        )}
+      </div>
+
+      {/* SECTION 3: PUBLIC DATA RIGHTS & LICENSING COMPLIANCE (Part 17) */}
       <div className="p-4 rounded bg-[#10141D] border border-[#242B38] space-y-2">
-        <div className="flex items-center gap-2 text-trade-warn font-semibold text-xs">
-          <Shield className="w-4 h-4 text-trade-warn" />
-          <span className="uppercase">Exchange Licensing & Regulatory Attestation</span>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2 text-trade-warn font-semibold text-xs">
+            <Shield className="w-4 h-4 text-trade-warn" />
+            <span className="uppercase">BiQuote Public Data Rights & Attribution Notice</span>
+          </div>
+          <a
+            href="https://biquote.io/terms.html"
+            target="_blank"
+            rel="noreferrer"
+            className="text-accent hover:underline flex items-center gap-1 text-[10px]"
+          >
+            <span>BiQuote Terms</span>
+            <ExternalLink className="w-3 h-3" />
+          </a>
         </div>
         <p className="text-[#8B95A7] font-sans text-xs leading-relaxed">
-          THIRUFX maintains a zero-spoofing policy. When real exchange credentials are not connected, the terminal explicitly denotes the feed as <span className="font-mono text-trade-warn font-semibold">SIMULATED</span> or <span className="font-mono text-[#8B95A7] font-semibold">DISCONNECTED</span>. We never misrepresent simulated ticks as live exchange quotes.
+          Per BiQuote Terms of Use (updated 30 Sep 2026), displaying current/historical prices, charting, and derived analytics inside commercial or private applications is permitted without an API key (REST limit 15,000 req/min/IP; SignalR preferred). Raw feed resale/redistribution is prohibited. All BiQuote quotes are <span className="text-[#E8EDF5] font-semibold">third-party indicative quotes</span> with source attribution preserved per instrument and are never presented as official exchange-licensed or guaranteed tradable prices.
         </p>
       </div>
 
-      {/* Providers Grid */}
+      {/* SECTION 4: OPTIONAL L2 / CME ADAPTERS */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {Object.values(providers).map((prov) => {
-          const isCME = prov.id.startsWith("cme");
-          const isConnected = prov.status === "ACTIVE";
-
+        {(["cme-direct", "cme-distributor"] as MarketDataProviderId[]).map((pid) => {
+          const prov = providers[pid];
           return (
-            <div
-              key={prov.id}
-              className={`p-5 rounded bg-[#10141D] border transition-colors space-y-4 ${
-                isConnected ? "border-[#242B38]" : "border-[#242B38]"
-              }`}
-            >
-              {/* Card Header */}
-              <div className="flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className={`w-2 h-2 rounded-full ${
-                        prov.status === "ACTIVE"
-                          ? "bg-trade-up"
-                          : prov.status === "CONNECTING"
-                          ? "bg-trade-warn"
-                          : "bg-trade-down"
-                      }`}
-                    />
-                    <h3 className="font-display text-base uppercase text-[#E8EDF5] tracking-tight">
-                      {prov.name}
-                    </h3>
-                  </div>
-                  <div className="flex items-center gap-2 text-[10px] text-[#8B95A7]">
-                    <span className="px-1.5 py-0.5 rounded bg-[#151A24] border border-[#242B38]">
-                      {prov.sourceType}
-                    </span>
-                    <span>•</span>
-                    <span>{prov.protocol}</span>
+            <div key={pid} className="p-4 rounded bg-[#10141D] border border-[#242B38] space-y-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-display text-base uppercase text-[#E8EDF5]">{prov.name}</h3>
+                  <div className="text-[10px] text-[#8B95A7]">
+                    {prov.sourceType} · {prov.protocol}
                   </div>
                 </div>
-
-                <span
-                  className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider ${
-                    prov.feedType === "REAL-TIME"
-                      ? "bg-trade-up/10 border border-trade-up/30 text-trade-up"
-                      : prov.feedType === "SIMULATED"
-                      ? "bg-trade-warn/10 border border-trade-warn/30 text-trade-warn"
-                      : "bg-[#151A24] border border-[#242B38] text-[#8B95A7]"
-                  }`}
+                <span className="px-2 py-0.5 rounded bg-[#151A24] border border-[#242B38] text-[10px] text-[#8B95A7]">
+                  {prov.status}
+                </span>
+              </div>
+              <div className="flex items-center justify-between pt-2 border-t border-[#242B38]">
+                <span className="text-[10px] text-[#8B95A7]">{prov.entitlementRequired}</span>
+                <button
+                  onClick={() => setActiveModal(pid)}
+                  className="btn-secondary px-3 py-1 text-[11px] flex items-center gap-1"
                 >
-                  {prov.feedType}
-                </span>
-              </div>
-
-              {/* Data Properties Table */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 py-3 px-3.5 rounded bg-[#151A24] border border-[#242B38] text-[11px]">
-                <div>
-                  <span className="text-[#8B95A7] text-[10px] block">Latency</span>
-                  <span className="text-[#E8EDF5] font-semibold tabular-nums">
-                    {prov.latencyMs ? `${prov.latencyMs} ms` : "—"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[#8B95A7] text-[10px] block">Heartbeat</span>
-                  <span className="text-[#E8EDF5] font-semibold">
-                    {prov.lastHeartbeat ? "Stable (5s)" : "Offline"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[#8B95A7] text-[10px] block">Entitlement</span>
-                  <span className={`font-semibold ${prov.isLicensed ? "text-trade-up" : "text-[#8B95A7]"}`}>
-                    {prov.isLicensed ? "Verified" : "Unlicensed"}
-                  </span>
-                </div>
-                <div>
-                  <span className="text-[#8B95A7] text-[10px] block">Status</span>
-                  <span
-                    className={`font-semibold ${
-                      prov.status === "ACTIVE"
-                        ? "text-trade-up"
-                        : prov.status === "CONNECTING"
-                        ? "text-trade-warn"
-                        : "text-trade-down"
-                    }`}
-                  >
-                    {prov.status}
-                  </span>
-                </div>
-              </div>
-
-              {/* Instruments Supported */}
-              <div className="space-y-1.5">
-                <span className="text-[10px] text-[#8B95A7] uppercase font-bold tracking-wider">
-                  Mapped Instruments
-                </span>
-                <div className="flex flex-wrap gap-1.5">
-                  {prov.instruments.map((sym) => (
-                    <span
-                      key={sym}
-                      className="px-2 py-0.5 rounded bg-[#151A24] border border-[#242B38] text-[#E8EDF5] font-semibold text-[10px]"
-                    >
-                      {sym}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="pt-2 flex items-center justify-between border-t border-[#242B38]">
-                <span className="text-[10px] text-[#8B95A7]">
-                  {prov.entitlementRequired}
-                </span>
-
-                <div className="flex gap-2">
-                  {isCME && prov.status === "ACTIVE" && (
-                    <button
-                      onClick={() => handleDisconnect(prov.id)}
-                      className="btn-danger px-3 py-1.5 text-[11px] flex items-center gap-1.5"
-                    >
-                      <WifiOff className="w-3 h-3" />
-                      <span>Disconnect</span>
-                    </button>
-                  )}
-                  {isCME && (
-                    <button
-                      onClick={() => setActiveModal(prov.id)}
-                      className="btn-secondary px-3 py-1.5 text-[11px] flex items-center gap-1.5"
-                    >
-                      <Key className="w-3 h-3 text-accent" />
-                      <span>Configure Credentials</span>
-                    </button>
-                  )}
-                  <button
-                    onClick={() => handleTestAndConnect(prov.id)}
-                    className="btn-secondary px-3 py-1.5 text-[11px] flex items-center gap-1.5"
-                  >
-                    <RefreshCw className="w-3 h-3 text-[#8B95A7]" />
-                    <span>Test Feed</span>
-                  </button>
-                </div>
+                  <Key className="w-3 h-3 text-accent" />
+                  <span>Configure</span>
+                </button>
               </div>
             </div>
           );
@@ -297,103 +486,65 @@ export default function MarketDataConnectionsPage() {
       {/* CME Credentials Modal */}
       {activeModal && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-          <div className="w-full max-w-lg bg-[#10141D] border border-[#242B38] rounded p-6 space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-[#242B38]">
-              <div className="flex items-center gap-2">
-                <Key className="w-4 h-4 text-accent" />
-                <h3 className="font-display text-base uppercase text-[#E8EDF5]">
-                  Configure CME Market Data Credentials
-                </h3>
-              </div>
+          <div className="w-full max-w-lg bg-[#10141D] border border-[#242B38] rounded p-6 space-y-4">
+            <div className="flex items-center justify-between pb-2 border-b border-[#242B38]">
+              <h3 className="font-display text-base uppercase text-[#E8EDF5]">
+                Configure Authorized L2 / CME Adapter
+              </h3>
               <button
                 onClick={() => {
                   setActiveModal(null);
                   setAuthNotification(null);
                 }}
-                className="text-[#8B95A7] hover:text-[#E8EDF5] text-sm"
+                className="text-[#8B95A7] hover:text-white"
               >
                 ✕
               </button>
             </div>
-
-            <p className="text-[#8B95A7] font-sans text-xs leading-relaxed">
-              Enter your licensed CME Group API keys or Authorized Distributor credentials. Keys are processed securely via backend environment tunnels and never leaked to frontend browser bundles.
-            </p>
-
             {authNotification && (
-              <div
-                className={`p-3 rounded text-xs leading-relaxed ${
-                  authNotification.includes("successful")
-                    ? "bg-trade-up/10 border border-trade-up/30 text-trade-up"
-                    : "bg-trade-down/10 border border-trade-down/30 text-trade-down"
-                }`}
-              >
+              <div className="p-2.5 rounded bg-[#151A24] border border-[#242B38] text-xs text-[#E8EDF5]">
                 {authNotification}
               </div>
             )}
-
-            <div className="space-y-3">
-              <div className="space-y-1">
-                <label className="text-[10px] uppercase text-[#8B95A7] font-bold">
-                  SenderCompID / Operator ID
-                </label>
-                <input
-                  type="text"
-                  value={cmeSenderCompId}
-                  onChange={(e) => setCmeSenderCompId(e.target.value)}
-                  placeholder="e.g. THIRUFX_PROD_01"
-                  className="w-full bg-[#151A24] border border-[#242B38] rounded px-3 py-2 text-[#E8EDF5] text-xs focus:outline-none focus:border-accent"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] uppercase text-[#8B95A7] font-bold">
-                  CME API Key / Distributor Client Token
-                </label>
-                <input
-                  type="password"
-                  value={cmeApiKey}
-                  onChange={(e) => setCmeApiKey(e.target.value)}
-                  placeholder="Enter API Key..."
-                  className="w-full bg-[#151A24] border border-[#242B38] rounded px-3 py-2 text-[#E8EDF5] text-xs focus:outline-none focus:border-accent"
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label className="text-[10px] uppercase text-[#8B95A7] font-bold">
-                  CME API Secret / Private Key
-                </label>
-                <input
-                  type="password"
-                  value={cmeApiSecret}
-                  onChange={(e) => setCmeApiSecret(e.target.value)}
-                  placeholder="Enter API Secret..."
-                  className="w-full bg-[#151A24] border border-[#242B38] rounded px-3 py-2 text-[#E8EDF5] text-xs focus:outline-none focus:border-accent"
-                />
-              </div>
+            <div className="space-y-2.5">
+              <input
+                type="text"
+                value={cmeSenderCompId}
+                onChange={(e) => setCmeSenderCompId(e.target.value)}
+                placeholder="SenderCompID"
+                className="w-full bg-[#151A24] border border-[#242B38] rounded px-3 py-2 text-white text-xs"
+              />
+              <input
+                type="password"
+                value={cmeApiKey}
+                onChange={(e) => setCmeApiKey(e.target.value)}
+                placeholder="API Key"
+                className="w-full bg-[#151A24] border border-[#242B38] rounded px-3 py-2 text-white text-xs"
+              />
+              <input
+                type="password"
+                value={cmeApiSecret}
+                onChange={(e) => setCmeApiSecret(e.target.value)}
+                placeholder="API Secret"
+                className="w-full bg-[#151A24] border border-[#242B38] rounded px-3 py-2 text-white text-xs"
+              />
             </div>
-
-            <div className="pt-3 border-t border-[#242B38] flex items-center justify-between">
-              <span className="text-[10px] text-[#8B95A7]">
-                MDP 3.0 FIX / SBE Binary & WS JSON Protocol Supported
-              </span>
-              <div className="flex gap-2">
-                <button
-                  onClick={() => {
-                    setActiveModal(null);
-                    setAuthNotification(null);
-                  }}
-                  className="btn-secondary px-3 py-1.5 text-xs"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => handleTestAndConnect(activeModal)}
-                  className="btn-primary px-4 py-1.5 text-xs"
-                >
-                  Save & Validate Connection
-                </button>
-              </div>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => {
+                  disconnectCME();
+                  setActiveModal(null);
+                }}
+                className="btn-secondary px-3 py-1.5 text-xs"
+              >
+                Disconnect
+              </button>
+              <button
+                onClick={() => handleSaveCme(activeModal)}
+                className="btn-primary px-4 py-1.5 text-xs"
+              >
+                Save Credentials
+              </button>
             </div>
           </div>
         </div>

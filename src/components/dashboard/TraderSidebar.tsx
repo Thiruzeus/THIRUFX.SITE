@@ -103,7 +103,7 @@ export default function TraderSidebar() {
             </span>
           </div>
           <div className="font-bold text-[#E8EDF5] text-base tabular-nums">
-            ${user.paperBalance.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            ${user.paperBalance.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="flex items-center justify-between text-[10px] text-[#8B95A7]">
             <span>XP: {user.xp} (Lvl {user.level})</span>

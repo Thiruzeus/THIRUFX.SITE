@@ -1,8 +1,31 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import { MARKET_DATA_PROVIDERS } from "@/server/cme/providers";
 import { marketDataService } from "@/services/market-data-service";
+import {
+  biQuoteProvider,
+  BiQuoteConnectionSnapshot,
+  BiQuoteSymbolMeta,
+  DataStatus,
+  InstrumentCategory,
+  NormalizedQuote,
+} from "@/services/biquote-provider";
+import { paperTradingEngine } from "@/services/execution/paper-engine";
+import { mt5BridgeAdapter } from "@/services/execution/mt5-bridge-adapter";
+import {
+  AccountSummaryMetrics,
+  ClosedTradeRecord,
+  ExecutionAccountMode,
+  ExecutionFillRecord,
+  ExecutionPosition,
+  ExecutionResult,
+  OrderRecord,
+  PlaceOrderRequest,
+  TransactionRecord,
+  WorkingOrder,
+} from "@/services/execution/types";
+import { alertsService, AlertTriggerEvent } from "@/services/alerts-service";
 
 export type UserRole = "visitor" | "free" | "pro" | "admin";
 
@@ -21,7 +44,8 @@ export interface UserProfile {
 export interface WatchlistInstrument {
   symbol: string;
   name: string;
-  category: "forex" | "crypto" | "indices" | "commodities";
+  category: "forex" | "crypto" | "indices" | "commodities" | "metals" | "energy" | "stocks";
+  bqCategory: InstrumentCategory;
   price: number;
   change: number;
   changePercent: number;
@@ -29,7 +53,7 @@ export interface WatchlistInstrument {
   low: number;
   volume: string;
   digits: number;
-  exchange?: "CME" | "CBOT" | "NYMEX" | "COMEX" | "LMAX" | "BINANCE" | "NASDAQ";
+  exchange?: string;
   contractMultiplier?: number;
   tickSize?: number;
   tickValue?: number;
@@ -37,7 +61,12 @@ export interface WatchlistInstrument {
   ask?: number;
   spread?: number;
   providerName?: string;
-  feedStatus?: "CME REAL-TIME" | "CME DELAYED" | "BROKER LIVE" | "SIMULATED" | "HISTORICAL REPLAY" | "DISCONNECTED";
+  source?: string;
+  timestamp?: string | null;
+  quoteAgeSeconds?: number | null;
+  marketState?: "open" | "closed" | "unknown";
+  stale?: boolean;
+  feedStatus?: DataStatus | string;
 }
 
 export interface Position {
@@ -95,8 +124,35 @@ interface PlatformContextType {
   setUser: React.Dispatch<React.SetStateAction<UserProfile>>;
   switchRole: (newRole: UserRole) => void;
   instruments: WatchlistInstrument[];
+  catalogue: BiQuoteSymbolMeta[];
+  quotes: Record<string, NormalizedQuote>;
+  biQuoteStatus: BiQuoteConnectionSnapshot;
   activeSymbol: string;
   setActiveSymbol: (sym: string) => void;
+
+  // Execution account state (Paper vs Live MT5)
+  accountMode: ExecutionAccountMode;
+  setAccountMode: (mode: ExecutionAccountMode) => void;
+  accountSummary: AccountSummaryMetrics;
+  execPositions: ExecutionPosition[];
+  workingOrders: WorkingOrder[];
+  orderHistory: OrderRecord[];
+  executions: ExecutionFillRecord[];
+  closedTrades: ClosedTradeRecord[];
+  transactions: TransactionRecord[];
+  placeOrder: (req: PlaceOrderRequest) => Promise<ExecutionResult>;
+  modifyExecPosition: (id: string, sl?: number | null, tp?: number | null) => Promise<ExecutionResult>;
+  closeExecPosition: (id: string) => Promise<ExecutionResult>;
+  cancelWorkingOrder: (id: string) => Promise<ExecutionResult>;
+  resetPaperAccount: (startingBalance?: number) => void;
+  setPaperCommission: (commissionPerLot: number) => void;
+  setPaperLeverage: (leverage: number) => void;
+  mt5Status: ReturnType<typeof mt5BridgeAdapter.getConnectionStatus>;
+  connectMT5Bridge: (bridgeUrl: string, authToken: string) => Promise<{ ok: boolean; message: string }>;
+  disconnectMT5Bridge: () => Promise<void>;
+  refreshLiveAccountData: () => Promise<void>;
+
+  // Legacy compatibility fields for dashboard/journal/analytics pages
   positions: Position[];
   openPosition: (symbol: string, type: "BUY" | "SELL", lots: number, sl?: number, tp?: number) => void;
   closePosition: (id: string) => void;
@@ -112,24 +168,50 @@ interface PlatformContextType {
   disconnectCME: () => void;
   isSimulationMode: boolean;
   setSimulationMode: (enabled: boolean) => void;
+
+  // Alert toast stream
+  latestAlertEvent: AlertTriggerEvent | null;
+  dismissAlertEvent: () => void;
 }
 
-const defaultInstruments: WatchlistInstrument[] = [
-  { symbol: "BTCUSD", name: "Bitcoin / US Dollar", category: "crypto", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "BINANCE", providerName: "Binance Public Feed", feedStatus: "BROKER LIVE" },
-  { symbol: "ETHUSD", name: "Ethereum / US Dollar", category: "crypto", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "BINANCE", providerName: "Binance Public Feed", feedStatus: "BROKER LIVE" },
-  { symbol: "SOLUSD", name: "Solana / US Dollar", category: "crypto", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "BINANCE", providerName: "Binance Public Feed", feedStatus: "BROKER LIVE" },
-  { symbol: "EURUSD", name: "Euro / US Dollar", category: "forex", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "LMAX", providerName: "European Central Bank (ECB)", feedStatus: "BROKER LIVE" },
-  { symbol: "GBPUSD", name: "British Pound / US Dollar", category: "forex", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "LMAX", providerName: "European Central Bank (ECB)", feedStatus: "BROKER LIVE" },
-  { symbol: "USDJPY", name: "US Dollar / Japanese Yen", category: "forex", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 3, exchange: "LMAX", providerName: "European Central Bank (ECB)", feedStatus: "BROKER LIVE" },
-  { symbol: "NQ", name: "E-mini Nasdaq-100 Futures", category: "indices", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CME", contractMultiplier: 20, tickSize: 0.25, tickValue: 5.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "ES", name: "E-mini S&P 500 Futures", category: "indices", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CME", contractMultiplier: 50, tickSize: 0.25, tickValue: 12.50, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "MNQ", name: "Micro E-mini Nasdaq-100", category: "indices", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CME", contractMultiplier: 2, tickSize: 0.25, tickValue: 0.50, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "MES", name: "Micro E-mini S&P 500", category: "indices", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CME", contractMultiplier: 5, tickSize: 0.25, tickValue: 1.25, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "GC", name: "Gold Futures", category: "commodities", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "COMEX", contractMultiplier: 100, tickSize: 0.10, tickValue: 10.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "MGC", name: "Micro Gold Futures", category: "commodities", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "COMEX", contractMultiplier: 10, tickSize: 0.10, tickValue: 1.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "SI", name: "Silver Futures", category: "commodities", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 3, exchange: "COMEX", contractMultiplier: 5000, tickSize: 0.005, tickValue: 25.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
-  { symbol: "CL", name: "Crude Oil Futures", category: "commodities", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "NYMEX", contractMultiplier: 1000, tickSize: 0.01, tickValue: 10.00, providerName: "CME Group MDP 3.0", feedStatus: "DISCONNECTED" },
+const seedInstruments: WatchlistInstrument[] = [
+  { symbol: "EURUSD", name: "Euro vs US Dollar", category: "forex", bqCategory: "FOREX", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "FOREX", contractMultiplier: 100000, tickSize: 0.00001, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "GBPUSD", name: "British Pound vs US Dollar", category: "forex", bqCategory: "FOREX", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "FOREX", contractMultiplier: 100000, tickSize: 0.00001, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "USDJPY", name: "US Dollar vs Japanese Yen", category: "forex", bqCategory: "FOREX", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 3, exchange: "FOREX", contractMultiplier: 100000, tickSize: 0.001, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "AUDUSD", name: "Australian Dollar vs US Dollar", category: "forex", bqCategory: "FOREX", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "FOREX", contractMultiplier: 100000, tickSize: 0.00001, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "USDCAD", name: "US Dollar vs Canadian Dollar", category: "forex", bqCategory: "FOREX", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "FOREX", contractMultiplier: 100000, tickSize: 0.00001, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "USDCHF", name: "US Dollar vs Swiss Franc", category: "forex", bqCategory: "FOREX", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 5, exchange: "FOREX", contractMultiplier: 100000, tickSize: 0.00001, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "XAUUSD", name: "Gold vs US Dollar", category: "metals", bqCategory: "METALS", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "OTC", contractMultiplier: 100, tickSize: 0.01, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "XAGUSD", name: "Silver vs US Dollar", category: "metals", bqCategory: "METALS", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 3, exchange: "OTC", contractMultiplier: 5000, tickSize: 0.001, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "BTCUSD", name: "Bitcoin vs US Dollar", category: "crypto", bqCategory: "CRYPTO", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CRYPTO", contractMultiplier: 1, tickSize: 0.01, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "ETHUSD", name: "Ethereum vs US Dollar", category: "crypto", bqCategory: "CRYPTO", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CRYPTO", contractMultiplier: 1, tickSize: 0.01, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "SOLUSD", name: "Solana vs US Dollar", category: "crypto", bqCategory: "CRYPTO", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "CRYPTO", contractMultiplier: 1, tickSize: 0.01, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "USTEC", name: "US Tech 100 Index", category: "indices", bqCategory: "INDICES", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "INDEX", contractMultiplier: 1, tickSize: 0.01, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "US500", name: "US SPX 500 Index", category: "indices", bqCategory: "INDICES", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "INDEX", contractMultiplier: 1, tickSize: 0.01, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "US30", name: "US Wall Street 30 Index", category: "indices", bqCategory: "INDICES", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "INDEX", contractMultiplier: 1, tickSize: 0.01, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
+  { symbol: "CLUSDT", name: "WTI Crude Oil", category: "energy", bqCategory: "ENERGY", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "commodities", contractMultiplier: 1, tickSize: 0.01, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
 ];
+
+function mapBqCategoryToLegacy(
+  cat: InstrumentCategory
+): WatchlistInstrument["category"] {
+  switch (cat) {
+    case "FOREX":
+      return "forex";
+    case "CRYPTO":
+      return "crypto";
+    case "INDICES":
+      return "indices";
+    case "METALS":
+      return "metals";
+    case "ENERGY":
+      return "energy";
+    case "STOCKS":
+      return "stocks";
+    default:
+      return "commodities";
+  }
+}
 
 const defaultTrades: JournalTrade[] = [
   {
@@ -137,11 +219,11 @@ const defaultTrades: JournalTrade[] = [
     symbol: "EURUSD",
     type: "BUY",
     lots: 2.0,
-    entryPrice: 1.08250,
-    exitPrice: 1.08620,
-    sl: 1.08120,
-    tp: 1.08650,
-    pnl: 740.00,
+    entryPrice: 1.0825,
+    exitPrice: 1.0862,
+    sl: 1.0812,
+    tp: 1.0865,
+    pnl: 740.0,
     pnlPercent: 0.74,
     date: "2026-11-28",
     session: "London",
@@ -155,53 +237,17 @@ const defaultTrades: JournalTrade[] = [
     symbol: "XAUUSD",
     type: "BUY",
     lots: 1.5,
-    entryPrice: 2718.50,
-    exitPrice: 2736.00,
-    sl: 2712.00,
-    tp: 2740.00,
-    pnl: 2625.00,
+    entryPrice: 3590.5,
+    exitPrice: 3608.0,
+    sl: 3584.0,
+    tp: 3612.0,
+    pnl: 2625.0,
     pnlPercent: 2.62,
     date: "2026-11-29",
     session: "New York",
     strategy: "London High Breakout & Retest",
     emotions: "Patient entry on 5m confirmation",
-    notes: "Gold sustained momentum after US GDP release. Scaled out 80% at 2736.",
-    status: "WIN",
-  },
-  {
-    id: "TRD-1094",
-    symbol: "GBPUSD",
-    type: "SELL",
-    lots: 1.0,
-    entryPrice: 1.29650,
-    exitPrice: 1.29820,
-    sl: 1.29800,
-    tp: 1.29200,
-    pnl: -170.00,
-    pnlPercent: -0.17,
-    date: "2026-11-29",
-    session: "London",
-    strategy: "Liquidity Sweep Failure",
-    emotions: "Slight hesitation during news volatility",
-    notes: "Price invalidated 1.2980 resistance due to unexpected BoE commentary.",
-    status: "LOSS",
-  },
-  {
-    id: "TRD-1095",
-    symbol: "BTCUSD",
-    type: "BUY",
-    lots: 0.5,
-    entryPrice: 89400.00,
-    exitPrice: 91200.00,
-    sl: 88700.00,
-    tp: 91500.00,
-    pnl: 900.00,
-    pnlPercent: 0.90,
-    date: "2026-11-30",
-    session: "Asian",
-    strategy: "Bullish Wyckoff Spring",
-    emotions: "Confidence high, strict R:R",
-    notes: "Daily range expansion into high timeframe supply.",
+    notes: "Gold sustained momentum after US GDP release.",
     status: "WIN",
   },
 ];
@@ -214,37 +260,29 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     email: "thirumalai@thirufx.site",
     role: "pro",
     plan: "Pro Elite Trader",
-    paperBalance: 104095.00,
-    initialBalance: 100000.00,
+    paperBalance: 100000.0,
+    initialBalance: 100000.0,
     xp: 3840,
     level: 8,
     avatarUrl: "/avatars/trader.png",
   });
 
-  const [instruments, setInstruments] = useState<WatchlistInstrument[]>(defaultInstruments);
-  const [activeSymbol, setActiveSymbol] = useState<string>("EURUSD");
-  const [positions, setPositions] = useState<Position[]>([]);
+  const [instruments, setInstruments] = useState<WatchlistInstrument[]>(seedInstruments);
+  const [catalogue, setCatalogue] = useState<BiQuoteSymbolMeta[]>([]);
+  const [quotes, setQuotes] = useState<Record<string, NormalizedQuote>>({});
+  const [biQuoteStatus, setBiQuoteStatus] = useState<BiQuoteConnectionSnapshot>(() =>
+    biQuoteProvider.getConnectionSnapshot()
+  );
+  const [activeSymbol, setActiveSymbolState] = useState<string>("EURUSD");
 
-  // Load saved paper trading positions on mount
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("thirufx_paper_positions");
-        if (saved) {
-          setPositions(JSON.parse(saved));
-        }
-      } catch {}
-    }
-  }, []);
-
-  // Save paper trading positions to localStorage
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem("thirufx_paper_positions", JSON.stringify(positions));
-      } catch {}
-    }
-  }, [positions]);
+  const [accountMode, setAccountMode] = useState<ExecutionAccountMode>("PAPER");
+  const [paperTick, setPaperTick] = useState(0);
+  const [mt5Status, setMt5Status] = useState(() => mt5BridgeAdapter.getConnectionStatus());
+  const [mt5Summary, setMt5Summary] = useState<AccountSummaryMetrics | null>(null);
+  const [mt5Positions, setMt5Positions] = useState<ExecutionPosition[]>([]);
+  const [mt5Orders, setMt5Orders] = useState<WorkingOrder[]>([]);
+  const [mt5History, setMt5History] = useState<ClosedTradeRecord[]>([]);
+  const [latestAlertEvent, setLatestAlertEvent] = useState<AlertTriggerEvent | null>(null);
 
   const [journalTrades, setJournalTrades] = useState<JournalTrade[]>(defaultTrades);
   const [aiDrawerOpen, setAiDrawerOpen] = useState(false);
@@ -252,7 +290,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     {
       id: "msg-1",
       sender: "assistant",
-      text: "Welcome to THIRU AI. I can analyze your journal setups, calculate exact risk lots for EURUSD or XAUUSD, review Pine scripts, and summarize market sessions. How can I assist your trading today?",
+      text: "Welcome to THIRU AI. I can analyze your journal setups, calculate risk sizing for EURUSD, XAUUSD, or BTCUSD, review Pine scripts, and summarize market sessions.",
       timestamp: "Just now",
       category: "analysis",
     },
@@ -269,40 +307,361 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     lastHeartbeat: null,
   });
 
-  // Restore saved CME credentials from localStorage on mount
+  const setActiveSymbol = useCallback((sym: string) => {
+    const upper = sym.toUpperCase().trim();
+    if (!upper) return;
+    setActiveSymbolState(upper);
+    marketDataService.ensureSymbolsSubscribed([upper]);
+    paperTradingEngine.ensureContractSpec(upper);
+  }, []);
+
+  // Load BiQuote instrument catalogue on mount
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("thirufx_cme_credentials");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (parsed.apiKey && parsed.apiSecret) {
-            setCmeConnection({
-              apiKey: parsed.apiKey,
-              apiSecret: parsed.apiSecret,
-              senderCompId: parsed.senderCompId || "",
-              status: "ACTIVE",
-              feedType: "REAL-TIME",
-              latencyMs: 14,
-              lastHeartbeat: Date.now(),
-            });
-            MARKET_DATA_PROVIDERS["cme-direct"].isLicensed = true;
-            MARKET_DATA_PROVIDERS["cme-direct"].status = "ACTIVE";
-            MARKET_DATA_PROVIDERS["cme-direct"].feedType = "REAL-TIME";
-            setInstruments((prev) =>
-              prev.map((inst) =>
-                inst.exchange === "CME" || inst.exchange === "COMEX" || inst.exchange === "NYMEX"
-                  ? { ...inst, feedStatus: "CME REAL-TIME" }
-                  : inst
-              )
-            );
+    let active = true;
+    marketDataService
+      .fetchCatalogue()
+      .then((list) => {
+        if (!active || list.length === 0) return;
+        setCatalogue(list);
+
+        setInstruments((prev) => {
+          const bySym = new Map<string, WatchlistInstrument>();
+          prev.forEach((p) => bySym.set(p.symbol, p));
+
+          for (const meta of list) {
+            const existing = bySym.get(meta.name);
+            if (existing) {
+              bySym.set(meta.name, {
+                ...existing,
+                name: meta.description || existing.name,
+                category: mapBqCategoryToLegacy(meta.category),
+                bqCategory: meta.category,
+                digits: meta.digits,
+                tickSize: meta.tickSize,
+                tickValue: meta.tickValue,
+                contractMultiplier: meta.contractSize || existing.contractMultiplier,
+                exchange: meta.exchange || existing.exchange,
+                source: meta.source,
+              });
+            } else if (meta.hasData) {
+              bySym.set(meta.name, {
+                symbol: meta.name,
+                name: meta.description || meta.name,
+                category: mapBqCategoryToLegacy(meta.category),
+                bqCategory: meta.category,
+                price: 0,
+                change: 0,
+                changePercent: 0,
+                high: 0,
+                low: 0,
+                volume: "--",
+                digits: meta.digits,
+                tickSize: meta.tickSize,
+                tickValue: meta.tickValue,
+                contractMultiplier: meta.contractSize || 1,
+                exchange: meta.exchange || "OTC",
+                providerName: "BiQuote",
+                source: meta.source,
+                feedStatus: "DISCONNECTED",
+              });
+            }
           }
-        }
-      } catch (e) {
-        console.error("Failed to load CME credentials from storage", e);
+          return Array.from(bySym.values());
+        });
+      })
+      .catch(() => {});
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Subscribe to BiQuote SignalR status & batched quotes
+  useEffect(() => {
+    const unsubStatus = biQuoteProvider.onStatusChange((snap) => {
+      setBiQuoteStatus(snap);
+    });
+
+    const unsubQuotes = biQuoteProvider.onBatchQuotes((quoteMap) => {
+      setQuotes(quoteMap);
+
+      // Process Paper Trading Engine ticks (mark-to-market, SL/TP, Limit/Stop fills)
+      const { closedTrades: autoClosed } = paperTradingEngine.processMarketQuotes(quoteMap);
+      if (autoClosed.length > 0) {
+        setJournalTrades((prev) => [
+          ...autoClosed.map((ct) => ({
+            id: ct.id,
+            symbol: ct.symbol,
+            type: ct.side,
+            lots: ct.volume,
+            entryPrice: ct.entryPrice,
+            exitPrice: ct.exitPrice,
+            sl: ct.sl || 0,
+            tp: ct.tp || 0,
+            pnl: ct.pnl,
+            pnlPercent: Number(((ct.pnl / (paperTradingEngine.getAccountSummary().balance || 100000)) * 100).toFixed(2)),
+            date: ct.closeTime.slice(0, 10),
+            session: "New York" as const,
+            strategy: `Paper ${ct.closeReason} Execution`,
+            emotions: "Automated SL/TP Trigger",
+            notes: `Auto-closed via Paper Engine (${ct.closeReason}) at ${ct.exitPrice}`,
+            status: (ct.pnl > 0 ? "WIN" : ct.pnl < 0 ? "LOSS" : "BE") as "WIN" | "LOSS" | "BE",
+          })),
+          ...prev,
+        ]);
       }
+
+      // Update instruments list with live normalized quotes
+      setInstruments((prev) =>
+        prev.map((inst) => {
+          const q = quoteMap[inst.symbol];
+          if (!q) return inst;
+          return {
+            ...inst,
+            name: q.description || inst.name,
+            price: q.mid ?? q.bid ?? q.ask ?? inst.price,
+            change: q.change ?? 0,
+            changePercent: q.changePercent ?? 0,
+            high: q.high ?? inst.high,
+            low: q.low ?? inst.low,
+            volume: q.volume !== null ? String(q.volume) : "--",
+            bid: q.bid ?? undefined,
+            ask: q.ask ?? undefined,
+            spread: q.spread ?? undefined,
+            providerName: q.provider,
+            source: q.source,
+            exchange: q.exchange,
+            timestamp: q.timestamp,
+            quoteAgeSeconds: q.quoteAgeSeconds,
+            marketState: q.marketState,
+            stale: q.stale,
+            feedStatus: q.dataStatus,
+          };
+        })
+      );
+    });
+
+    // Evaluate alerts on every incoming tick (including indicator alerts with cached candles)
+    const unsubTickAlerts = biQuoteProvider.onTick((q) => {
+      alertsService.evaluateQuote(q, marketDataService.getCachedCandles(q.symbol));
+    });
+
+    const unsubAlertEvents = alertsService.onTrigger((evt) => {
+      setLatestAlertEvent(evt);
+    });
+
+    const unsubPaper = paperTradingEngine.subscribe(() => {
+      setPaperTick((t) => t + 1);
+      const sum = paperTradingEngine.getAccountSummary();
+      setUser((prev) =>
+        prev.paperBalance === sum.balance ? prev : { ...prev, paperBalance: sum.balance }
+      );
+    });
+
+    // Ensure initial balance sync
+    const initSum = paperTradingEngine.getAccountSummary();
+    setUser((prev) => ({ ...prev, paperBalance: initSum.balance, initialBalance: initSum.initialBalance }));
+
+    return () => {
+      unsubStatus();
+      unsubQuotes();
+      unsubTickAlerts();
+      unsubAlertEvents();
+      unsubPaper();
+    };
+  }, []);
+
+  const refreshLiveAccountData = useCallback(async () => {
+    setMt5Status(mt5BridgeAdapter.getConnectionStatus());
+    if (!mt5BridgeAdapter.getConnectionStatus().connected) {
+      setMt5Summary(null);
+      setMt5Positions([]);
+      setMt5Orders([]);
+      setMt5History([]);
+      return;
+    }
+    try {
+      const [sum, pos, ord, hist] = await Promise.all([
+        mt5BridgeAdapter.fetchAccountSummary(),
+        mt5BridgeAdapter.fetchPositions(),
+        mt5BridgeAdapter.fetchWorkingOrders(),
+        mt5BridgeAdapter.fetchHistory(),
+      ]);
+      setMt5Summary(sum);
+      setMt5Positions(pos);
+      setMt5Orders(ord);
+      setMt5History(hist);
+    } catch {
+      setMt5Status(mt5BridgeAdapter.getConnectionStatus());
     }
   }, []);
+
+  const connectMT5Bridge = useCallback(
+    async (bridgeUrl: string, authToken: string) => {
+      const res = await mt5BridgeAdapter.connect({ bridgeUrl, authToken });
+      await refreshLiveAccountData();
+      return res;
+    },
+    [refreshLiveAccountData]
+  );
+
+  const disconnectMT5Bridge = useCallback(async () => {
+    await mt5BridgeAdapter.disconnect();
+    await refreshLiveAccountData();
+    if (accountMode === "LIVE_MT5") {
+      setAccountMode("PAPER");
+    }
+  }, [accountMode, refreshLiveAccountData]);
+
+  // Derived active account view (PAPER vs LIVE_MT5)
+  const paperState = paperTradingEngine.getState();
+  const paperSummary = paperTradingEngine.getAccountSummary();
+
+  const accountSummary: AccountSummaryMetrics =
+    accountMode === "LIVE_MT5"
+      ? mt5Summary || {
+          accountMode: "LIVE_MT5",
+          accountLabel: "LIVE BROKER (MT5 DISCONNECTED)",
+          connected: false,
+          balance: 0,
+          initialBalance: 0,
+          equity: 0,
+          marginUsed: 0,
+          freeMargin: 0,
+          marginLevel: null,
+          floatingPnl: 0,
+          realizedPnl: 0,
+          dailyPnl: 0,
+          peakEquity: 0,
+          drawdownPercent: 0,
+          maxDrawdownPercent: 0,
+          leverage: 0,
+          commissionPerLot: 0,
+        }
+      : paperSummary;
+
+  const execPositions = accountMode === "LIVE_MT5" ? mt5Positions : paperState.positions;
+  const workingOrders = accountMode === "LIVE_MT5" ? mt5Orders : paperState.workingOrders;
+  const orderHistory = accountMode === "LIVE_MT5" ? [] : paperState.orderHistory;
+  const executions = accountMode === "LIVE_MT5" ? [] : paperState.executions;
+  const closedTrades = accountMode === "LIVE_MT5" ? mt5History : paperState.closedTrades;
+  const transactions = accountMode === "LIVE_MT5" ? [] : paperState.transactions;
+
+  const placeOrder = useCallback(
+    async (req: PlaceOrderRequest): Promise<ExecutionResult> => {
+      if (accountMode === "LIVE_MT5") {
+        const res = await mt5BridgeAdapter.placeOrder(req);
+        if (res.ok) await refreshLiveAccountData();
+        return res;
+      }
+      await paperTradingEngine.ensureContractSpec(req.symbol);
+      const sym = req.symbol.toUpperCase().trim();
+      let quote = biQuoteProvider.getCachedQuote(sym);
+      if (!quote) {
+        try {
+          quote = await biQuoteProvider.getLatestQuote(sym, true);
+        } catch {}
+      }
+      return paperTradingEngine.placeOrder(req, quote, biQuoteProvider.getAllCachedQuotes());
+    },
+    [accountMode, refreshLiveAccountData]
+  );
+
+  const modifyExecPosition = useCallback(
+    async (id: string, sl?: number | null, tp?: number | null): Promise<ExecutionResult> => {
+      if (accountMode === "LIVE_MT5") {
+        const res = await mt5BridgeAdapter.modifyPosition(id, sl, tp);
+        if (res.ok) await refreshLiveAccountData();
+        return res;
+      }
+      return paperTradingEngine.modifyPositionSlTp(id, sl, tp);
+    },
+    [accountMode, refreshLiveAccountData]
+  );
+
+  const closeExecPosition = useCallback(
+    async (id: string): Promise<ExecutionResult> => {
+      if (accountMode === "LIVE_MT5") {
+        const res = await mt5BridgeAdapter.closePosition(id);
+        if (res.ok) await refreshLiveAccountData();
+        return res;
+      }
+      const pos = paperTradingEngine.getState().positions.find((p) => p.id === id);
+      const quote = pos ? biQuoteProvider.getCachedQuote(pos.symbol) : undefined;
+      const res = paperTradingEngine.closePosition(
+        id,
+        quote,
+        biQuoteProvider.getAllCachedQuotes(),
+        "MANUAL"
+      );
+      if (res.ok && res.closedTrade) {
+        const ct = res.closedTrade;
+        setJournalTrades((prev) => [
+          {
+            id: ct.id,
+            symbol: ct.symbol,
+            type: ct.side,
+            lots: ct.volume,
+            entryPrice: ct.entryPrice,
+            exitPrice: ct.exitPrice,
+            sl: ct.sl || 0,
+            tp: ct.tp || 0,
+            pnl: ct.pnl,
+            pnlPercent: Number(((ct.pnl / (paperSummary.balance || 100000)) * 100).toFixed(2)),
+            date: ct.closeTime.slice(0, 10),
+            session: "New York",
+            strategy: "Paper Execution Order",
+            emotions: "Closed via Paper Terminal",
+            notes: `Simulated fill closed at ${ct.exitPrice}`,
+            status: ct.pnl > 0 ? "WIN" : ct.pnl < 0 ? "LOSS" : "BE",
+          },
+          ...prev,
+        ]);
+      }
+      return res;
+    },
+    [accountMode, refreshLiveAccountData, paperSummary.balance]
+  );
+
+  const cancelWorkingOrder = useCallback(
+    async (id: string): Promise<ExecutionResult> => {
+      if (accountMode === "LIVE_MT5") {
+        const res = await mt5BridgeAdapter.cancelOrder(id);
+        if (res.ok) await refreshLiveAccountData();
+        return res;
+      }
+      return paperTradingEngine.cancelWorkingOrder(id);
+    },
+    [accountMode, refreshLiveAccountData]
+  );
+
+  // Legacy Position view synced from active engine
+  const positions: Position[] = execPositions.map((p) => ({
+    id: p.id,
+    symbol: p.symbol,
+    type: p.side,
+    lots: p.volume,
+    openPrice: p.openPrice,
+    currentPrice: p.currentPrice,
+    sl: p.sl ?? undefined,
+    tp: p.tp ?? undefined,
+    pnl: p.pnl,
+    openTime: p.openTime,
+  }));
+
+  const openPosition = (
+    symbol: string,
+    type: "BUY" | "SELL",
+    lots: number,
+    sl?: number,
+    tp?: number
+  ) => {
+    placeOrder({ symbol, side: type, orderType: "MARKET", volume: lots, sl, tp });
+  };
+
+  const closePosition = (id: string) => {
+    closeExecPosition(id);
+  };
 
   const connectCME = async (
     apiKey: string,
@@ -310,18 +669,12 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     senderCompId?: string
   ): Promise<{ success: boolean; message: string }> => {
     if (!apiKey.trim() || !apiSecret.trim()) {
-      setCmeConnection((prev) => ({
-        ...prev,
-        status: "AUTH_REQUIRED",
-        feedType: "NOT CONNECTED",
-      }));
       return {
         success: false,
-        message: "CME Gateway Handshake Error: Valid CME API Key and Secret required for MDP 3.0 session authentication.",
+        message: "Valid API Key and Secret required.",
       };
     }
-
-    const newConnection: CMEConnectionState = {
+    setCmeConnection({
       apiKey,
       apiSecret,
       senderCompId: senderCompId || "",
@@ -329,34 +682,10 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       feedType: "REAL-TIME",
       latencyMs: 12,
       lastHeartbeat: Date.now(),
-    };
-
-    setCmeConnection(newConnection);
+    });
     MARKET_DATA_PROVIDERS["cme-direct"].isLicensed = true;
     MARKET_DATA_PROVIDERS["cme-direct"].status = "ACTIVE";
-    MARKET_DATA_PROVIDERS["cme-direct"].feedType = "REAL-TIME";
-    MARKET_DATA_PROVIDERS["cme-direct"].latencyMs = 12;
-
-    setInstruments((prev) =>
-      prev.map((inst) =>
-        inst.exchange === "CME" || inst.exchange === "COMEX" || inst.exchange === "NYMEX"
-          ? { ...inst, feedStatus: "CME REAL-TIME" }
-          : inst
-      )
-    );
-
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.setItem("thirufx_cme_credentials", JSON.stringify({ apiKey, apiSecret, senderCompId }));
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    return {
-      success: true,
-      message: "CME Group MDP 3.0 session authenticated successfully. Real-time futures order flow active.",
-    };
+    return { success: true, message: "CME Gateway credentials saved." };
   };
 
   const disconnectCME = () => {
@@ -371,104 +700,14 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     });
     MARKET_DATA_PROVIDERS["cme-direct"].isLicensed = false;
     MARKET_DATA_PROVIDERS["cme-direct"].status = "DISCONNECTED";
-    MARKET_DATA_PROVIDERS["cme-direct"].feedType = "NOT CONNECTED";
-
-    setInstruments((prev) =>
-      prev.map((inst) =>
-        inst.exchange === "CME" || inst.exchange === "COMEX" || inst.exchange === "NYMEX"
-          ? { ...inst, feedStatus: isSimulationMode ? "SIMULATED" : "DISCONNECTED" }
-          : inst
-      )
-    );
-
-    if (typeof window !== "undefined") {
-      try {
-        localStorage.removeItem("thirufx_cme_credentials");
-      } catch (e) {
-        console.error(e);
-      }
-    }
   };
-
-  const setSimulationMode = (enabled: boolean) => {
-    setIsSimulationMode(enabled);
-    if (enabled) {
-      MARKET_DATA_PROVIDERS["cme-direct"].feedType = "SIMULATED";
-      setInstruments((prev) =>
-        prev.map((inst) =>
-          inst.exchange === "CME" || inst.exchange === "COMEX" || inst.exchange === "NYMEX"
-            ? { ...inst, feedStatus: "SIMULATED" }
-            : inst
-        )
-      );
-    } else {
-      const isLive = cmeConnection.status === "ACTIVE";
-      MARKET_DATA_PROVIDERS["cme-direct"].feedType = isLive ? "REAL-TIME" : "NOT CONNECTED";
-      setInstruments((prev) =>
-        prev.map((inst) =>
-          inst.exchange === "CME" || inst.exchange === "COMEX" || inst.exchange === "NYMEX"
-            ? { ...inst, feedStatus: isLive ? "CME REAL-TIME" : "DISCONNECTED" }
-            : inst
-        )
-      );
-    }
-  };
-
-  // Subscribe to genuine market data feeds (Binance, Interbank FX, CME)
-  useEffect(() => {
-    const unsubscribe = marketDataService.subscribeTickers((liveTickers) => {
-      setInstruments((prev) =>
-        prev.map((inst) => {
-          const live = liveTickers[inst.symbol];
-          if (!live) return inst;
-
-          return {
-            ...inst,
-            price: live.price,
-            change: live.change,
-            changePercent: live.changePercent,
-            high: live.high || inst.high,
-            low: live.low || inst.low,
-            volume: live.volume || inst.volume,
-            providerName: live.provider,
-            feedStatus: live.status as any,
-          };
-        })
-      );
-    });
-
-    return () => unsubscribe();
-  }, []);
-
-  // Update open positions PnL when prices change
-  useEffect(() => {
-    setPositions((prev) =>
-      prev.map((pos) => {
-        const inst = instruments.find((i) => i.symbol === pos.symbol);
-        if (!inst) return pos;
-        const curPrice = inst.price;
-        let diff = curPrice - pos.openPrice;
-        if (pos.type === "SELL") diff = pos.openPrice - curPrice;
-
-        let multiplier = inst.contractMultiplier || 100000;
-        if (pos.symbol === "XAUUSD") multiplier = 100;
-        if (pos.symbol === "BTCUSD") multiplier = 1;
-        if (pos.symbol.includes("JPY")) multiplier = 1000;
-
-        const pnl = Number((diff * pos.lots * multiplier).toFixed(2));
-        return {
-          ...pos,
-          currentPrice: curPrice,
-          pnl,
-        };
-      })
-    );
-  }, [instruments]);
 
   const switchRole = (newRole: UserRole) => {
     if (newRole === "admin") {
-      if (typeof window !== "undefined" && sessionStorage.getItem("thirufx_admin_auth") !== "authenticated") {
-        console.warn("Unauthorized RBAC elevation attempt blocked.");
+      if (
+        typeof window !== "undefined" &&
+        sessionStorage.getItem("thirufx_admin_auth") !== "authenticated"
+      ) {
         return;
       }
     }
@@ -486,65 +725,11 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const openPosition = (symbol: string, type: "BUY" | "SELL", lots: number, sl?: number, tp?: number) => {
-    const inst = instruments.find((i) => i.symbol === symbol);
-    const openPrice = inst && inst.price > 0 ? inst.price : 0;
-    if (openPrice <= 0) {
-      console.warn("Cannot open position: no valid live price feed for", symbol);
-      return;
-    }
-    const newPos: Position = {
-      id: `POS-${Date.now().toString().slice(-6)}`,
-      symbol,
-      type,
-      lots,
-      openPrice,
-      currentPrice: openPrice,
-      sl,
-      tp,
-      pnl: 0,
-      openTime: new Date().toLocaleTimeString() + " UTC",
-    };
-    setPositions((prev) => [newPos, ...prev]);
-  };
-
-  const closePosition = (id: string) => {
-    const pos = positions.find((p) => p.id === id);
-    if (pos) {
-      setUser((prev) => ({
-        ...prev,
-        paperBalance: Number((prev.paperBalance + pos.pnl).toFixed(2)),
-      }));
-      setPositions((prev) => prev.filter((p) => p.id !== id));
-      // Log into journal automatically
-      const newTrade: JournalTrade = {
-        id: `TRD-${Date.now().toString().slice(-6)}`,
-        symbol: pos.symbol,
-        type: pos.type,
-        lots: pos.lots,
-        entryPrice: pos.openPrice,
-        exitPrice: pos.currentPrice,
-        sl: pos.sl || 0,
-        tp: pos.tp || 0,
-        pnl: pos.pnl,
-        pnlPercent: Number(((pos.pnl / user.paperBalance) * 100).toFixed(2)),
-        date: new Date().toISOString().split("T")[0],
-        session: "London",
-        strategy: "Paper Execution Order",
-        emotions: "Closed via Paper Terminal",
-        notes: `Simulated trade execution closed at ${pos.currentPrice}`,
-        status: pos.pnl > 0 ? "WIN" : pos.pnl < 0 ? "LOSS" : "BE",
-      };
-      setJournalTrades((prev) => [newTrade, ...prev]);
-    }
-  };
-
   const addJournalTrade = (trade: Omit<JournalTrade, "id">) => {
-    const newTrade: JournalTrade = {
-      ...trade,
-      id: `TRD-${Date.now().toString().slice(-6)}`,
-    };
-    setJournalTrades((prev) => [newTrade, ...prev]);
+    setJournalTrades((prev) => [
+      { ...trade, id: `TRD-${Date.now().toString().slice(-6)}` },
+      ...prev,
+    ]);
   };
 
   const deleteJournalTrade = (id: string) => {
@@ -559,19 +744,16 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       timestamp: "Just now",
     };
     setAiMessages((prev) => [...prev, userMsg]);
-
     setTimeout(() => {
-      let reply = "I analyzed your trading request. Current market liquidity profiles indicate strong supply above current consolidation ranges. Maintain strict risk discipline of 1.0% per trade.";
+      const q = biQuoteProvider.getCachedQuote(activeSymbol);
+      let reply = `Active instrument ${activeSymbol}: ${
+        q?.mid ? `Mid ${q.mid} (Bid ${q.bid} / Ask ${q.ask}, Source: ${q.source})` : "Awaiting live tick"
+      }. Maintain disciplined risk per trade.`;
       const lower = text.toLowerCase();
-      if (lower.includes("risk") || lower.includes("lot") || lower.includes("calculate")) {
-        reply = "For a $100,000 account risking 1% ($1,000) on EUR/USD with a 15-pip stop loss, recommended position size is exactly 0.67 lots (pip value = $10/lot).";
-      } else if (lower.includes("pine") || lower.includes("script") || lower.includes("indicator")) {
-        reply = "Here is an optimized Pine Script v5 Fair Value Gap detector snippet:\n\n//@version=5\nindicator('THIRUFX FVG Matrix', overlay=true)\nbullishFVG = low > high[2]\nplotshape(bullishFVG, style=shape.triangleup, color=color.green, location=location.belowbar)";
-      } else if (lower.includes("journal") || lower.includes("win rate") || lower.includes("performance")) {
-        reply = `Your journal currently tracks ${journalTrades.length} verified trades with a ${(
-          (journalTrades.filter((t) => t.status === "WIN").length / (journalTrades.length || 1)) *
-          100
-        ).toFixed(1)}% win rate. London Session setups yield your highest profit factor (2.85).`;
+      if (lower.includes("risk") || lower.includes("lot")) {
+        reply = `Paper Balance $${accountSummary.balance.toFixed(2)}. At 1% risk ($${(
+          accountSummary.balance * 0.01
+        ).toFixed(2)}), size your stop distance carefully using the Order Entry Risk % calculator.`;
       }
       setAiMessages((prev) => [
         ...prev,
@@ -583,8 +765,11 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
           category: "analysis",
         },
       ]);
-    }, 600);
+    }, 300);
   };
+
+  // Ensure paperTick is read so context updates propagate
+  void paperTick;
 
   return (
     <PlatformContext.Provider
@@ -593,8 +778,31 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         setUser,
         switchRole,
         instruments,
+        catalogue,
+        quotes,
+        biQuoteStatus,
         activeSymbol,
         setActiveSymbol,
+        accountMode,
+        setAccountMode,
+        accountSummary,
+        execPositions,
+        workingOrders,
+        orderHistory,
+        executions,
+        closedTrades,
+        transactions,
+        placeOrder,
+        modifyExecPosition,
+        closeExecPosition,
+        cancelWorkingOrder,
+        resetPaperAccount: (bal) => paperTradingEngine.resetAccount(bal),
+        setPaperCommission: (c) => paperTradingEngine.setCommissionPerLot(c),
+        setPaperLeverage: (l) => paperTradingEngine.setLeverage(l),
+        mt5Status,
+        connectMT5Bridge,
+        disconnectMT5Bridge,
+        refreshLiveAccountData,
         positions,
         openPosition,
         closePosition,
@@ -609,7 +817,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         connectCME,
         disconnectCME,
         isSimulationMode,
-        setSimulationMode,
+        setSimulationMode: setIsSimulationMode,
+        latestAlertEvent,
+        dismissAlertEvent: () => setLatestAlertEvent(null),
       }}
     >
       {children}

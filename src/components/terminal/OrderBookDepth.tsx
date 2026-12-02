@@ -5,31 +5,27 @@ import { usePlatform } from "@/context/PlatformContext";
 import {
   marketDataService,
   OrderBookData,
-  OrderBookLevel,
-  TradeTick,
+  TickEventRecord,
 } from "@/services/market-data-service";
-import { ShieldAlert, WifiOff, Activity, KeyRound } from "lucide-react";
+import { WifiOff, Activity, Info, Link2 } from "lucide-react";
 import Link from "next/link";
 
 export default function OrderBookDepth() {
-  const { activeSymbol, instruments } = usePlatform();
-  const inst = instruments.find((i) => i.symbol === activeSymbol) || instruments[0];
+  const { activeSymbol, instruments, quotes } = usePlatform();
+  const inst = instruments.find((i) => i.symbol === activeSymbol);
+  const quote = quotes[activeSymbol.toUpperCase()];
+  const digits = inst?.digits ?? (activeSymbol.includes("JPY") ? 3 : 2);
 
-  const [mode, setMode] = useState<"book" | "tape">("book");
+  const [mode, setMode] = useState<"book" | "tape" | "details">("book");
   const [bookData, setBookData] = useState<OrderBookData | null>(null);
-  const [trades, setTrades] = useState<TradeTick[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [trades, setTrades] = useState<TickEventRecord[]>([]);
 
-  // Load orderbook depth & trades
   useEffect(() => {
     let isCancelled = false;
-    setIsLoading(true);
 
-    // Initial fetch
     marketDataService.fetchOrderBook(activeSymbol).then((book) => {
       if (!isCancelled) {
         setBookData(book);
-        setIsLoading(false);
       }
     });
 
@@ -39,7 +35,6 @@ export default function OrderBookDepth() {
       }
     });
 
-    // Subscribe live WebSocket streams
     const unsubBook = marketDataService.subscribeOrderBook(activeSymbol, (liveBook) => {
       if (!isCancelled) {
         setBookData(liveBook);
@@ -48,7 +43,7 @@ export default function OrderBookDepth() {
 
     const unsubTrades = marketDataService.subscribeTrades(activeSymbol, (newTrade) => {
       if (!isCancelled) {
-        setTrades((prev) => [newTrade, ...prev.slice(0, 39)]);
+        setTrades((prev) => [newTrade, ...prev.slice(0, 49)]);
       }
     });
 
@@ -59,14 +54,18 @@ export default function OrderBookDepth() {
     };
   }, [activeSymbol]);
 
-  const maxBidTotal = bookData?.bids.length ? bookData.bids[bookData.bids.length - 1].total : 1;
-  const maxAskTotal = bookData?.asks.length ? bookData.asks[bookData.asks.length - 1].total : 1;
+  const maxBidTotal = bookData?.bids.length
+    ? bookData.bids[bookData.bids.length - 1].total
+    : 1;
+  const maxAskTotal = bookData?.asks.length
+    ? bookData.asks[bookData.asks.length - 1].total
+    : 1;
   const maxTotal = Math.max(maxBidTotal, maxAskTotal, 1);
 
   return (
     <div className="flex flex-col h-full bg-[#10141D] border border-[#242B38] rounded overflow-hidden text-xs font-mono select-none">
-      {/* Header Tabs & Attribution */}
-      <div className="flex items-center justify-between p-2 border-b border-[#242B38] bg-[#0B0E14]">
+      {/* Header Tabs */}
+      <div className="flex items-center justify-between px-2 py-1.5 border-b border-[#242B38] bg-[#0B0E14] shrink-0">
         <div className="flex gap-1">
           <button
             onClick={() => setMode("book")}
@@ -76,7 +75,7 @@ export default function OrderBookDepth() {
                 : "text-[#8B95A7] hover:text-[#E8EDF5]"
             }`}
           >
-            DOM Depth
+            DOM
           </button>
           <button
             onClick={() => setMode("tape")}
@@ -88,152 +87,273 @@ export default function OrderBookDepth() {
           >
             Time & Sales
           </button>
+          <button
+            onClick={() => setMode("details")}
+            className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-colors ${
+              mode === "details"
+                ? "bg-accent text-white font-bold"
+                : "text-[#8B95A7] hover:text-[#E8EDF5]"
+            }`}
+          >
+            Details
+          </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          {bookData?.isRealFeed ? (
-            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded border text-trade-up bg-trade-up/10 border-trade-up/30">
-              LIVE L2 FEED
-            </span>
-          ) : (
-            <span className="text-[9px] font-bold px-1.5 py-0.2 rounded border text-trade-warn bg-trade-warn/10 border-trade-warn/30">
-              UNAVAILABLE
-            </span>
-          )}
-        </div>
+        <span
+          className={`text-[9px] font-bold px-1.5 py-0.5 rounded border ${
+            bookData?.isRealFeed
+              ? "text-trade-up bg-trade-up/10 border-trade-up/30"
+              : "text-trade-warn bg-trade-warn/10 border-trade-warn/30"
+          }`}
+        >
+          {bookData?.isRealFeed ? "LIVE L2" : "L1 ONLY"}
+        </span>
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-hidden flex flex-col">
-        {mode === "book" ? (
-          bookData?.isRealFeed && bookData.bids.length > 0 ? (
-            <div className="flex-1 flex flex-col p-1 tabular-nums overflow-y-auto">
-              {/* Asks (Sells) in reverse order */}
-              <div className="flex flex-col-reverse justify-end gap-0.5 flex-1">
-                {bookData.asks.slice(0, 7).map((ask, idx) => {
-                  const widthPct = Math.min(100, (ask.total / maxTotal) * 100);
-                  return (
-                    <div
-                      key={`ask-${idx}`}
-                      className="relative flex items-center justify-between px-2 py-0.5 text-[10px] hover:bg-trade-down/10"
-                    >
-                      <div
-                        className="absolute right-0 top-0 bottom-0 bg-trade-down/15 pointer-events-none"
-                        style={{ width: `${widthPct}%` }}
-                      />
-                      <span className="text-trade-down font-bold z-10">
-                        {ask.price.toFixed(2)}
-                      </span>
-                      <span className="text-[#8B95A7] z-10">{ask.size}</span>
-                      <span className="text-[#8B95A7]/70 z-10 text-[9px]">
-                        {ask.total}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              {/* Spread & Last Traded Price Banner */}
-              <div className="py-1 px-2 my-1 bg-[#151A24] border-y border-[#242B38] flex items-center justify-between text-[11px] font-bold">
-                <span className="text-[#E8EDF5]">
-                  LTP: {bookData.lastPrice ? bookData.lastPrice.toFixed(2) : "--"}
-                </span>
-                <span className="text-[#8B95A7] text-[10px] font-normal">
-                  Spread: {bookData.spread.toFixed(2)}
+      <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+        {mode === "book" && (
+          <div className="flex-1 flex flex-col min-h-0">
+            {/* Genuine L1 Top-of-Book Strip */}
+            <div className="grid grid-cols-3 gap-1 p-2 bg-[#0B0E14] border-b border-[#242B38] text-[10px] tabular-nums shrink-0">
+              <div>
+                <span className="text-[9px] text-[#8B95A7] block">BEST BID</span>
+                <span className="text-trade-up font-bold">
+                  {quote?.bid !== null && quote?.bid !== undefined
+                    ? quote.bid.toFixed(digits)
+                    : bookData?.bestBid !== null && bookData?.bestBid !== undefined
+                    ? bookData.bestBid.toFixed(digits)
+                    : "--"}
                 </span>
               </div>
-
-              {/* Bids (Buys) */}
-              <div className="flex flex-col gap-0.5 flex-1">
-                {bookData.bids.slice(0, 7).map((bid, idx) => {
-                  const widthPct = Math.min(100, (bid.total / maxTotal) * 100);
-                  return (
-                    <div
-                      key={`bid-${idx}`}
-                      className="relative flex items-center justify-between px-2 py-0.5 text-[10px] hover:bg-trade-up/10"
-                    >
-                      <div
-                        className="absolute left-0 top-0 bottom-0 bg-trade-up/15 pointer-events-none"
-                        style={{ width: `${widthPct}%` }}
-                      />
-                      <span className="text-trade-up font-bold z-10">
-                        {bid.price.toFixed(2)}
-                      </span>
-                      <span className="text-[#8B95A7] z-10">{bid.size}</span>
-                      <span className="text-[#8B95A7]/70 z-10 text-[9px]">
-                        {bid.total}
-                      </span>
-                    </div>
-                  );
-                })}
+              <div className="text-center">
+                <span className="text-[9px] text-[#8B95A7] block">SPREAD</span>
+                <span className="text-[#E8EDF5] font-bold">
+                  {quote?.spread !== null && quote?.spread !== undefined
+                    ? quote.spread.toFixed(digits)
+                    : bookData?.spread !== null && bookData?.spread !== undefined
+                    ? bookData.spread.toFixed(digits)
+                    : "--"}
+                </span>
+              </div>
+              <div className="text-right">
+                <span className="text-[9px] text-[#8B95A7] block">BEST ASK</span>
+                <span className="text-trade-down font-bold">
+                  {quote?.ask !== null && quote?.ask !== undefined
+                    ? quote.ask.toFixed(digits)
+                    : bookData?.bestAsk !== null && bookData?.bestAsk !== undefined
+                    ? bookData.bestAsk.toFixed(digits)
+                    : "--"}
+                </span>
               </div>
             </div>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-4 text-center space-y-2">
-              <WifiOff className="w-6 h-6 text-trade-warn/70" />
-              <div className="text-[11px] font-bold text-[#E8EDF5] uppercase">
-                {bookData?.status === "CME_CREDENTIALS_REQUIRED"
-                  ? "CME L2 FEED REQUIRED"
-                  : "UNAVAILABLE — REQUIRES L2 FEED"}
+
+            {bookData?.isRealFeed && bookData.bids.length > 0 ? (
+              <div className="flex-1 flex flex-col p-1 tabular-nums overflow-y-auto">
+                <div className="flex flex-col-reverse justify-end gap-0.5 flex-1">
+                  {bookData.asks.slice(0, 7).map((ask, idx) => {
+                    const widthPct = Math.min(100, (ask.total / maxTotal) * 100);
+                    return (
+                      <div
+                        key={`ask-${idx}`}
+                        className="relative flex items-center justify-between px-2 py-0.5 text-[10px] hover:bg-trade-down/10"
+                      >
+                        <div
+                          className="absolute right-0 top-0 bottom-0 bg-trade-down/15 pointer-events-none"
+                          style={{ width: `${widthPct}%` }}
+                        />
+                        <span className="text-trade-down font-bold z-10">
+                          {ask.price.toFixed(digits)}
+                        </span>
+                        <span className="text-[#8B95A7] z-10">{ask.size}</span>
+                        <span className="text-[#8B95A7]/70 z-10 text-[9px]">{ask.total}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="py-1 px-2 my-1 bg-[#151A24] border-y border-[#242B38] flex items-center justify-between text-[11px] font-bold">
+                  <span className="text-[#E8EDF5]">
+                    MID: {bookData.lastPrice !== null ? bookData.lastPrice.toFixed(digits) : "--"}
+                  </span>
+                  <span className="text-[#8B95A7] text-[10px] font-normal">
+                    Spread: {bookData.spread !== null ? bookData.spread.toFixed(digits) : "--"}
+                  </span>
+                </div>
+
+                <div className="flex flex-col gap-0.5 flex-1">
+                  {bookData.bids.slice(0, 7).map((bid, idx) => {
+                    const widthPct = Math.min(100, (bid.total / maxTotal) * 100);
+                    return (
+                      <div
+                        key={`bid-${idx}`}
+                        className="relative flex items-center justify-between px-2 py-0.5 text-[10px] hover:bg-trade-up/10"
+                      >
+                        <div
+                          className="absolute left-0 top-0 bottom-0 bg-trade-up/15 pointer-events-none"
+                          style={{ width: `${widthPct}%` }}
+                        />
+                        <span className="text-trade-up font-bold z-10">
+                          {bid.price.toFixed(digits)}
+                        </span>
+                        <span className="text-[#8B95A7] z-10">{bid.size}</span>
+                        <span className="text-[#8B95A7]/70 z-10 text-[9px]">{bid.total}</span>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-              <p className="text-[10px] text-[#8B95A7] max-w-[200px]">
-                {bookData?.status === "CME_CREDENTIALS_REQUIRED"
-                  ? "Depth of market ladder for CME futures requires active authenticated credentials."
-                  : "This instrument has no active Level 2 orderbook feed connected."}
-              </p>
-              {bookData?.status === "CME_CREDENTIALS_REQUIRED" && (
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center p-4 text-center space-y-2 overflow-y-auto">
+                <WifiOff className="w-5 h-5 text-trade-warn/80" />
+                <div className="text-[11px] font-bold text-[#E8EDF5] uppercase">
+                  LEVEL 2 DATA UNAVAILABLE
+                </div>
+                <p className="text-[10px] text-[#8B95A7] max-w-[220px] leading-relaxed">
+                  BiQuote supplies genuine Level 1 Bid/Ask quotes only. Synthetic order-book depth is never fabricated.
+                </p>
                 <Link
                   href="/dashboard/connections"
                   className="btn-secondary px-2.5 py-1 text-[10px] inline-flex items-center gap-1 font-semibold"
                 >
-                  <KeyRound className="w-3 h-3" />
-                  <span>Configure CME</span>
+                  <Link2 className="w-3 h-3 text-accent" />
+                  <span>L2 Provider Adapters</span>
                 </Link>
-              )}
-            </div>
-          )
-        ) : (
-          /* Time & Sales Tape */
-          trades.length > 0 ? (
-            <div className="flex-1 overflow-y-auto divide-y divide-[#242B38]/40 tabular-nums">
-              <div className="grid grid-cols-12 px-2 py-1 text-[9px] font-bold text-[#8B95A7] uppercase bg-[#0B0E14] sticky top-0">
-                <span className="col-span-4">Time</span>
-                <span className="col-span-4 text-right">Price</span>
-                <span className="col-span-4 text-right">Size</span>
               </div>
-              {trades.map((t) => {
-                const isBuy = t.side === "BUY";
-                return (
+            )}
+          </div>
+        )}
+
+        {mode === "tape" && (
+          <div className="flex-1 flex flex-col min-h-0">
+            <div className="px-2 py-1 bg-[#0B0E14] border-b border-[#242B38] flex items-center justify-between text-[9px] text-[#8B95A7] shrink-0">
+              <span>L1 Quote Tape · Aggressor: N/A</span>
+              <span>{quote?.source || "BiQuote"}</span>
+            </div>
+            {trades.length > 0 ? (
+              <div className="flex-1 overflow-y-auto divide-y divide-[#242B38]/40 tabular-nums">
+                <div className="grid grid-cols-12 px-2 py-1 text-[9px] font-bold text-[#8B95A7] uppercase bg-[#0B0E14] sticky top-0">
+                  <span className="col-span-4">UTC</span>
+                  <span className="col-span-5 text-right">Mid / Bid</span>
+                  <span className="col-span-3 text-right">Vol</span>
+                </div>
+                {trades.map((t) => (
                   <div
                     key={t.id}
                     className="grid grid-cols-12 px-2 py-1 text-[10px] items-center hover:bg-[#151A24]/60 transition-colors"
                   >
                     <span className="col-span-4 text-[#8B95A7] text-[9px]">{t.time}</span>
-                    <span
-                      className={`col-span-4 text-right font-bold ${
-                        isBuy ? "text-trade-up" : "text-trade-down"
-                      }`}
-                    >
-                      {t.price.toFixed(2)}
+                    <span className="col-span-5 text-right font-semibold text-[#E8EDF5]">
+                      {t.price !== null
+                        ? t.price.toFixed(digits)
+                        : t.bid !== null
+                        ? t.bid.toFixed(digits)
+                        : "--"}
                     </span>
-                    <span className="col-span-4 text-right text-[#E8EDF5]">
-                      {t.size.toFixed(4)}
+                    <span className="col-span-3 text-right text-[#8B95A7]">
+                      {t.size !== null ? t.size : "--"}
                     </span>
                   </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="flex-1 flex flex-col items-center justify-center p-4 text-center space-y-2">
-              <Activity className="w-6 h-6 text-[#8B95A7]/60" />
-              <div className="text-[11px] font-bold text-[#E8EDF5] uppercase">
-                NO TRADE TAPE FEED
+                ))}
               </div>
-              <p className="text-[10px] text-[#8B95A7] max-w-[200px]">
-                Incoming trades tape requires an active streaming connection.
-              </p>
+            ) : (
+              <div className="flex-1 flex flex-col items-center justify-center p-4 text-center space-y-2">
+                <Activity className="w-5 h-5 text-[#8B95A7]/60" />
+                <div className="text-[11px] font-bold text-[#E8EDF5] uppercase">
+                  NO TICK HISTORY
+                </div>
+                <p className="text-[10px] text-[#8B95A7] max-w-[200px]">
+                  Waiting for BiQuote tick events for {activeSymbol}.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {mode === "details" && (
+          <div className="flex-1 overflow-y-auto p-2.5 space-y-2 text-[10px] tabular-nums">
+            <div className="flex items-center justify-between border-b border-[#242B38] pb-1.5">
+              <div>
+                <div className="font-bold text-[#E8EDF5] text-xs">{activeSymbol}</div>
+                <div className="text-[#8B95A7] truncate max-w-[180px]">
+                  {quote?.description || inst?.name || activeSymbol}
+                </div>
+              </div>
+              <span className="px-1.5 py-0.5 rounded bg-[#151A24] border border-[#242B38] text-trade-warn text-[9px] font-bold">
+                INDICATIVE
+              </span>
             </div>
-          )
+
+            <div className="grid grid-cols-2 gap-1.5">
+              <div className="p-1.5 rounded bg-[#0B0E14] border border-[#242B38]">
+                <span className="text-[#8B95A7] text-[9px] block">PROVIDER</span>
+                <span className="text-[#E8EDF5] font-bold">BiQuote</span>
+              </div>
+              <div className="p-1.5 rounded bg-[#0B0E14] border border-[#242B38]">
+                <span className="text-[#8B95A7] text-[9px] block">SOURCE</span>
+                <span className="text-[#E8EDF5] font-bold truncate block">
+                  {quote?.source || inst?.source || "Unknown"}
+                </span>
+              </div>
+              <div className="p-1.5 rounded bg-[#0B0E14] border border-[#242B38]">
+                <span className="text-[#8B95A7] text-[9px] block">STATUS</span>
+                <span
+                  className={`font-bold ${
+                    quote?.dataStatus === "LIVE"
+                      ? "text-trade-up"
+                      : quote?.dataStatus === "MARKET_CLOSED" || quote?.dataStatus === "STALE"
+                      ? "text-trade-warn"
+                      : "text-trade-down"
+                  }`}
+                >
+                  {quote?.dataStatus || "DISCONNECTED"}
+                </span>
+              </div>
+              <div className="p-1.5 rounded bg-[#0B0E14] border border-[#242B38]">
+                <span className="text-[#8B95A7] text-[9px] block">MARKET STATE</span>
+                <span className="text-[#E8EDF5] font-bold uppercase">
+                  {quote?.marketState || "unknown"}
+                </span>
+              </div>
+              <div className="p-1.5 rounded bg-[#0B0E14] border border-[#242B38]">
+                <span className="text-[#8B95A7] text-[9px] block">DAY HIGH</span>
+                <span className="text-[#E8EDF5] font-bold">
+                  {quote?.high !== null && quote?.high !== undefined
+                    ? quote.high.toFixed(digits)
+                    : "--"}
+                </span>
+              </div>
+              <div className="p-1.5 rounded bg-[#0B0E14] border border-[#242B38]">
+                <span className="text-[#8B95A7] text-[9px] block">DAY LOW</span>
+                <span className="text-[#E8EDF5] font-bold">
+                  {quote?.low !== null && quote?.low !== undefined
+                    ? quote.low.toFixed(digits)
+                    : "--"}
+                </span>
+              </div>
+              <div className="p-1.5 rounded bg-[#0B0E14] border border-[#242B38]">
+                <span className="text-[#8B95A7] text-[9px] block">QUOTE AGE</span>
+                <span className="text-[#E8EDF5] font-bold">
+                  {quote?.quoteAgeSeconds !== null && quote?.quoteAgeSeconds !== undefined
+                    ? `${quote.quoteAgeSeconds}s`
+                    : "--"}
+                </span>
+              </div>
+              <div className="p-1.5 rounded bg-[#0B0E14] border border-[#242B38]">
+                <span className="text-[#8B95A7] text-[9px] block">EXCHANGE / DIGITS</span>
+                <span className="text-[#E8EDF5] font-bold">
+                  {quote?.exchange || inst?.exchange || "OTC"} · {digits}d
+                </span>
+              </div>
+            </div>
+
+            <div className="p-1.5 rounded bg-[#0B0E14] border border-[#242B38] text-[9px] text-[#8B95A7] flex items-start gap-1.5">
+              <Info className="w-3.5 h-3.5 text-accent shrink-0 mt-0.5" />
+              <span>
+                Timestamp: {quote?.timestamp || "Unavailable"}. Third-party indicative feed; not an official exchange quote.
+              </span>
+            </div>
+          </div>
         )}
       </div>
     </div>

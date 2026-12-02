@@ -136,7 +136,7 @@ export default function PublicNavbar() {
 
       {/* Institutional Status Line Strip */}
       <div className="bg-[#10141D] border-b border-[#242B38] py-1.5 px-4 text-center text-[11px] font-mono text-[#8B95A7] select-none">
-        <span className="text-trade-up font-semibold">FEED:</span> CME Group Futures & FX Market Data Architecture Active &bull; Institutional Multi-Asset Execution Environment
+        <span className="text-trade-up font-semibold">FEED:</span> BiQuote Indicative SignalR + REST Market Data &bull; Paper Simulation &amp; Modular MT5 Bridge Architecture
       </div>
     </>
   );

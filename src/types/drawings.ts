@@ -1,8 +1,8 @@
 /**
  * THIRUFX ZEUS TERMINAL — DRAWING TOOLS ARCHITECTURE
- * 
- * Supports full TradingView drawing toolkit with price & time coordinate mapping.
- * Drawings persist across sessions and stay aligned during pan & zoom.
+ *
+ * Supports full TradingView drawing toolkit with UTC timestamp & price coordinate mapping.
+ * Drawings persist per symbol and stay aligned across pan, zoom, and timeframe changes.
  */
 
 export type DrawingToolType =
@@ -28,7 +28,7 @@ export type DrawingToolType =
   | "measure";
 
 export interface DrawingPoint {
-  time: number; // Unix timestamp in seconds
+  time: number; // Unix timestamp in seconds (UTC)
   price: number;
 }
 
@@ -40,8 +40,8 @@ export interface DrawingObject {
   lineWidth?: number;
   text?: string;
   locked?: boolean;
+  hidden?: boolean;
   takeProfitPrice?: number;
   stopLossPrice?: number;
-  channelOffsetPrice?: number;
-  brushPoints?: DrawingPoint[];
+  channelOffsetPrice?: number; // signed price offset for parallel channel
 }

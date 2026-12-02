@@ -172,7 +172,7 @@ export default function DashboardToolsPage() {
             <div className="p-4 bg-surface-2 rounded-sm border border-line space-y-2 mt-4 tabular-nums">
               <div className="flex justify-between">
                 <span className="text-muted">Notional Contract Value:</span>
-                <span className="text-text font-bold">${(calcLots * 100000).toLocaleString()}</span>
+                <span className="text-text font-bold">${(calcLots * 100000).toLocaleString("en-US")}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-muted">Effective Margin Requirement:</span>

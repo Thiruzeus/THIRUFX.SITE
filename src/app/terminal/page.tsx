@@ -11,6 +11,7 @@ import { Cpu, Zap, Layers, ArrowRight } from "lucide-react";
 
 export default function TerminalOverviewPage() {
   const [selectedSymbol, setSelectedSymbol] = React.useState("BTCUSD");
+  const [selectedTf, setSelectedTf] = React.useState("15m");
 
   return (
     <div className="min-h-screen flex flex-col bg-[#080A0F] text-[#E8EDF5]">
@@ -27,7 +28,7 @@ export default function TerminalOverviewPage() {
             The THIRUFX Trading Terminal
           </h1>
           <p className="text-[#8B95A7] text-sm leading-relaxed">
-            Institutional browser-based execution environment integrating genuine CME Group Futures, spot forex, and crypto order flow.
+            TradingView-inspired execution workstation powered by BiQuote live SignalR market data, Lightweight Charts, paper simulation, and a modular MT5 broker bridge.
           </p>
           <div className="flex gap-3 pt-2">
             <Link
@@ -51,25 +52,42 @@ export default function TerminalOverviewPage() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 px-1 border-b border-[#242B38] mb-3 text-xs text-[#8B95A7] font-mono gap-2">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-trade-up"></span>
-              <span className="font-bold text-[#E8EDF5] uppercase">TradingView Engine & Genuine Market Feed</span>
+              <span className="font-bold text-[#E8EDF5] uppercase">Lightweight Charts &amp; BiQuote Live Stream</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              {["BTCUSD", "ETHUSD", "EURUSD", "NQ"].map((sym) => (
-                <button
-                  key={sym}
-                  onClick={() => setSelectedSymbol(sym)}
-                  className={`px-2.5 py-1 text-[11px] font-bold rounded transition-colors ${
-                    selectedSymbol === sym
-                      ? "bg-accent text-white"
-                      : "bg-[#151A24] text-[#8B95A7] hover:text-[#E8EDF5]"
-                  }`}
-                >
-                  {sym}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1">
+                {["1m", "5m", "15m", "1h", "4h", "1D"].map((tf) => (
+                  <button
+                    key={tf}
+                    onClick={() => setSelectedTf(tf)}
+                    className={`px-2 py-1 text-[10px] font-bold rounded transition-colors ${
+                      selectedTf === tf
+                        ? "bg-accent text-white"
+                        : "bg-[#151A24] text-[#8B95A7] hover:text-[#E8EDF5]"
+                    }`}
+                  >
+                    {tf}
+                  </button>
+                ))}
+              </div>
+              <div className="flex items-center gap-1.5">
+                {["EURUSD", "XAUUSD", "BTCUSD", "ETHUSD", "USTEC"].map((sym) => (
+                  <button
+                    key={sym}
+                    onClick={() => setSelectedSymbol(sym)}
+                    className={`px-2.5 py-1 text-[11px] font-bold rounded transition-colors ${
+                      selectedSymbol === sym
+                        ? "bg-accent text-white"
+                        : "bg-[#151A24] text-[#8B95A7] hover:text-[#E8EDF5]"
+                    }`}
+                  >
+                    {sym}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
-          <InteractiveChartEngine symbol={selectedSymbol} height={480} showControls={true} />
+          <InteractiveChartEngine symbol={selectedSymbol} timeframe={selectedTf} height={480} />
         </div>
 
         {/* Specs */}
@@ -79,10 +97,10 @@ export default function TerminalOverviewPage() {
               <Cpu className="w-4 h-4" />
             </div>
             <h3 className="font-display text-lg uppercase text-[#E8EDF5] tracking-tight">
-              Hardware-Accelerated Engine
+              TradingView Lightweight Engine
             </h3>
             <p className="text-[#8B95A7] text-xs leading-relaxed font-sans">
-              Custom SVG and Canvas pipeline guarantees fluid crosshair tracking, real-time tick streaming, and instantaneous timeframe changes.
+              Hardware-accelerated canvas charting with 8 chart styles, 10 calculated technical indicators, 20 coordinate-mapped drawing tools, and multi-chart sync.
             </p>
           </div>
 
@@ -91,10 +109,10 @@ export default function TerminalOverviewPage() {
               <Zap className="w-4 h-4" />
             </div>
             <h3 className="font-display text-lg uppercase text-[#E8EDF5] tracking-tight">
-              CME Market Data Feed
+              BiQuote SignalR &amp; REST Feed
             </h3>
             <p className="text-[#8B95A7] text-xs leading-relaxed font-sans">
-              Native CME Group MDP 3.0 protocol mapping supporting NQ, ES, MNQ, MES, GC, and CL contracts with accurate exchange timestamps.
+              Shared SignalR hub streaming indicative Bid/Ask quotes across Forex, Metals, Crypto, Indices, Energy, and Stocks with strict stale/closed status integrity.
             </p>
           </div>
 
@@ -103,10 +121,10 @@ export default function TerminalOverviewPage() {
               <Layers className="w-4 h-4" />
             </div>
             <h3 className="font-display text-lg uppercase text-[#E8EDF5] tracking-tight">
-              Order Flow & DOM Depth
+              Paper Engine &amp; MT5 Bridge
             </h3>
             <p className="text-[#8B95A7] text-xs leading-relaxed font-sans">
-              Depth of Market bid/ask spread ladders and real-time Time & Sales stream reveal resting volume and aggressor trade flow.
+              Live-quote paper execution with Market/Limit/Stop orders, SL/TP, risk sizing, and a separate authenticated MetaTrader 5 local bridge adapter.
             </p>
           </div>
         </div>
