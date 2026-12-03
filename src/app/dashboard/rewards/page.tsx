@@ -43,7 +43,7 @@ export default function RewardsPage() {
   ];
 
   const redeemable = [
-    { title: "1 Month Pro Elite Subscription Extension", cost: "5,000 XP", available: false },
+    { title: "1 Month Pro Subscription Extension", cost: "5,000 XP", available: false },
     { title: "Exclusive Institutional Order Flow Video Vault", cost: "3,000 XP", available: true },
     { title: "Custom Discord Pro Trader Role & Channel", cost: "1,500 XP", available: true },
   ];

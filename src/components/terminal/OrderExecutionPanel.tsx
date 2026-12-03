@@ -194,49 +194,16 @@ export default function OrderExecutionPanel() {
 
   return (
     <div className="flex flex-col bg-[#10141D] border border-[#242B38] rounded p-2.5 text-xs space-y-2.5 font-mono select-none">
-      {/* Account Mode Switcher: PAPER vs LIVE BROKER */}
-      <div className="grid grid-cols-2 gap-1 p-0.5 rounded bg-[#0B0E14] border border-[#242B38] text-[10px]">
-        <button
-          onClick={() => {
-            setAccountMode("PAPER");
-            setFeedback(null);
-          }}
-          className={`py-1 px-1.5 rounded font-bold transition-colors ${
-            accountMode === "PAPER"
-              ? "bg-accent text-white"
-              : "text-[#8B95A7] hover:text-[#E8EDF5]"
-          }`}
-        >
-          PAPER ACCOUNT
-        </button>
-        <button
-          onClick={() => {
-            setAccountMode("LIVE_MT5");
-            setFeedback(null);
-          }}
-          className={`py-1 px-1.5 rounded font-bold transition-colors flex items-center justify-center gap-1 ${
-            accountMode === "LIVE_MT5"
-              ? "bg-trade-up text-black"
-              : "text-[#8B95A7] hover:text-[#E8EDF5]"
-          }`}
-        >
-          <span
-            className={`w-1.5 h-1.5 rounded-full ${
-              mt5Status.connected ? "bg-emerald-950" : "bg-trade-down"
-            }`}
-          />
-          <span>LIVE MT5</span>
-        </button>
+      {/* Account Mode Badge: PAPER TRADING */}
+      <div className="px-2 py-1 rounded bg-[#0B0E14] border border-[#242B38] text-[10px] flex items-center justify-between">
+        <span className="font-bold text-accent uppercase">PAPER ACCOUNT</span>
+        <span className="text-[#8B95A7]">Simulated</span>
       </div>
 
       {/* Account Balance Strip */}
       <div className="px-2 py-1 rounded bg-[#151A24] border border-[#242B38] flex items-center justify-between text-[10px] tabular-nums">
         <span className="text-[#8B95A7] truncate">
-          {accountMode === "PAPER"
-            ? "Simulated"
-            : mt5Status.connected
-            ? `MT5 #${mt5Status.accountNumber || "LIVE"}`
-            : "MT5 Disconnected"}
+          Paper Equity
         </span>
         <span className="text-[#E8EDF5] font-bold">
           Eq: ${accountSummary.equity.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}

@@ -1,0 +1,358 @@
+{
+  "generatedAt": "2026-12-03T03:49:34.415Z",
+  "results": [
+    {
+      "width": 1440,
+      "route": "/",
+      "directLen": 47083,
+      "refreshLen": 47083,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/products/",
+      "directLen": 16406,
+      "refreshLen": 16406,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/features/",
+      "directLen": 16832,
+      "refreshLen": 16832,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/terminal/",
+      "directLen": 15898,
+      "refreshLen": 15928,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/tools/",
+      "directLen": 16523,
+      "refreshLen": 16523,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/journal/",
+      "directLen": 15337,
+      "refreshLen": 15339,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/indicators/",
+      "directLen": 16529,
+      "refreshLen": 16527,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/pricing/",
+      "directLen": 15857,
+      "refreshLen": 15859,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/about/",
+      "directLen": 16916,
+      "refreshLen": 16916,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/contact/",
+      "directLen": 16074,
+      "refreshLen": 16074,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/faq/",
+      "directLen": 16272,
+      "refreshLen": 16272,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/docs/",
+      "directLen": 16202,
+      "refreshLen": 16202,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/privacy/",
+      "directLen": 24916,
+      "refreshLen": 24916,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/terms/",
+      "directLen": 24912,
+      "refreshLen": 24912,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/risk-disclaimer/",
+      "directLen": 24617,
+      "refreshLen": 24617,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/cookies/",
+      "directLen": 24162,
+      "refreshLen": 24162,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/login/",
+      "directLen": 15028,
+      "refreshLen": 15028,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/register/",
+      "directLen": 15067,
+      "refreshLen": 15067,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/dashboard/",
+      "directLen": 16521,
+      "refreshLen": 16521,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/dashboard/terminal/",
+      "directLen": 18817,
+      "refreshLen": 18817,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/dashboard/notifications/",
+      "directLen": 16334,
+      "refreshLen": 16336,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 1440,
+      "route": "/admin/",
+      "directLen": 15404,
+      "refreshLen": 15404,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/",
+      "directLen": 47083,
+      "refreshLen": 47083,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/products/",
+      "directLen": 16406,
+      "refreshLen": 16406,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/features/",
+      "directLen": 16830,
+      "refreshLen": 16830,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/terminal/",
+      "directLen": 15898,
+      "refreshLen": 15928,
+      "overflowX": true,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/tools/",
+      "directLen": 16523,
+      "refreshLen": 16525,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/journal/",
+      "directLen": 15339,
+      "refreshLen": 15337,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/indicators/",
+      "directLen": 16529,
+      "refreshLen": 16529,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/pricing/",
+      "directLen": 15857,
+      "refreshLen": 15859,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/about/",
+      "directLen": 16914,
+      "refreshLen": 16914,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/contact/",
+      "directLen": 16076,
+      "refreshLen": 16074,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/faq/",
+      "directLen": 16272,
+      "refreshLen": 16272,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/docs/",
+      "directLen": 16202,
+      "refreshLen": 16204,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/privacy/",
+      "directLen": 24916,
+      "refreshLen": 24916,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/terms/",
+      "directLen": 24912,
+      "refreshLen": 24912,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/risk-disclaimer/",
+      "directLen": 24617,
+      "refreshLen": 24617,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/cookies/",
+      "directLen": 24162,
+      "refreshLen": 24162,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/login/",
+      "directLen": 15028,
+      "refreshLen": 15028,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/register/",
+      "directLen": 15067,
+      "refreshLen": 15067,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/dashboard/",
+      "directLen": 16521,
+      "refreshLen": 16521,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/dashboard/terminal/",
+      "directLen": 18817,
+      "refreshLen": 18817,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/dashboard/notifications/",
+      "directLen": 16334,
+      "refreshLen": 16336,
+      "overflowX": false,
+      "ok": true
+    },
+    {
+      "width": 390,
+      "route": "/admin/",
+      "directLen": 15404,
+      "refreshLen": 15406,
+      "overflowX": false,
+      "ok": true
+    }
+  ],
+  "errors": []
+}

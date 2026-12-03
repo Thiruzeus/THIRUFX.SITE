@@ -1,0 +1,76 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-03",
+  "features": [
+    {
+      "id": "zeus-terminal",
+      "name": "ZEUS Multi-Timeframe Charting Terminal",
+      "status": "available",
+      "routes": ["/terminal", "/dashboard/terminal"],
+      "notes": "Lightweight Charts v5 with 1m-1D timeframes, 20 drawing tools, and paper execution."
+    },
+    {
+      "id": "trading-journal",
+      "name": "Automated & Manual Trading Journal",
+      "status": "available",
+      "routes": ["/journal", "/dashboard/journal"],
+      "notes": "Tracks simulated paper trades and manual entries with CSV import/export and D1 cloud sync."
+    },
+    {
+      "id": "trading-tools",
+      "name": "Risk & Position Sizing Calculators",
+      "status": "available",
+      "routes": ["/tools", "/dashboard/tools"],
+      "notes": "Lot size, pip value, margin, risk-to-reward, and market session utilities."
+    },
+    {
+      "id": "indicators-suite",
+      "name": "Technical & Market Structure Indicators",
+      "status": "available",
+      "routes": ["/indicators", "/dashboard/indicators"],
+      "notes": "EMA, SMA, WMA, VWAP, Bollinger Bands, RSI, MACD, ATR, Stochastic, Supertrend, FVG/OB."
+    },
+    {
+      "id": "paper-execution",
+      "name": "Simulated Paper Execution Engine",
+      "status": "available",
+      "routes": ["/dashboard/terminal"],
+      "notes": "Hosted web terminal runs paper simulation only with D1 state persistence."
+    },
+    {
+      "id": "cloud-sync",
+      "name": "Cloud Workspace Sync (Cloudflare Worker + D1)",
+      "status": "available",
+      "routes": ["/login", "/register", "/dashboard"],
+      "notes": "PBKDF2 auth, HMAC-SHA256 sessions, journal/drawings/watchlists/alerts sync."
+    },
+    {
+      "id": "price-alerts",
+      "name": "Price & Indicator Alerts Log",
+      "status": "available",
+      "routes": ["/dashboard/notifications"],
+      "notes": "Client-evaluated alerts with cloud history sync."
+    },
+    {
+      "id": "ai-assistant",
+      "name": "THIRU AI Assistant",
+      "status": "in-progress",
+      "routes": ["/dashboard"],
+      "notes": "Returns deterministic fallback notice until AI provider secret is configured on Worker."
+    },
+    {
+      "id": "live-broker-execution",
+      "name": "Live Broker Execution",
+      "status": "planned",
+      "routes": [],
+      "notes": "Not enabled in hosted web terminal; paper execution only."
+    },
+    {
+      "id": "paid-checkout",
+      "name": "Paid Subscription Checkout",
+      "status": "planned",
+      "routes": ["/pricing"],
+      "notes": "Membership tiers displayed; no live payment processor connected."
+    }
+  ]
+}

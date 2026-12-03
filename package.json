@@ -7,6 +7,7 @@
     "build": "next build",
     "prepare:deploy": "node scripts/prepare-deploy.mjs",
     "test": "node tests/run-all-tests.mjs",
+    "verify": "node scripts/verify-all.mjs",
     "start": "next start -p 3000",
     "lint": "next lint"
   },

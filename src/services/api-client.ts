@@ -201,7 +201,7 @@ class ApiClient {
         name: params.name.trim(),
         email: params.email.trim().toLowerCase(),
         role,
-        plan: role === "free" ? "Free Starter" : "Pro Elite Trader (Local Demo)",
+        plan: role === "free" ? "Free Starter" : "Pro Workspace (Local Demo)",
         paperBalance: 100000,
         initialBalance: 100000,
       };
@@ -235,7 +235,7 @@ class ApiClient {
         name: existing?.name || params.email.split("@")[0] || "Trader",
         email: params.email.trim().toLowerCase(),
         role: existing?.role === "admin" ? "pro" : existing?.role || "pro",
-        plan: "Pro Elite Trader (Local Demo)",
+        plan: "Pro Workspace (Local Demo)",
         paperBalance: existing?.paperBalance ?? 100000,
         initialBalance: existing?.initialBalance ?? 100000,
       };

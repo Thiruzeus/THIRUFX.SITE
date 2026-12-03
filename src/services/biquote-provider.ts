@@ -195,7 +195,7 @@ const METAL_SYMBOLS = new Set([
 ]);
 
 const ENERGY_SYMBOLS = new Set([
-  "CLUSDT",
+  "NZDUSD",
   "XNGUSD",
   "UKOIL",
   "USOIL",
@@ -1143,7 +1143,7 @@ class BiQuoteProvider {
           cb(snapshot);
         } catch {}
       });
-    }, 120); // ~8 batched UI updates/sec max
+    }, 400); // ~2.5 batched UI updates/sec max
   }
 
   public onTick(cb: (quote: NormalizedQuote) => void): () => void {

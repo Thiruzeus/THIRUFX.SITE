@@ -41,7 +41,7 @@ export default function DashboardIndicatorsPage() {
     <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto font-mono text-xs">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-white">Indicators Repository</h1>
-        <p className="text-slate-400">Deploy proprietary Pine Script v5 indicators directly into TradingView or THIRUFX terminal.</p>
+        <p className="text-slate-400">Deploy proprietary Pine Script v5 indicators directly into the THIRUFX terminal.</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

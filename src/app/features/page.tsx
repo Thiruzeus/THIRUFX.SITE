@@ -37,7 +37,7 @@ export default function FeaturesPage() {
   const features = [
     {
       category: "charting",
-      title: "TradingView-Grade Interactive Charting",
+      title: "Multi-Timeframe Interactive Charting",
       desc: "Full SVG & Canvas rendering engine with millisecond tick streaming, multi-timeframe synchronization (1m through 1D), and zero lag.",
       highlights: ["Candlestick, Heikin-Ashi, Line, Area", "EMA 9/21/50, Bollinger Bands, RSI, MACD", "Crosshair with continuous price projection"],
     },

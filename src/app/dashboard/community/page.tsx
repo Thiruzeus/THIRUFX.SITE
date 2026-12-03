@@ -40,8 +40,8 @@ export default function DashboardCommunityPage() {
     if (!newPostText.trim()) return;
     const newEntry = {
       id: `p-${Date.now()}`,
-      author: "Thirumalai Ganesan",
-      handle: "@thirumalai",
+      author: "Trader",
+      handle: "@trader",
       time: "Just now",
       pair: newPair,
       bias: newBias,

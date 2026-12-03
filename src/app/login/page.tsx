@@ -10,7 +10,7 @@ import { TrendingUp, Lock, Mail, ArrowRight, AlertTriangle, Cloud, HardDrive } f
 export default function LoginPage() {
   const router = useRouter();
   const { setUser, syncCloudWorkspace } = usePlatformApp();
-  const [email, setEmail] = useState("trader@thirufx.site");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -50,7 +50,10 @@ export default function LoginPage() {
     }
 
     setSubmitting(false);
-    router.push("/dashboard");
+    const params = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+    const rawReturn = params?.get("returnTo") || "";
+    const safeReturn = rawReturn.startsWith("/") && !rawReturn.startsWith("//") ? rawReturn : "/dashboard";
+    router.push(safeReturn);
   };
 
   return (

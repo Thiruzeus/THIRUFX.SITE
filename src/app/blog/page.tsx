@@ -33,7 +33,7 @@ export default function BlogPublicPage() {
     {
       title: "Deconstructing Institutional Liquidity: The Mechanics Behind Asian High Runs",
       date: "Nov 28, 2026",
-      author: "Thirumalai FX",
+      author: "THIRUFX Research",
       category: "Order Flow Analysis",
       readTime: "7 min read",
       summary: "Why retail stop losses clustered above the Asian session range are the primary target for European interbank algorithm repricing.",

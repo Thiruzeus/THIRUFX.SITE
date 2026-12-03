@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "ZEUS Trading Terminal",
   description:
-    "TradingView-inspired Lightweight Charts execution workstation with 20 drawing tools, stacked indicator panes, BiQuote SignalR data, and paper trading.",
+    "Multi-timeframe Lightweight Charts execution workstation with 20 drawing tools, stacked indicator panes, BiQuote SignalR data, and paper trading.",
   openGraph: {
     title: "THIRUFX ZEUS Trading Terminal",
     description:

@@ -46,7 +46,7 @@ const DEFAULT_WATCHLISTS: WatchlistGroup[] = [
       "USTEC",
       "US500",
       "US30",
-      "CLUSDT",
+      "NZDUSD",
     ],
   },
   {

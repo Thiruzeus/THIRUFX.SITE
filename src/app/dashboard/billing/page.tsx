@@ -14,9 +14,9 @@ export default function BillingPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const invoices = [
-    { id: "INV-2026-081", date: "Nov 01, 2026", amount: "$39.00", status: "Paid", plan: "Pro Elite Trader (Annual)" },
-    { id: "INV-2026-070", date: "Oct 01, 2026", amount: "$39.00", status: "Paid", plan: "Pro Elite Trader (Annual)" },
-    { id: "INV-2026-059", date: "Sep 01, 2026", amount: "$39.00", status: "Paid", plan: "Pro Elite Trader (Annual)" },
+    { id: "INV-2026-081", date: "Nov 01, 2026", amount: "$39.00", status: "Paid", plan: "Pro Trader (Annual)" },
+    { id: "INV-2026-070", date: "Oct 01, 2026", amount: "$39.00", status: "Paid", plan: "Pro Trader (Annual)" },
+    { id: "INV-2026-059", date: "Sep 01, 2026", amount: "$39.00", status: "Paid", plan: "Pro Trader (Annual)" },
   ];
 
   return (

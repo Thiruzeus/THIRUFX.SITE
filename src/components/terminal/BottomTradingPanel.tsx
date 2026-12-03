@@ -115,23 +115,10 @@ export default function BottomTradingPanel() {
               {actionMsg}
             </span>
           )}
-          <div className="flex items-center bg-[#151A24] p-0.5 rounded border border-[#242B38]">
-            <button
-              onClick={() => setAccountMode("PAPER")}
-              className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                accountMode === "PAPER" ? "bg-accent text-white" : "text-[#8B95A7]"
-              }`}
-            >
+          <div className="flex items-center bg-[#151A24] px-2 py-0.5 rounded border border-[#242B38]">
+            <span className="text-[9px] font-bold text-accent uppercase">
               PAPER
-            </button>
-            <button
-              onClick={() => setAccountMode("LIVE_MT5")}
-              className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                accountMode === "LIVE_MT5" ? "bg-trade-up text-black" : "text-[#8B95A7]"
-              }`}
-            >
-              LIVE MT5 {mt5Status.connected ? "●" : "○"}
-            </button>
+            </span>
           </div>
           <span className="text-[#8B95A7]">
             Bal: <span className="text-[#E8EDF5] font-bold">${accountSummary.balance.toFixed(2)}</span>

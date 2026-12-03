@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback, useMemo, startTransition } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import {
   createChart,
   IChartApi,
@@ -381,109 +381,113 @@ export default function InteractiveChartEngine({
 
   // Subscribe to live SignalR ticks & candles (only update when not in replay)
   useEffect(() => {
+    let lastReactCandleSyncAt = 0;
     const unsub = marketDataService.subscribeCandles(
       symbol,
       timeframe,
       (bar, meta) => {
         if (replayBarIndexRef.current !== null) return; // Freeze live updates during historical replay
-        startTransition(() => {
-          setCandles((prev) => {
-          let next: CandleData[];
-          if (prev.length === 0) {
-            next = [bar];
+        const prev = candlesRef.current;
+        let next: CandleData[];
+        let isNewBar = false;
+        if (prev.length === 0) {
+          next = [bar];
+          isNewBar = true;
+        } else {
+          const last = prev[prev.length - 1];
+          if (last.time === bar.time) {
+            next = [...prev];
+            next[next.length - 1] = {
+              ...bar,
+              open: meta.isClosedBar ? bar.open : last.open,
+              high: meta.isClosedBar ? bar.high : Math.max(last.high, bar.high),
+              low: meta.isClosedBar ? bar.low : Math.min(last.low, bar.low),
+            };
+          } else if (bar.time > last.time) {
+            next = [...prev, bar];
+            isNewBar = true;
           } else {
-            const last = prev[prev.length - 1];
-            if (last.time === bar.time) {
-              next = [...prev];
-              next[next.length - 1] = {
-                ...bar,
-                open: meta.isClosedBar ? bar.open : last.open,
-                high: meta.isClosedBar ? bar.high : Math.max(last.high, bar.high),
-                low: meta.isClosedBar ? bar.low : Math.min(last.low, bar.low),
-              };
-            } else if (bar.time > last.time) {
-              next = [...prev, bar];
-            } else {
-              return prev;
-            }
+            return;
           }
+        }
 
-          // Incremental Lightweight Charts .update() without destroying series
-          const updatedBar = next[next.length - 1];
-          const cType = chartTypeRef.current;
-          if (mainSeriesRef.current && updatedBar) {
-            try {
-              if (cType === "heikin") {
-                // Compute final Heikin Ashi bar accurately
-                let prevHAOpen = next[0].open;
-                let prevHAClose = next[0].close;
-                let lastHA = updatedBar;
-                for (let i = 0; i < next.length; i++) {
-                  const c = next[i];
-                  const haClose = (c.open + c.high + c.low + c.close) / 4;
-                  const haOpen = i === 0 ? (c.open + c.close) / 2 : (prevHAOpen + prevHAClose) / 2;
-                  const haHigh = Math.max(c.high, haOpen, haClose);
-                  const haLow = Math.min(c.low, haOpen, haClose);
-                  prevHAOpen = haOpen;
-                  prevHAClose = haClose;
-                  if (i === next.length - 1) {
-                    lastHA = { ...c, open: haOpen, high: haHigh, low: haLow, close: haClose };
-                  }
+        candlesRef.current = next;
+
+        // Incremental Lightweight Charts .update() without destroying series
+        const updatedBar = next[next.length - 1];
+        const cType = chartTypeRef.current;
+        if (mainSeriesRef.current && updatedBar) {
+          try {
+            if (cType === "heikin") {
+              let prevHAOpen = next[0].open;
+              let prevHAClose = next[0].close;
+              let lastHA = updatedBar;
+              for (let i = 0; i < next.length; i++) {
+                const c = next[i];
+                const haClose = (c.open + c.high + c.low + c.close) / 4;
+                const haOpen = i === 0 ? (c.open + c.close) / 2 : (prevHAOpen + prevHAClose) / 2;
+                const haHigh = Math.max(c.high, haOpen, haClose);
+                const haLow = Math.min(c.low, haOpen, haClose);
+                prevHAOpen = haOpen;
+                prevHAClose = haClose;
+                if (i === next.length - 1) {
+                  lastHA = { ...c, open: haOpen, high: haHigh, low: haLow, close: haClose };
                 }
-                mainSeriesRef.current.update({
-                  time: lastHA.time as UTCTimestamp,
-                  open: lastHA.open,
-                  high: lastHA.high,
-                  low: lastHA.low,
-                  close: lastHA.close,
-                });
-              } else if (cType === "candle" || cType === "hollow" || cType === "bars") {
-                mainSeriesRef.current.update({
-                  time: updatedBar.time as UTCTimestamp,
-                  open: updatedBar.open,
-                  high: updatedBar.high,
-                  low: updatedBar.low,
-                  close: updatedBar.close,
-                });
-              } else if (cType === "histogram") {
-                mainSeriesRef.current.update({
-                  time: updatedBar.time as UTCTimestamp,
-                  value: updatedBar.close,
-                  color: updatedBar.close >= updatedBar.open ? "rgba(22, 199, 132, 0.75)" : "rgba(234, 57, 67, 0.75)",
-                });
-              } else {
-                mainSeriesRef.current.update({
-                  time: updatedBar.time as UTCTimestamp,
-                  value: updatedBar.close,
-                });
               }
-            } catch {}
-          }
-
-          if (volumeSeriesRef.current && (chartSettingsRef.current?.showVolume ?? true) && updatedBar) {
-            try {
-              volumeSeriesRef.current.update({
-                time: updatedBar.time as UTCTimestamp,
-                value: updatedBar.volume > 0 ? updatedBar.volume : updatedBar.tickVolume || 0,
-                color: updatedBar.close >= updatedBar.open ? "rgba(22, 199, 132, 0.35)" : "rgba(234, 57, 67, 0.35)",
+              mainSeriesRef.current.update({
+                time: lastHA.time as UTCTimestamp,
+                open: lastHA.open,
+                high: lastHA.high,
+                low: lastHA.low,
+                close: lastHA.close,
               });
-            } catch {}
-          }
+            } else if (cType === "candle" || cType === "hollow" || cType === "bars") {
+              mainSeriesRef.current.update({
+                time: updatedBar.time as UTCTimestamp,
+                open: updatedBar.open,
+                high: updatedBar.high,
+                low: updatedBar.low,
+                close: updatedBar.close,
+              });
+            } else if (cType === "histogram") {
+              mainSeriesRef.current.update({
+                time: updatedBar.time as UTCTimestamp,
+                value: updatedBar.close,
+                color: updatedBar.close >= updatedBar.open ? "rgba(22, 199, 132, 0.75)" : "rgba(234, 57, 67, 0.75)",
+              });
+            } else {
+              mainSeriesRef.current.update({
+                time: updatedBar.time as UTCTimestamp,
+                value: updatedBar.close,
+              });
+            }
+          } catch {}
+        }
 
-          if (indicatorSeriesRef.current.size > 0) {
-            try {
-              syncExistingIndicatorValues(next);
-            } catch {}
-          }
+        if (volumeSeriesRef.current && (chartSettingsRef.current?.showVolume ?? true) && updatedBar) {
+          try {
+            volumeSeriesRef.current.update({
+              time: updatedBar.time as UTCTimestamp,
+              value: updatedBar.volume > 0 ? updatedBar.volume : updatedBar.tickVolume || 0,
+              color: updatedBar.close >= updatedBar.open ? "rgba(22, 199, 132, 0.35)" : "rgba(234, 57, 67, 0.35)",
+            });
+          } catch {}
+        }
 
-          return next;
-          });
-        });
+        if (indicatorSeriesRef.current.size > 0) {
+          try {
+            syncExistingIndicatorValues(next);
+          } catch {}
+        }
+
+        const now = Date.now();
+        if (isNewBar || now - lastReactCandleSyncAt >= 1000) {
+          lastReactCandleSyncAt = now;
+          setCandles(next);
+        }
       },
       (status) => {
-        startTransition(() => {
-          setFeedStatus((prev) => (prev === status ? prev : status));
-        });
+        setFeedStatus((prev) => (prev === status ? prev : status));
       }
     );
 

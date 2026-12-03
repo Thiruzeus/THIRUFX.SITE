@@ -34,7 +34,7 @@ export default function AboutPublicPage() {
             The retail trading industry has long been broken. Traders are routinely sold miraculous get-rich-quick indicator gizmos, forced to pay 5 separate subscriptions for charting, journal spreadsheets, and market news, and steered toward high-spread brokers without systematic risk management.
           </p>
           <p>
-            THIRUFX was born out of a simple engineering conviction: <strong className="text-[#E8EDF5]">a trader’s longevity is determined by math, execution discipline, and feedback loops</strong>. By unifying institutional charting, genuine CME Group futures integration, an automated trade journal, risk calculators, and real market education into a single cohesive interface, THIRUFX provides the infrastructure necessary to develop true market mastery.
+            THIRUFX was born out of a simple engineering conviction: <strong className="text-[#E8EDF5]">a trader’s longevity is determined by math, execution discipline, and feedback loops</strong>. By unifying institutional charting, multi-asset market data, an automated trade journal, risk calculators, and real market education into a single cohesive interface, THIRUFX provides the infrastructure necessary to develop true market mastery.
           </p>
         </div>
 

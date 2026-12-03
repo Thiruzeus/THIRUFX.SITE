@@ -12,8 +12,8 @@ export default function FaqPublicPage() {
 
   const faqs = [
     {
-      q: "What makes THIRUFX different from TradingView?",
-      a: "TradingView is primarily a charting tool. THIRUFX is an end-to-end trading ecosystem that combines multi-timeframe charting with an automated performance journal, built-in risk calculators, proprietary institutional indicators, and an academy LMS without requiring 4 distinct third-party subscriptions.",
+      q: "What makes THIRUFX different from standalone charting apps?",
+      a: "Standalone charting tools focus primarily on price charts. THIRUFX is an end-to-end trading ecosystem that combines multi-timeframe charting with an automated performance journal, built-in risk calculators, proprietary indicators, and an academy LMS in one workspace.",
     },
     {
       q: "Is there a free tier available?",

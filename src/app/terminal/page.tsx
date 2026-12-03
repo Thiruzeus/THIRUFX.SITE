@@ -28,7 +28,7 @@ export default function TerminalOverviewPage() {
             The THIRUFX Trading Terminal
           </h1>
           <p className="text-[#8B95A7] text-sm leading-relaxed">
-            TradingView-inspired execution workstation powered by BiQuote live SignalR market data, Lightweight Charts, paper simulation, and a modular MT5 broker bridge.
+            Multi-timeframe execution workstation powered by BiQuote live SignalR market data, Lightweight Charts, and paper trading simulation.
           </p>
           <div className="flex gap-3 pt-2">
             <Link
@@ -97,7 +97,7 @@ export default function TerminalOverviewPage() {
               <Cpu className="w-4 h-4" />
             </div>
             <h3 className="font-display text-lg uppercase text-[#E8EDF5] tracking-tight">
-              TradingView Lightweight Engine
+              Lightweight Charts Engine
             </h3>
             <p className="text-[#8B95A7] text-xs leading-relaxed font-sans">
               Hardware-accelerated canvas charting with 8 chart styles, 10 calculated technical indicators, 20 coordinate-mapped drawing tools, and multi-chart sync.

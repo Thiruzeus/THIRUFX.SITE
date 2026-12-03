@@ -10,8 +10,8 @@ import { TrendingUp, Lock, Mail, User, ArrowRight, AlertTriangle, Cloud, HardDri
 export default function RegisterPage() {
   const router = useRouter();
   const { setUser, syncCloudWorkspace } = usePlatformApp();
-  const [name, setName] = useState("Thirumalai Trader");
-  const [email, setEmail] = useState("trader@thirufx.site");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [tier, setTier] = useState<"pro" | "free">("pro");
   const [submitting, setSubmitting] = useState(false);
@@ -153,7 +153,7 @@ export default function RegisterPage() {
                     : "bg-[#151A24] text-[#8B95A7] border-[#242B38]"
                 }`}
               >
-                Pro Elite
+                Pro Trader
               </button>
             </div>
           </div>

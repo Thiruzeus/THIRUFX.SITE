@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, startTransition } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
 import { MARKET_DATA_PROVIDERS } from "@/server/cme/providers";
 import { marketDataService } from "@/services/market-data-service";
 import {
@@ -135,7 +135,7 @@ interface PlatformContextType {
   activeSymbol: string;
   setActiveSymbol: (sym: string) => void;
 
-  // Execution account state (Paper vs Live MT5)
+  // Execution account state (Paper simulation)
   accountMode: ExecutionAccountMode;
   setAccountMode: (mode: ExecutionAccountMode) => void;
   accountSummary: AccountSummaryMetrics;
@@ -199,7 +199,6 @@ const seedInstruments: WatchlistInstrument[] = [
   { symbol: "USTEC", name: "US Tech 100 Index", category: "indices", bqCategory: "INDICES", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "INDEX", contractMultiplier: 1, tickSize: 0.01, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
   { symbol: "US500", name: "US SPX 500 Index", category: "indices", bqCategory: "INDICES", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "INDEX", contractMultiplier: 1, tickSize: 0.01, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
   { symbol: "US30", name: "US Wall Street 30 Index", category: "indices", bqCategory: "INDICES", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "INDEX", contractMultiplier: 1, tickSize: 0.01, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
-  { symbol: "CLUSDT", name: "WTI Crude Oil", category: "energy", bqCategory: "ENERGY", price: 0, change: 0, changePercent: 0, high: 0, low: 0, volume: "--", digits: 2, exchange: "commodities", contractMultiplier: 1, tickSize: 0.01, providerName: "BiQuote", feedStatus: "DISCONNECTED" },
 ];
 
 function mapBqCategoryToLegacy(
@@ -293,15 +292,15 @@ const PlatformContext = createContext<PlatformContextType | undefined>(undefined
 
 export function PlatformProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile>({
-    name: "Thirumalai Ganesan",
-    email: "thirumalai@thirufx.site",
-    role: "pro",
-    plan: "Pro Elite Trader",
+    name: "Guest Trader",
+    email: "",
+    role: "visitor",
+    plan: "Free",
     paperBalance: 100000.0,
     initialBalance: 100000.0,
-    xp: 3840,
-    level: 8,
-    avatarUrl: "/avatars/trader.png",
+    xp: 0,
+    level: 1,
+    avatarUrl: "",
   });
 
   const [instruments, setInstruments] = useState<WatchlistInstrument[]>(seedInstruments);
@@ -516,44 +515,40 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const unsubStatus = biQuoteProvider.onStatusChange((snap) => {
       setBiQuoteHubStatus((prev) => (prev === snap.status ? prev : snap.status));
-      startTransition(() => {
-        setBiQuoteStatus(snap);
-      });
+      setBiQuoteStatus(snap);
     });
 
     const unsubQuotes = biQuoteProvider.onBatchQuotes((quoteMap) => {
-      startTransition(() => {
-        setQuotes(quoteMap);
+      setQuotes(quoteMap);
 
-        // Update instruments list with live normalized quotes
-        setInstruments((prev) =>
-          prev.map((inst) => {
-            const q = quoteMap[inst.symbol];
-            if (!q) return inst;
-            return {
-              ...inst,
-              name: q.description || inst.name,
-              price: q.mid ?? q.bid ?? q.ask ?? inst.price,
-              change: q.change ?? 0,
-              changePercent: q.changePercent ?? 0,
-              high: q.high ?? inst.high,
-              low: q.low ?? inst.low,
-              volume: q.volume !== null ? String(q.volume) : "--",
-              bid: q.bid ?? undefined,
-              ask: q.ask ?? undefined,
-              spread: q.spread ?? undefined,
-              providerName: q.provider,
-              source: q.source,
-              exchange: q.exchange,
-              timestamp: q.timestamp,
-              quoteAgeSeconds: q.quoteAgeSeconds,
-              marketState: q.marketState,
-              stale: q.stale,
-              feedStatus: q.dataStatus,
-            };
-          })
-        );
-      });
+      // Update instruments list with live normalized quotes
+      setInstruments((prev) =>
+        prev.map((inst) => {
+          const q = quoteMap[inst.symbol];
+          if (!q) return inst;
+          return {
+            ...inst,
+            name: q.description || inst.name,
+            price: q.mid ?? q.bid ?? q.ask ?? inst.price,
+            change: q.change ?? 0,
+            changePercent: q.changePercent ?? 0,
+            high: q.high ?? inst.high,
+            low: q.low ?? inst.low,
+            volume: q.volume !== null ? String(q.volume) : "--",
+            bid: q.bid ?? undefined,
+            ask: q.ask ?? undefined,
+            spread: q.spread ?? undefined,
+            providerName: q.provider,
+            source: q.source,
+            exchange: q.exchange,
+            timestamp: q.timestamp,
+            quoteAgeSeconds: q.quoteAgeSeconds,
+            marketState: q.marketState,
+            stale: q.stale,
+            feedStatus: q.dataStatus,
+          };
+        })
+      );
 
       // Process Paper Trading Engine ticks (mark-to-market, SL/TP, Limit/Stop fills)
       const { closedTrades: autoClosed } = paperTradingEngine.processMarketQuotes(quoteMap);
@@ -598,12 +593,10 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
 
     const unsubPaper = paperTradingEngine.subscribe(() => {
       const sum = paperTradingEngine.getAccountSummary();
-      startTransition(() => {
-        setPaperTick((t) => t + 1);
-        setUser((prev) =>
-          prev.paperBalance === sum.balance ? prev : { ...prev, paperBalance: sum.balance }
-        );
-      });
+      setPaperTick((t) => t + 1);
+      setUser((prev) =>
+        prev.paperBalance === sum.balance ? prev : { ...prev, paperBalance: sum.balance }
+      );
     });
 
     // Ensure initial balance sync
@@ -661,7 +654,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     }
   }, [accountMode, refreshLiveAccountData]);
 
-  // Derived active account view (PAPER vs LIVE_MT5)
+  // Derived active account view (PAPER)
   const paperState = paperTradingEngine.getState();
   const paperSummary = paperTradingEngine.getAccountSummary();
 
@@ -864,7 +857,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       role: newRole,
       plan:
         newRole === "pro"
-          ? "Pro Elite Trader"
+          ? "Pro Workspace"
           : newRole === "free"
           ? "Free Starter"
           : "Guest Visitor",

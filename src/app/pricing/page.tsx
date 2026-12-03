@@ -30,7 +30,7 @@ export default function PricingPublicPage() {
       popular: false,
     },
     {
-      name: "Pro Elite Trader",
+      name: "Pro Trader",
       priceMonthly: "$49",
       priceAnnual: "$39",
       desc: "Full institutional toolkit: advanced order flow, proprietary indicators, unlimited journal, and LMS courses.",
@@ -55,7 +55,7 @@ export default function PricingPublicPage() {
       priceAnnual: "$119",
       desc: "Engineered for prop firms, trading syndicates, and professional fund managers.",
       features: [
-        "Everything in Pro Elite, plus:",
+        "Everything in Pro Trader, plus:",
         "Multi-Seat Organization Console (5 Seats)",
         "Team Performance Journal Auditing",
         "Custom Script & Strategy Builder API",

@@ -33,9 +33,9 @@ export default function AdminUsersPage() {
   const [users, setUsers] = useState<UserRecord[]>([
     {
       id: "user_8492",
-      name: "Thirumalai Ganesan",
+      name: "Alex Rivera",
       maskedName: "T*** Ganesan",
-      email: "thirumalai@thirufx.site",
+      email: "admin@thirufx.site",
       maskedEmail: "t***@thirufx.site",
       role: "admin",
       plan: "Platform Admin Tier",
@@ -49,7 +49,7 @@ export default function AdminUsersPage() {
       email: "elena@trader.io",
       maskedEmail: "e***@trader.io",
       role: "pro",
-      plan: "Pro Elite Trader",
+      plan: "Pro Trader",
       status: "Active",
       joined: "2026-03-14",
     },

@@ -49,7 +49,7 @@ const DEFAULT_PANES: PaneConfig[] = [
   { id: "pane-9", symbol: "USDCAD", timeframe: "1h" },
   { id: "pane-10", symbol: "USDCHF", timeframe: "1h" },
   { id: "pane-11", symbol: "USTEC", timeframe: "15m" },
-  { id: "pane-12", symbol: "CLUSDT", timeframe: "15m" },
+  { id: "pane-12", symbol: "NZDUSD", timeframe: "15m" },
 ];
 
 const DEFAULT_INDICATORS: ActiveIndicatorConfig[] = [

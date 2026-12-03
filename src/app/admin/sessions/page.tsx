@@ -5,12 +5,12 @@ import { Calendar, Plus, Video, X } from "lucide-react";
 
 export default function AdminSessionsPage() {
   const [webinars, setWebinars] = useState([
-    { title: "Weekly London Open Breakdown", host: "Thirumalai FX", time: "Every Monday 06:30 UTC", registered: 412, status: "Active" },
+    { title: "Weekly London Open Breakdown", host: "THIRUFX Research", time: "Every Monday 06:30 UTC", registered: 412, status: "Active" },
     { title: "NFP Live Execution & Risk Management", host: "Quantitative Desk", time: "Dec 05, 13:00 UTC", registered: 890, status: "Scheduled" },
   ]);
   const [showModal, setShowModal] = useState(false);
   const [titleInput, setTitleInput] = useState("");
-  const [hostInput, setHostInput] = useState("Thirumalai FX");
+  const [hostInput, setHostInput] = useState("THIRUFX Research");
   const [timeInput, setTimeInput] = useState("Friday 13:00 UTC");
 
   const handleSchedule = (e: React.FormEvent) => {
@@ -19,7 +19,7 @@ export default function AdminSessionsPage() {
     setWebinars((prev) => [
       {
         title: titleInput.trim(),
-        host: hostInput.trim() || "Thirumalai FX",
+        host: hostInput.trim() || "THIRUFX Research",
         time: timeInput.trim() || "TBD UTC",
         registered: 0,
         status: "Scheduled",

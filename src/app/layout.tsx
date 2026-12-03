@@ -7,11 +7,11 @@ const SITE_URL = "https://thirufx.site";
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "THIRUFX — Professional Trading Workstation & Ecosystem",
+    default: "THIRUFX — Trading Tools & Connected Workspace",
     template: "%s | THIRUFX",
   },
   description:
-    "All-in-one institutional trading ecosystem. Advanced multi-timeframe charting terminal, 20 drawing tools, automated performance journal, market structure analytics, indicators suite, and trader education.",
+    "Professional trading tools, market analysis and a connected workspace for modern traders.",
   keywords: [
     "THIRUFX",
     "ZEUS Terminal",

@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Membership Plans & Tiers",
   description:
-    "Compare Free Starter, Pro Elite Trader, and Institutional Desk membership tiers on THIRUFX.",
+    "Compare Free Starter, Pro Trader, and Institutional Desk membership tiers on THIRUFX.",
   openGraph: {
     title: "THIRUFX Membership Plans",
     description: "Transparent membership tiers for systematic traders.",

@@ -63,7 +63,7 @@ export default function AdminSettingsPage() {
           <h3 className="font-bold text-white text-sm">Security Audit Trail</h3>
           <div className="space-y-2 text-[11px]">
             <div className="p-2.5 rounded bg-[#080A0F] border border-line flex justify-between">
-              <span className="text-slate-300">Admin Thirumalai authenticated from 127.0.0.1</span>
+              <span className="text-slate-300">Admin operator authenticated from 127.0.0.1</span>
               <span className="text-slate-500">2026-11-30 10:14 UTC</span>
             </div>
             <div className="p-2.5 rounded bg-[#080A0F] border border-line flex justify-between">

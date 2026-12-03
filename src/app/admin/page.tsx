@@ -71,7 +71,7 @@ export default function AdminOverviewPage() {
           <h3 className="font-bold text-[#E8EDF5] text-sm">Recent User Audits</h3>
           <div className="space-y-2 text-[11px]">
             {[
-              { email: "t***99@example.com", action: "Upgraded to Pro Elite", time: "12m ago" },
+              { email: "t***99@example.com", action: "Upgraded to Pro Trader", time: "12m ago" },
               { email: "q***fund@desk.co", action: "Requested Desk Seats", time: "44m ago" },
               { email: "n***fx@example.com", action: "Completed SMC Module 1", time: "1h ago" },
             ].map((u, i) => (

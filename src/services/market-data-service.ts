@@ -173,7 +173,7 @@ class MarketDataService {
     "USTEC",
     "US500",
     "US30",
-    "CLUSDT",
+    "NZDUSD",
   ]);
   private unsubWatched: (() => void) | null = null;
   private initialized = false;

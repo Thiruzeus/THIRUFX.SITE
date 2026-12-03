@@ -13,20 +13,20 @@ type BlogArticle = {
 
 export default function AdminBlogPage() {
   const [articles, setArticles] = useState<BlogArticle[]>([
-    { id: "BLG-1", title: "Deconstructing Institutional Liquidity: The Mechanics Behind Asian High Runs", author: "Thirumalai FX", status: "Published", views: 2450 },
+    { id: "BLG-1", title: "Deconstructing Institutional Liquidity: The Mechanics Behind Asian High Runs", author: "THIRUFX Research", status: "Published", views: 2450 },
     { id: "BLG-2", title: "Mathematical Risk of Ruin: Why Fixed Lot Sizing Destroys 90% of Prop Traders", author: "Quant Research", status: "Published", views: 1890 },
     { id: "BLG-3", title: "Optimizing Fair Value Gap Mitigations with VWAP", author: "Engineering Desk", status: "Published", views: 3120 },
   ]);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
   const [titleInput, setTitleInput] = useState("");
-  const [authorInput, setAuthorInput] = useState("Thirumalai FX");
+  const [authorInput, setAuthorInput] = useState("THIRUFX Research");
   const [statusInput, setStatusInput] = useState("Published");
 
   const openCreate = () => {
     setEditingId(null);
     setTitleInput("");
-    setAuthorInput("Thirumalai FX");
+    setAuthorInput("THIRUFX Research");
     setStatusInput("Published");
     setShowModal(true);
   };
@@ -46,7 +46,7 @@ export default function AdminBlogPage() {
       setArticles((prev) =>
         prev.map((a) =>
           a.id === editingId
-            ? { ...a, title: titleInput.trim(), author: authorInput.trim() || "Thirumalai FX", status: statusInput }
+            ? { ...a, title: titleInput.trim(), author: authorInput.trim() || "THIRUFX Research", status: statusInput }
             : a
         )
       );
@@ -56,7 +56,7 @@ export default function AdminBlogPage() {
         {
           id: `BLG-${nextNum}`,
           title: titleInput.trim(),
-          author: authorInput.trim() || "Thirumalai FX",
+          author: authorInput.trim() || "THIRUFX Research",
           status: statusInput,
           views: 0,
         },
