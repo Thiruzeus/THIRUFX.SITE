@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { usePlatform } from "@/context/PlatformContext";
+import { usePlatformApp } from "@/context/PlatformContext";
 import {
   Zap,
   Menu,
@@ -13,7 +13,7 @@ import {
 
 export default function PublicNavbar() {
   const pathname = usePathname();
-  const { user } = usePlatform();
+  usePlatformApp();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const navLinks = [

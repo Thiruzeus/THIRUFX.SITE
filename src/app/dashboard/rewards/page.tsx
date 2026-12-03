@@ -1,11 +1,39 @@
 "use client";
 
-import React from "react";
-import { usePlatform } from "@/context/PlatformContext";
+import React, { useState, useEffect } from "react";
+import { usePlatformApp } from "@/context/PlatformContext";
 import { Gift, Zap, Award, CheckCircle2, Flame, Star } from "lucide-react";
 
+const REDEEM_STORAGE_KEY = "thirufx_redeemed_rewards_v1";
+
 export default function RewardsPage() {
-  const { user } = usePlatform();
+  const { user } = usePlatformApp();
+  const [redeemedTitles, setRedeemedTitles] = useState<string[]>([]);
+  const [rewardBanner, setRewardBanner] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(REDEEM_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) setRedeemedTitles(parsed);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const handleRedeem = (title: string) => {
+    if (redeemedTitles.includes(title)) return;
+    const next = [...redeemedTitles, title];
+    setRedeemedTitles(next);
+    setRewardBanner(`Reward redeemed: ${title}`);
+    try {
+      localStorage.setItem(REDEEM_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // ignore storage errors
+    }
+  };
 
   const quests = [
     { title: "Log 5 Trades in Journal", xp: 150, progress: "4 / 5", completed: false },
@@ -84,23 +112,42 @@ export default function RewardsPage() {
 
       {/* Redeemable Perks */}
       <div className="p-5 rounded bg-[#10141D] border border-line space-y-4">
-        <h3 className="font-bold text-white text-sm">Redeem Rewards</h3>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {redeemable.map((r, i) => (
-            <div key={i} className="p-4 rounded-lg bg-[#080A0F] border border-line space-y-3 flex flex-col justify-between">
-              <div>
-                <h4 className="font-bold text-white text-xs">{r.title}</h4>
-                <div className="text-amber-400 font-bold mt-1">{r.cost}</div>
-              </div>
-              <button
-                disabled={!r.available}
-                onClick={() => alert(`Redeeming: ${r.title}`)}
-                className="w-full py-2 rounded btn-primary hover:btn-primary disabled:opacity-40 text-white font-bold transition-colors"
-              >
-                {r.available ? "Redeem Reward" : "Locked (Insufficient XP)"}
-              </button>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h3 className="font-bold text-white text-sm">Redeem Rewards</h3>
+          {rewardBanner && (
+            <div className="px-3 py-1 rounded bg-emerald-950/40 border border-emerald-700/40 text-emerald-300 text-[11px] flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>{rewardBanner}</span>
             </div>
-          ))}
+          )}
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {redeemable.map((r, i) => {
+            const isRedeemed = redeemedTitles.includes(r.title);
+            return (
+              <div key={i} className="p-4 rounded-lg bg-[#080A0F] border border-line space-y-3 flex flex-col justify-between">
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-bold text-white text-xs">{r.title}</h4>
+                    {isRedeemed && (
+                      <span className="px-1.5 py-0.5 rounded bg-emerald-950/60 text-emerald-300 border border-emerald-700/40 text-[10px]">
+                        Redeemed
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-amber-400 font-bold mt-1">{r.cost}</div>
+                </div>
+                <button
+                  type="button"
+                  disabled={!r.available || isRedeemed}
+                  onClick={() => handleRedeem(r.title)}
+                  className="w-full py-2 rounded btn-primary hover:btn-primary disabled:opacity-40 text-white font-bold transition-colors"
+                >
+                  {isRedeemed ? "Redeemed" : r.available ? "Redeem Reward" : "Locked (Insufficient XP)"}
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
     </div>

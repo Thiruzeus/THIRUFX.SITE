@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { usePlatform } from "@/context/PlatformContext";
+import { usePlatformApp } from "@/context/PlatformContext";
 import {
   ShieldAlert,
   Users,
@@ -26,7 +26,7 @@ import {
 
 export default function AdminSidebar() {
   const pathname = usePathname();
-  const { logoutUser } = usePlatform();
+  const { logoutUser } = usePlatformApp();
   const [collapsed, setCollapsed] = useState(false);
 
   const adminNav = [

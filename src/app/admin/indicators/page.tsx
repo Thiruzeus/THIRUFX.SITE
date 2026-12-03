@@ -1,14 +1,36 @@
 "use client";
 
-import React from "react";
-import { Sliders, Plus, CheckCircle2 } from "lucide-react";
+import React, { useState } from "react";
+import { Sliders, Plus, CheckCircle2, X } from "lucide-react";
 
 export default function AdminIndicatorsPage() {
-  const indicators = [
+  const [indicators, setIndicators] = useState([
     { name: "THIRU Fair Value Gap Matrix v5", version: "v5.2", language: "Pine Script v5", access: "Pro Members", status: "Active" },
     { name: "Institutional Order Block Sweeper", version: "v3.1", language: "Pine Script v5", access: "Pro Members", status: "Active" },
     { name: "Session Killzones & Overlap", version: "v4.0", language: "Pine Script v5", access: "All Members", status: "Active" },
-  ];
+  ]);
+  const [showModal, setShowModal] = useState(false);
+  const [nameInput, setNameInput] = useState("");
+  const [versionInput, setVersionInput] = useState("v1.0");
+  const [languageInput, setLanguageInput] = useState("TypeScript Engine");
+  const [accessInput, setAccessInput] = useState("Pro Members");
+
+  const handleDeploy = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nameInput.trim()) return;
+    setIndicators((prev) => [
+      {
+        name: nameInput.trim(),
+        version: versionInput.trim() || "v1.0",
+        language: languageInput.trim() || "TypeScript Engine",
+        access: accessInput,
+        status: "Active",
+      },
+      ...prev,
+    ]);
+    setNameInput("");
+    setShowModal(false);
+  };
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto font-mono text-xs">
@@ -18,7 +40,11 @@ export default function AdminIndicatorsPage() {
           <p className="text-slate-400">Manage proprietary indicators, access permissions, and release versions.</p>
         </div>
 
-        <button className="flex items-center gap-1.5 px-3 py-2 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-colors w-fit">
+        <button
+          type="button"
+          onClick={() => setShowModal(true)}
+          className="flex items-center gap-1.5 px-3 py-2 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition-colors w-fit"
+        >
           <Plus className="w-4 h-4" />
           <span>Deploy Indicator</span>
         </button>
@@ -52,6 +78,81 @@ export default function AdminIndicatorsPage() {
           </tbody>
         </table>
       </div>
+
+      {showModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          onClick={() => setShowModal(false)}
+        >
+          <form
+            onSubmit={handleDeploy}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#10141D] border border-[#242B38] rounded p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-[#242B38] pb-3">
+              <div className="flex items-center gap-2 text-white font-bold text-sm">
+                <Sliders className="w-4 h-4 text-amber-400" />
+                <span>Deploy Proprietary Indicator</span>
+              </div>
+              <button type="button" onClick={() => setShowModal(false)} className="text-slate-400 hover:text-white p-1">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">Indicator Name</label>
+                <input
+                  type="text"
+                  required
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  placeholder="e.g. Institutional Liquidity Sweep v2"
+                  className="w-full px-3 py-2 rounded bg-[#080A0F] border border-[#242B38] text-white outline-none focus:border-amber-400"
+                />
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">Version</label>
+                  <input
+                    type="text"
+                    value={versionInput}
+                    onChange={(e) => setVersionInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded bg-[#080A0F] border border-[#242B38] text-white outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">Codebase</label>
+                  <input
+                    type="text"
+                    value={languageInput}
+                    onChange={(e) => setLanguageInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded bg-[#080A0F] border border-[#242B38] text-white outline-none focus:border-amber-400"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">Access</label>
+                  <select
+                    value={accessInput}
+                    onChange={(e) => setAccessInput(e.target.value)}
+                    className="w-full px-3 py-2 rounded bg-[#080A0F] border border-[#242B38] text-white outline-none focus:border-amber-400"
+                  >
+                    <option value="Pro Members">Pro Members</option>
+                    <option value="All Members">All Members</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShowModal(false)} className="btn-secondary px-4 py-2 text-xs font-semibold">
+                Cancel
+              </button>
+              <button type="submit" className="px-4 py-2 rounded bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">
+                Deploy Release
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

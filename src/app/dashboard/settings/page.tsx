@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { usePlatform } from "@/context/PlatformContext";
+import { usePlatformApp } from "@/context/PlatformContext";
 import { apiClient, ApiKeyMetadata } from "@/services/api-client";
 import {
   Key,
@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 export default function SettingsPage() {
-  const { syncStatus, isAuthenticated, syncCloudWorkspace } = usePlatform();
+  const { syncStatus, isAuthenticated, syncCloudWorkspace } = usePlatformApp();
   const [soundAlerts, setSoundAlerts] = useState(true);
   const [chartTheme, setChartTheme] = useState("dark");
 

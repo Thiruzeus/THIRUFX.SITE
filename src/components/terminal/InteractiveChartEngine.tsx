@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useRef, useCallback, useMemo, startTransition } from "react";
 import {
   createChart,
   IChartApi,
@@ -386,7 +386,8 @@ export default function InteractiveChartEngine({
       timeframe,
       (bar, meta) => {
         if (replayBarIndexRef.current !== null) return; // Freeze live updates during historical replay
-        setCandles((prev) => {
+        startTransition(() => {
+          setCandles((prev) => {
           let next: CandleData[];
           if (prev.length === 0) {
             next = [bar];
@@ -476,10 +477,13 @@ export default function InteractiveChartEngine({
           }
 
           return next;
+          });
         });
       },
       (status) => {
-        setFeedStatus(status);
+        startTransition(() => {
+          setFeedStatus((prev) => (prev === status ? prev : status));
+        });
       }
     );
 

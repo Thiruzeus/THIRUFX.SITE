@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { usePlatform } from "@/context/PlatformContext";
+import { usePlatformApp } from "@/context/PlatformContext";
 import {
   TrendingUp,
   LayoutDashboard,
@@ -41,7 +41,7 @@ export default function TraderSidebar({
   onCloseMobile?: () => void;
 }) {
   const pathname = usePathname();
-  const { user, setAiDrawerOpen } = usePlatform();
+  const { user, setAiDrawerOpen } = usePlatformApp();
   const [collapsed, setCollapsed] = useState(false);
 
   const mainNav = [

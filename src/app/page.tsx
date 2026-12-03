@@ -7,7 +7,7 @@ import PublicFooter from "@/components/navigation/PublicFooter";
 import RoleSwitcherBar from "@/components/navigation/RoleSwitcherBar";
 import AIAssistantDrawer from "@/components/ai/AIAssistantDrawer";
 import InteractiveChartEngine from "@/components/terminal/InteractiveChartEngine";
-import { usePlatform } from "@/context/PlatformContext";
+import { usePlatformApp } from "@/context/PlatformContext";
 import {
   BarChart2,
   LineChart,
@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 
 export default function HomePage() {
-  const { setAiDrawerOpen } = usePlatform();
+  const { setAiDrawerOpen } = usePlatformApp();
   const [activeFaq, setActiveFaq] = useState<number | null>(null);
 
   const modules = [

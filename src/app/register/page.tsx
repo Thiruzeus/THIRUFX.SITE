@@ -3,13 +3,13 @@
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { usePlatform } from "@/context/PlatformContext";
+import { usePlatformApp } from "@/context/PlatformContext";
 import { apiClient } from "@/services/api-client";
 import { TrendingUp, Lock, Mail, User, ArrowRight, AlertTriangle, Cloud, HardDrive } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { setUser, syncCloudWorkspace } = usePlatform();
+  const { setUser, syncCloudWorkspace } = usePlatformApp();
   const [name, setName] = useState("Thirumalai Trader");
   const [email, setEmail] = useState("trader@thirufx.site");
   const [password, setPassword] = useState("");

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo, startTransition } from "react";
 import { MARKET_DATA_PROVIDERS } from "@/server/cme/providers";
 import { marketDataService } from "@/services/market-data-service";
 import {
@@ -8,6 +8,7 @@ import {
   BiQuoteConnectionSnapshot,
   BiQuoteSymbolMeta,
   DataStatus,
+  HubConnectionStatus,
   InstrumentCategory,
   NormalizedQuote,
 } from "@/services/biquote-provider";
@@ -261,6 +262,33 @@ const defaultTrades: JournalTrade[] = [
   },
 ];
 
+interface PlatformAppContextType {
+  user: UserProfile;
+  setUser: React.Dispatch<React.SetStateAction<UserProfile>>;
+  switchRole: (newRole: UserRole) => void;
+  biQuoteHubStatus: HubConnectionStatus;
+  journalTrades: JournalTrade[];
+  addJournalTrade: (trade: Omit<JournalTrade, "id">) => void;
+  updateJournalTrade: (id: string, updates: Partial<JournalTrade>) => void;
+  deleteJournalTrade: (id: string) => void;
+  syncStatus: "offline" | "syncing" | "synced";
+  isAuthenticated: boolean;
+  syncCloudWorkspace: () => Promise<void>;
+  logoutUser: () => Promise<void>;
+  aiDrawerOpen: boolean;
+  setAiDrawerOpen: (open: boolean) => void;
+  aiMessages: AIChatMessage[];
+  sendAIMessage: (text: string) => void;
+  cmeConnection: CMEConnectionState;
+  connectCME: (apiKey: string, apiSecret: string, senderCompId?: string) => Promise<{ success: boolean; message: string }>;
+  disconnectCME: () => void;
+  isSimulationMode: boolean;
+  setSimulationMode: (enabled: boolean) => void;
+  latestAlertEvent: AlertTriggerEvent | null;
+  dismissAlertEvent: () => void;
+}
+
+const PlatformAppContext = createContext<PlatformAppContextType | undefined>(undefined);
 const PlatformContext = createContext<PlatformContextType | undefined>(undefined);
 
 export function PlatformProvider({ children }: { children: React.ReactNode }) {
@@ -279,6 +307,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   const [instruments, setInstruments] = useState<WatchlistInstrument[]>(seedInstruments);
   const [catalogue, setCatalogue] = useState<BiQuoteSymbolMeta[]>([]);
   const [quotes, setQuotes] = useState<Record<string, NormalizedQuote>>({});
+  const [biQuoteHubStatus, setBiQuoteHubStatus] = useState<HubConnectionStatus>("DISCONNECTED");
   const [biQuoteStatus, setBiQuoteStatus] = useState<BiQuoteConnectionSnapshot>({
     status: "DISCONNECTED",
     subscribedSymbols: [],
@@ -486,11 +515,45 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
   // Subscribe to BiQuote SignalR status & batched quotes
   useEffect(() => {
     const unsubStatus = biQuoteProvider.onStatusChange((snap) => {
-      setBiQuoteStatus(snap);
+      setBiQuoteHubStatus((prev) => (prev === snap.status ? prev : snap.status));
+      startTransition(() => {
+        setBiQuoteStatus(snap);
+      });
     });
 
     const unsubQuotes = biQuoteProvider.onBatchQuotes((quoteMap) => {
-      setQuotes(quoteMap);
+      startTransition(() => {
+        setQuotes(quoteMap);
+
+        // Update instruments list with live normalized quotes
+        setInstruments((prev) =>
+          prev.map((inst) => {
+            const q = quoteMap[inst.symbol];
+            if (!q) return inst;
+            return {
+              ...inst,
+              name: q.description || inst.name,
+              price: q.mid ?? q.bid ?? q.ask ?? inst.price,
+              change: q.change ?? 0,
+              changePercent: q.changePercent ?? 0,
+              high: q.high ?? inst.high,
+              low: q.low ?? inst.low,
+              volume: q.volume !== null ? String(q.volume) : "--",
+              bid: q.bid ?? undefined,
+              ask: q.ask ?? undefined,
+              spread: q.spread ?? undefined,
+              providerName: q.provider,
+              source: q.source,
+              exchange: q.exchange,
+              timestamp: q.timestamp,
+              quoteAgeSeconds: q.quoteAgeSeconds,
+              marketState: q.marketState,
+              stale: q.stale,
+              feedStatus: q.dataStatus,
+            };
+          })
+        );
+      });
 
       // Process Paper Trading Engine ticks (mark-to-market, SL/TP, Limit/Stop fills)
       const { closedTrades: autoClosed } = paperTradingEngine.processMarketQuotes(quoteMap);
@@ -522,35 +585,6 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
           apiClient.saveJournalTrade(entry as unknown as Record<string, unknown>).catch(() => {});
         });
       }
-
-      // Update instruments list with live normalized quotes
-      setInstruments((prev) =>
-        prev.map((inst) => {
-          const q = quoteMap[inst.symbol];
-          if (!q) return inst;
-          return {
-            ...inst,
-            name: q.description || inst.name,
-            price: q.mid ?? q.bid ?? q.ask ?? inst.price,
-            change: q.change ?? 0,
-            changePercent: q.changePercent ?? 0,
-            high: q.high ?? inst.high,
-            low: q.low ?? inst.low,
-            volume: q.volume !== null ? String(q.volume) : "--",
-            bid: q.bid ?? undefined,
-            ask: q.ask ?? undefined,
-            spread: q.spread ?? undefined,
-            providerName: q.provider,
-            source: q.source,
-            exchange: q.exchange,
-            timestamp: q.timestamp,
-            quoteAgeSeconds: q.quoteAgeSeconds,
-            marketState: q.marketState,
-            stale: q.stale,
-            feedStatus: q.dataStatus,
-          };
-        })
-      );
     });
 
     // Evaluate alerts on every incoming tick (including indicator alerts with cached candles)
@@ -563,11 +597,13 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     });
 
     const unsubPaper = paperTradingEngine.subscribe(() => {
-      setPaperTick((t) => t + 1);
       const sum = paperTradingEngine.getAccountSummary();
-      setUser((prev) =>
-        prev.paperBalance === sum.balance ? prev : { ...prev, paperBalance: sum.balance }
-      );
+      startTransition(() => {
+        setPaperTick((t) => t + 1);
+        setUser((prev) =>
+          prev.paperBalance === sum.balance ? prev : { ...prev, paperBalance: sum.balance }
+        );
+      });
     });
 
     // Ensure initial balance sync
@@ -778,7 +814,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     closeExecPosition(id);
   };
 
-  const connectCME = async (
+  const connectCME = useCallback(async (
     apiKey: string,
     apiSecret: string,
     senderCompId?: string
@@ -801,9 +837,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     MARKET_DATA_PROVIDERS["cme-direct"].isLicensed = true;
     MARKET_DATA_PROVIDERS["cme-direct"].status = "ACTIVE";
     return { success: true, message: "CME Gateway credentials saved." };
-  };
+  }, []);
 
-  const disconnectCME = () => {
+  const disconnectCME = useCallback(() => {
     setCmeConnection({
       apiKey: "",
       apiSecret: "",
@@ -815,9 +851,9 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     });
     MARKET_DATA_PROVIDERS["cme-direct"].isLicensed = false;
     MARKET_DATA_PROVIDERS["cme-direct"].status = "DISCONNECTED";
-  };
+  }, []);
 
-  const switchRole = (newRole: UserRole) => {
+  const switchRole = useCallback((newRole: UserRole) => {
     // Client-side privilege elevation to "admin" is strictly prohibited.
     // Admin access is only granted via server-verified RBAC tokens.
     if (newRole === "admin") {
@@ -833,7 +869,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
           ? "Free Starter"
           : "Guest Visitor",
     }));
-  };
+  }, []);
 
   const logoutUser = useCallback(async () => {
     await apiClient.logout();
@@ -854,7 +890,7 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
     }));
   }, []);
 
-  const addJournalTrade = (trade: Omit<JournalTrade, "id">) => {
+  const addJournalTrade = useCallback((trade: Omit<JournalTrade, "id">) => {
     const created: JournalTrade = {
       ...trade,
       id: `TRD-${Date.now().toString().slice(-6)}`,
@@ -865,27 +901,27 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
     apiClient.saveJournalTrade(created as unknown as Record<string, unknown>).catch(() => {});
-  };
+  }, [persistJournalLocally]);
 
-  const updateJournalTrade = (id: string, updates: Partial<JournalTrade>) => {
+  const updateJournalTrade = useCallback((id: string, updates: Partial<JournalTrade>) => {
     setJournalTrades((prev) => {
       const next = prev.map((t) => (t.id === id ? { ...t, ...updates } : t));
       persistJournalLocally(next);
       return next;
     });
     apiClient.updateJournalTrade(id, updates as Record<string, unknown>).catch(() => {});
-  };
+  }, [persistJournalLocally]);
 
-  const deleteJournalTrade = (id: string) => {
+  const deleteJournalTrade = useCallback((id: string) => {
     setJournalTrades((prev) => {
       const next = prev.filter((t) => t.id !== id);
       persistJournalLocally(next);
       return next;
     });
     apiClient.deleteJournalTrade(id).catch(() => {});
-  };
+  }, [persistJournalLocally]);
 
-  const sendAIMessage = async (text: string) => {
+  const sendAIMessage = useCallback(async (text: string) => {
     const userMsg: AIChatMessage = {
       id: `user-${Date.now()}`,
       sender: "user",
@@ -899,9 +935,10 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
       ? `Mid ${q.mid} (Bid ${q.bid} / Ask ${q.ask}, Source: ${q.source}, Status: ${q.dataStatus})`
       : "Awaiting live BiQuote tick";
 
+    const bal = paperTradingEngine.getAccountSummary().balance;
     const res = await apiClient.askAI(text, {
       activeSymbol,
-      paperBalance: accountSummary.balance,
+      paperBalance: bal,
       quoteText,
     });
 
@@ -918,70 +955,132 @@ export function PlatformProvider({ children }: { children: React.ReactNode }) {
         providerBadge: res.configured ? `${res.provider}:${res.model || "live"}` : "local-fallback",
       },
     ]);
-  };
+  }, [activeSymbol]);
+
+  const dismissAlertEvent = useCallback(() => setLatestAlertEvent(null), []);
 
   // Ensure paperTick is read so context updates propagate
   void paperTick;
 
-  return (
-    <PlatformContext.Provider
-      value={{
-        user,
-        setUser,
-        switchRole,
-        instruments,
-        catalogue,
-        quotes,
-        biQuoteStatus,
-        activeSymbol,
-        setActiveSymbol,
-        accountMode,
-        setAccountMode,
-        accountSummary,
-        execPositions,
-        workingOrders,
-        orderHistory,
-        executions,
-        closedTrades,
-        transactions,
-        placeOrder,
-        modifyExecPosition,
-        closeExecPosition,
-        cancelWorkingOrder,
-        resetPaperAccount: (bal) => paperTradingEngine.resetAccount(bal),
-        setPaperCommission: (c) => paperTradingEngine.setCommissionPerLot(c),
-        setPaperLeverage: (l) => paperTradingEngine.setLeverage(l),
-        mt5Status,
-        connectMT5Bridge,
-        disconnectMT5Bridge,
-        refreshLiveAccountData,
-        positions,
-        openPosition,
-        closePosition,
-        journalTrades,
-        addJournalTrade,
-        updateJournalTrade,
-        deleteJournalTrade,
-        syncStatus,
-        isAuthenticated,
-        syncCloudWorkspace,
-        logoutUser,
-        aiDrawerOpen,
-        setAiDrawerOpen,
-        aiMessages,
-        sendAIMessage,
-        cmeConnection,
-        connectCME,
-        disconnectCME,
-        isSimulationMode,
-        setSimulationMode: setIsSimulationMode,
-        latestAlertEvent,
-        dismissAlertEvent: () => setLatestAlertEvent(null),
-      }}
-    >
-      {children}
-    </PlatformContext.Provider>
+  const appContextValue = useMemo<PlatformAppContextType>(
+    () => ({
+      user,
+      setUser,
+      switchRole,
+      biQuoteHubStatus,
+      journalTrades,
+      addJournalTrade,
+      updateJournalTrade,
+      deleteJournalTrade,
+      syncStatus,
+      isAuthenticated,
+      syncCloudWorkspace,
+      logoutUser,
+      aiDrawerOpen,
+      setAiDrawerOpen,
+      aiMessages,
+      sendAIMessage,
+      cmeConnection,
+      connectCME,
+      disconnectCME,
+      isSimulationMode,
+      setSimulationMode: setIsSimulationMode,
+      latestAlertEvent,
+      dismissAlertEvent,
+    }),
+    [
+      user,
+      switchRole,
+      biQuoteHubStatus,
+      journalTrades,
+      addJournalTrade,
+      updateJournalTrade,
+      deleteJournalTrade,
+      syncStatus,
+      isAuthenticated,
+      syncCloudWorkspace,
+      logoutUser,
+      aiDrawerOpen,
+      aiMessages,
+      sendAIMessage,
+      cmeConnection,
+      connectCME,
+      disconnectCME,
+      isSimulationMode,
+      latestAlertEvent,
+      dismissAlertEvent,
+    ]
   );
+
+  return (
+    <PlatformAppContext.Provider value={appContextValue}>
+      <PlatformContext.Provider
+        value={{
+          user,
+          setUser,
+          switchRole,
+          instruments,
+          catalogue,
+          quotes,
+          biQuoteStatus,
+          activeSymbol,
+          setActiveSymbol,
+          accountMode,
+          setAccountMode,
+          accountSummary,
+          execPositions,
+          workingOrders,
+          orderHistory,
+          executions,
+          closedTrades,
+          transactions,
+          placeOrder,
+          modifyExecPosition,
+          closeExecPosition,
+          cancelWorkingOrder,
+          resetPaperAccount: (bal) => paperTradingEngine.resetAccount(bal),
+          setPaperCommission: (c) => paperTradingEngine.setCommissionPerLot(c),
+          setPaperLeverage: (l) => paperTradingEngine.setLeverage(l),
+          mt5Status,
+          connectMT5Bridge,
+          disconnectMT5Bridge,
+          refreshLiveAccountData,
+          positions,
+          openPosition,
+          closePosition,
+          journalTrades,
+          addJournalTrade,
+          updateJournalTrade,
+          deleteJournalTrade,
+          syncStatus,
+          isAuthenticated,
+          syncCloudWorkspace,
+          logoutUser,
+          aiDrawerOpen,
+          setAiDrawerOpen,
+          aiMessages,
+          sendAIMessage,
+          cmeConnection,
+          connectCME,
+          disconnectCME,
+          isSimulationMode,
+          setSimulationMode: setIsSimulationMode,
+          latestAlertEvent,
+          dismissAlertEvent,
+        }}
+      >
+        {children}
+      </PlatformContext.Provider>
+    </PlatformAppContext.Provider>
+  );
+}
+
+export function usePlatformApp() {
+  const context = useContext(PlatformAppContext);
+  if (!context) {
+    throw new Error("usePlatformApp must be used within a PlatformProvider");
+  }
+  return context;
 }
 
 export function usePlatform() {

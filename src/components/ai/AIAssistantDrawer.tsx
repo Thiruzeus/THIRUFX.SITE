@@ -1,12 +1,21 @@
 "use client";
 
-import React, { useState } from "react";
-import { usePlatform } from "@/context/PlatformContext";
+import React, { useState, useEffect } from "react";
+import { usePlatformApp } from "@/context/PlatformContext";
 import { Sparkles, X, Send, Bot } from "lucide-react";
 
 export default function AIAssistantDrawer() {
-  const { aiDrawerOpen, setAiDrawerOpen, aiMessages, sendAIMessage } = usePlatform();
+  const { aiDrawerOpen, setAiDrawerOpen, aiMessages, sendAIMessage } = usePlatformApp();
   const [inputText, setInputText] = useState("");
+
+  useEffect(() => {
+    if (!aiDrawerOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAiDrawerOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [aiDrawerOpen, setAiDrawerOpen]);
 
   if (!aiDrawerOpen) return null;
 

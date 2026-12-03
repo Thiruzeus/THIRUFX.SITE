@@ -6,7 +6,7 @@ import AdminSidebar from "@/components/admin/AdminSidebar";
 import RoleSwitcherBar from "@/components/navigation/RoleSwitcherBar";
 import AIAssistantDrawer from "@/components/ai/AIAssistantDrawer";
 import { ShieldAlert, Lock, Key, AlertTriangle, LogOut, Server } from "lucide-react";
-import { usePlatform } from "@/context/PlatformContext";
+import { usePlatformApp } from "@/context/PlatformContext";
 import { apiClient } from "@/services/api-client";
 
 export default function AdminLayout({
@@ -14,7 +14,7 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, setUser, logoutUser } = usePlatform();
+  const { user, setUser, logoutUser } = usePlatformApp();
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [bootstrapKey, setBootstrapKey] = useState("");
   const [errorMsg, setErrorMsg] = useState("");

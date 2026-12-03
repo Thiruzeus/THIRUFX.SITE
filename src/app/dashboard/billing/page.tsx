@@ -1,13 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { usePlatform } from "@/context/PlatformContext";
+import { usePlatformApp } from "@/context/PlatformContext";
 import { CreditCard, CheckCircle2, Download, ShieldCheck, AlertTriangle, X } from "lucide-react";
 
 export default function BillingPage() {
-  const { user } = usePlatform();
+  const { user } = usePlatformApp();
   const [showCancelModal, setShowCancelModal] = useState(false);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
   const [isCancelled, setIsCancelled] = useState(false);
+  const [cardBrand, setCardBrand] = useState("Visa •••• 4242");
+  const [billingEmail, setBillingEmail] = useState(user?.email || "trader@thirufx.site");
+  const [notice, setNotice] = useState<string | null>(null);
 
   const invoices = [
     { id: "INV-2026-081", date: "Nov 01, 2026", amount: "$39.00", status: "Paid", plan: "Pro Elite Trader (Annual)" },
@@ -47,8 +51,14 @@ export default function BillingPage() {
 
         <div className="flex flex-wrap gap-3">
           <button
+            type="button"
             onClick={() => {
-              if (isCancelled) setIsCancelled(false);
+              if (isCancelled) {
+                setIsCancelled(false);
+                setNotice("Auto-renewal reactivated for your Pro subscription.");
+              } else {
+                setShowDetailsModal(true);
+              }
             }}
             className="btn-primary px-4 py-2 text-xs font-semibold"
           >
@@ -56,6 +66,7 @@ export default function BillingPage() {
           </button>
           {!isCancelled && (
             <button
+              type="button"
               onClick={() => setShowCancelModal(true)}
               className="btn-secondary px-4 py-2 text-xs font-semibold hover:border-trade-down hover:text-trade-down"
             >
@@ -63,6 +74,14 @@ export default function BillingPage() {
             </button>
           )}
         </div>
+        {notice && (
+          <div className="p-2.5 rounded bg-emerald-950/30 border border-emerald-700/40 text-emerald-300 text-[11px] flex items-center justify-between">
+            <span>{notice}</span>
+            <button type="button" onClick={() => setNotice(null)} className="text-emerald-200 hover:text-white">
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Invoice Ledger */}
@@ -81,7 +100,29 @@ export default function BillingPage() {
                   {inv.status}
                 </span>
                 <button
-                  onClick={() => alert(`Downloading verified PDF tax invoice for ${inv.id}`)}
+                  type="button"
+                  onClick={() => {
+                    const content = [
+                      "THIRUFX TERMINAL — OFFICIAL TAX INVOICE",
+                      `Invoice ID: ${inv.id}`,
+                      `Date: ${inv.date}`,
+                      `Plan: ${inv.plan}`,
+                      `Amount: ${inv.amount}`,
+                      `Status: ${inv.status}`,
+                      `Account: ${billingEmail}`,
+                      `Payment Method: ${cardBrand}`,
+                    ].join("\n");
+                    const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `${inv.id}.txt`;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                    setNotice(`Downloaded invoice ${inv.id}.txt`);
+                  }}
                   className="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white"
                   title="Download Invoice"
                 >
@@ -138,6 +179,64 @@ export default function BillingPage() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+      {showDetailsModal && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
+          onClick={() => setShowDetailsModal(false)}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              setShowDetailsModal(false);
+              setNotice(`Saved billing profile (${cardBrand}, ${billingEmail}).`);
+            }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-[#10141D] border border-[#242B38] rounded p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-[#242B38] pb-3">
+              <div className="flex items-center gap-2 text-[#E8EDF5] font-bold text-sm">
+                <CreditCard className="w-4 h-4 text-accent" />
+                <span>Manage Billing Details</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowDetailsModal(false)}
+                className="text-[#8B95A7] hover:text-[#E8EDF5] p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">Primary Card</label>
+                <input
+                  type="text"
+                  value={cardBrand}
+                  onChange={(e) => setCardBrand(e.target.value)}
+                  className="w-full px-3 py-2 rounded bg-[#080A0F] border border-[#242B38] text-white outline-none focus:border-accent"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">Invoice Email</label>
+                <input
+                  type="email"
+                  value={billingEmail}
+                  onChange={(e) => setBillingEmail(e.target.value)}
+                  className="w-full px-3 py-2 rounded bg-[#080A0F] border border-[#242B38] text-white outline-none focus:border-accent"
+                />
+              </div>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShowDetailsModal(false)} className="btn-secondary px-4 py-2 text-xs font-semibold">
+                Cancel
+              </button>
+              <button type="submit" className="btn-primary px-4 py-2 text-xs font-bold">
+                Save Billing Details
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </div>

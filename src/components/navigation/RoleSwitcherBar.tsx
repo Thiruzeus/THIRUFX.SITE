@@ -2,11 +2,11 @@
 
 import React from "react";
 import Link from "next/link";
-import { usePlatform } from "@/context/PlatformContext";
-import { Sparkles, ChevronRight, ShieldCheck, Database, Radio } from "lucide-react";
+import { usePlatformApp } from "@/context/PlatformContext";
+import { Sparkles, ChevronRight, ShieldCheck, Radio } from "lucide-react";
 
 export default function RoleSwitcherBar() {
-  const { user, setAiDrawerOpen, biQuoteStatus } = usePlatform();
+  const { user, setAiDrawerOpen, biQuoteHubStatus } = usePlatformApp();
 
   return (
     <div className="bg-[#0B0E14] border-b border-[#242B38] text-xs py-1 px-2 sm:px-4 text-[#8B95A7] select-none z-50 max-w-full overflow-x-hidden">
@@ -16,15 +16,15 @@ export default function RoleSwitcherBar() {
           <div className="flex items-center gap-1.5 font-mono text-[11px]">
             <span
               className={`w-1.5 h-1.5 rounded-full ${
-                biQuoteStatus.status === "CONNECTED"
+                biQuoteHubStatus === "CONNECTED"
                   ? "bg-trade-up"
-                  : biQuoteStatus.status === "CONNECTING" || biQuoteStatus.status === "RECONNECTING"
+                  : biQuoteHubStatus === "CONNECTING" || biQuoteHubStatus === "RECONNECTING"
                   ? "bg-trade-warn"
                   : "bg-trade-down"
               }`}
             ></span>
             <span className="text-[#E8EDF5] font-semibold tracking-tight">
-              BIQUOTE SIGNALR: {biQuoteStatus.status}
+              BIQUOTE SIGNALR: {biQuoteHubStatus}
             </span>
           </div>
           <span className="text-[#242B38] hidden sm:inline">|</span>

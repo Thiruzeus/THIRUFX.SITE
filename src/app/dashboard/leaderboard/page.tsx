@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { usePlatform } from "@/context/PlatformContext";
+import { usePlatformApp } from "@/context/PlatformContext";
 import { Trophy, Award, TrendingUp, ShieldCheck, CheckCircle2 } from "lucide-react";
 
 export default function LeaderboardPage() {
-  const { user, journalTrades } = usePlatform();
+  const { user, journalTrades } = usePlatformApp();
   const [period, setPeriod] = useState<"weekly" | "monthly" | "allTime">("weekly");
 
   // Dynamically compute user stats from actual journal trades

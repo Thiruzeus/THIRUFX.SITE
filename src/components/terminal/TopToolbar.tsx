@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import {
   Search,
   ChevronDown,
@@ -205,8 +205,43 @@ export default function TopToolbar({
   const [showAlertModal, setShowAlertModal] = useState(false);
   const [showLayoutMenu, setShowLayoutMenu] = useState(false);
   const [showChartTypeMenu, setShowChartTypeMenu] = useState(false);
+  const [chartTypeMenuPos, setChartTypeMenuPos] = useState<{ top: number; left: number }>({ top: 44, left: 8 });
+  const [layoutMenuPos, setLayoutMenuPos] = useState<{ top: number; right: number }>({ top: 44, right: 8 });
+  const chartTypeWrapRef = useRef<HTMLDivElement>(null);
+  const layoutWrapRef = useRef<HTMLDivElement>(null);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  useEffect(() => {
+    if (!showChartTypeMenu && !showLayoutMenu && !showSymbolSearch && !showIndicatorsModal && !showAlertModal && !showSettingsModal) {
+      return;
+    }
+    const onDocDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (showChartTypeMenu && chartTypeWrapRef.current && !chartTypeWrapRef.current.contains(target)) {
+        setShowChartTypeMenu(false);
+      }
+      if (showLayoutMenu && layoutWrapRef.current && !layoutWrapRef.current.contains(target)) {
+        setShowLayoutMenu(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setShowChartTypeMenu(false);
+        setShowLayoutMenu(false);
+        setShowSymbolSearch(false);
+        setShowIndicatorsModal(false);
+        setShowAlertModal(false);
+        setShowSettingsModal(false);
+      }
+    };
+    document.addEventListener("mousedown", onDocDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onDocDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [showChartTypeMenu, showLayoutMenu, showSymbolSearch, showIndicatorsModal, showAlertModal, showSettingsModal]);
 
   // Symbol Search state
   const [searchFilter, setSearchFilter] = useState<"ALL" | InstrumentCategory>("ALL");
@@ -369,7 +404,7 @@ export default function TopToolbar({
   };
 
   return (
-    <div className="h-10 bg-[#10141D] border-b border-[#242B38] flex items-center justify-between px-2 text-xs font-mono select-none shrink-0 z-30 gap-1 max-w-full overflow-hidden">
+    <div className="h-10 bg-[#10141D] border-b border-[#242B38] flex items-center justify-between px-2 text-xs font-mono select-none shrink-0 z-30 gap-1 max-w-full overflow-visible">
       {/* Left: Brand + Symbol + Timeframes + Chart Type + Indicators + Alerts + Replay */}
       <div className="flex items-center gap-1 sm:gap-1.5 overflow-x-auto no-scrollbar min-w-0 flex-1">
         {/* Compact Brand Mark */}
@@ -429,9 +464,17 @@ export default function TopToolbar({
         </div>
 
         {/* Chart Type Menu */}
-        <div className="relative shrink-0">
+        <div ref={chartTypeWrapRef} className="relative shrink-0">
           <button
-            onClick={() => setShowChartTypeMenu((v) => !v)}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setChartTypeMenuPos({
+                top: Math.round(rect.bottom + 4),
+                left: Math.max(8, Math.min(window.innerWidth - 168, Math.round(rect.left))),
+              });
+              setShowLayoutMenu(false);
+              setShowChartTypeMenu((v) => !v);
+            }}
             className="flex items-center gap-1 px-2 py-1 rounded bg-[#151A24] border border-[#242B38] text-[#E8EDF5] hover:border-accent transition-colors text-[11px]"
           >
             <BarChart2 className="w-3.5 h-3.5 text-accent" />
@@ -439,7 +482,10 @@ export default function TopToolbar({
             <ChevronDown className="w-3 h-3 text-[#8B95A7]" />
           </button>
           {showChartTypeMenu && (
-            <div className="fixed sm:absolute top-10 sm:top-full left-2 sm:left-0 mt-1 w-40 bg-[#151A24] border border-[#242B38] rounded shadow-xl py-1 z-50">
+            <div
+              style={{ top: chartTypeMenuPos.top, left: chartTypeMenuPos.left }}
+              className="fixed w-40 bg-[#151A24] border border-[#242B38] rounded shadow-xl py-1 z-50"
+            >
               {chartTypes.map((ct) => (
                 <button
                   key={ct.id}
@@ -585,9 +631,17 @@ export default function TopToolbar({
         </div>
 
         {/* Multi-Chart Layout Selector */}
-        <div className="relative">
+        <div ref={layoutWrapRef} className="relative">
           <button
-            onClick={() => setShowLayoutMenu((v) => !v)}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              setLayoutMenuPos({
+                top: Math.round(rect.bottom + 4),
+                right: Math.max(8, Math.round(window.innerWidth - rect.right)),
+              });
+              setShowChartTypeMenu(false);
+              setShowLayoutMenu((v) => !v);
+            }}
             className="flex items-center gap-1 px-2 py-1 rounded bg-[#151A24] border border-[#242B38] text-[#8B95A7] hover:text-[#E8EDF5]"
             title="Multi-Chart Layout"
           >
@@ -595,7 +649,10 @@ export default function TopToolbar({
             <span className="text-[10px] font-bold uppercase">{chartLayout}</span>
           </button>
           {showLayoutMenu && (
-            <div className="absolute top-full right-0 mt-1 w-52 bg-[#151A24] border border-[#242B38] rounded shadow-xl p-1.5 z-50 space-y-1">
+            <div
+              style={{ top: layoutMenuPos.top, right: layoutMenuPos.right }}
+              className="fixed w-52 bg-[#151A24] border border-[#242B38] rounded shadow-xl p-1.5 z-50 space-y-1"
+            >
               <div className="text-[9px] text-[#8B95A7] uppercase px-1.5 py-0.5 font-bold">
                 Chart Grid Layout
               </div>
@@ -689,8 +746,14 @@ export default function TopToolbar({
 
       {/* SYMBOL SEARCH MODAL (Dynamic BiQuote Catalogue + /api/symbols/search) */}
       {showSymbolSearch && (
-        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#10141D] border border-[#242B38] rounded max-w-xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
+        <div
+          className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4"
+          onClick={() => setShowSymbolSearch(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#10141D] border border-[#242B38] rounded max-w-xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+          >
             <div className="p-3 border-b border-[#242B38] flex items-center justify-between bg-[#0B0E14]">
               <span className="font-bold text-[#E8EDF5] text-xs uppercase">
                 BiQuote Instrument Search ({catalogue.length} instruments)
@@ -787,8 +850,14 @@ export default function TopToolbar({
 
       {/* INDICATORS & TEMPLATES MODAL */}
       {showIndicatorsModal && (
-        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#10141D] border border-[#242B38] rounded max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
+        <div
+          className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4"
+          onClick={() => setShowIndicatorsModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#10141D] border border-[#242B38] rounded max-w-2xl w-full shadow-2xl overflow-hidden flex flex-col max-h-[85vh]"
+          >
             <div className="p-3 border-b border-[#242B38] flex items-center justify-between bg-[#0B0E14]">
               <span className="font-bold text-[#E8EDF5] text-xs uppercase">
                 Technical Indicators & Templates
@@ -980,8 +1049,14 @@ export default function TopToolbar({
 
       {/* ALERTS MODAL */}
       {showAlertModal && (
-        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#10141D] border border-[#242B38] rounded max-w-lg w-full shadow-2xl overflow-hidden flex flex-col max-h-[82vh]">
+        <div
+          className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4"
+          onClick={() => setShowAlertModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#10141D] border border-[#242B38] rounded max-w-lg w-full shadow-2xl overflow-hidden flex flex-col max-h-[82vh]"
+          >
             <div className="p-3 border-b border-[#242B38] flex items-center justify-between bg-[#0B0E14]">
               <span className="font-bold text-[#E8EDF5] text-xs uppercase">
                 Market Alerts Engine ({symbol})
@@ -1138,8 +1213,14 @@ export default function TopToolbar({
 
       {/* SETTINGS MODAL */}
       {showSettingsModal && (
-        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-          <div className="bg-[#10141D] border border-[#242B38] rounded max-w-sm w-full shadow-2xl p-4 space-y-3">
+        <div
+          className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4"
+          onClick={() => setShowSettingsModal(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-[#10141D] border border-[#242B38] rounded max-w-sm w-full shadow-2xl p-4 space-y-3"
+          >
             <div className="flex items-center justify-between border-b border-[#242B38] pb-2">
               <span className="font-bold text-[#E8EDF5] text-xs uppercase">Chart Settings</span>
               <button onClick={() => setShowSettingsModal(false)} className="text-[#8B95A7] hover:text-white">

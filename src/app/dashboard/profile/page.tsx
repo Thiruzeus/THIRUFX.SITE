@@ -1,11 +1,11 @@
 "use client";
 
 import React from "react";
-import { usePlatform } from "@/context/PlatformContext";
+import { usePlatformApp } from "@/context/PlatformContext";
 import { User, ShieldCheck, Award, Calendar, Mail } from "lucide-react";
 
 export default function ProfilePage() {
-  const { user } = usePlatform();
+  const { user } = usePlatformApp();
 
   return (
     <div className="p-4 sm:p-6 space-y-6 max-w-4xl mx-auto font-mono text-xs">

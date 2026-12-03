@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useRef } from "react";
-import { usePlatform, JournalTrade } from "@/context/PlatformContext";
+import { usePlatformApp, JournalTrade } from "@/context/PlatformContext";
 import { apiClient } from "@/services/api-client";
 import {
   Plus,
@@ -46,7 +46,7 @@ async function compressImageFile(file: File, maxWidth = 1200): Promise<string> {
 }
 
 export default function JournalPage() {
-  const { journalTrades, addJournalTrade, updateJournalTrade, deleteJournalTrade } = usePlatform();
+  const { journalTrades, addJournalTrade, updateJournalTrade, deleteJournalTrade } = usePlatformApp();
   const [modalOpen, setModalOpen] = useState(false);
   const [filterSession, setFilterSession] = useState("all");
   const [pendingDeleteTrade, setPendingDeleteTrade] = useState<JournalTrade | null>(null);
