@@ -14,7 +14,7 @@ GEMINI_MODEL = "gemini-2.5-flash"
 [[d1_databases]]
 binding = "DB"
 database_name = "thirufx-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "ffe4ddc6-a50b-4906-b694-447c391bfe00"
 
 # Optional Cloudflare R2 bucket for trade screenshot uploads:
 # wrangler r2 bucket create thirufx-media
